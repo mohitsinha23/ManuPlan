@@ -1,0 +1,187 @@
+<div class="page dash-shell">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="dash-head">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ 'qual.dashboardTitle' | transloco }}</h1>
+      <!-- LIVE badge signals real-time data from the quality module -->
+      <div class="dash-sub">
+        <span class="dash-live-badge">LIVE</span>
+        <span>{{ 'qual.eyebrow' | transloco }}</span>
+      </div>
+    </div>
+    <!-- Actions: refresh dashboard -->
+    <div class="dash-acts">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'common.refresh' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Error Banner ──────────────────────────────────────────── -->
+  <!-- Show: when error — only rendered when a fetch error occurs -->
+  @if (errorMsg()) {
+    <div class="error-banner d-flex align-items-center gap-2 mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="14" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── KPI Strip ─────────────────────────────────────────────── -->
+  <!-- Skeleton placeholders during load; accent colors follow module convention (k4 = danger/alert) -->
+  <!-- Show: only when loading (shows skeletons) -->
+  @if (isLoading()) {
+    <div class="loading-strip d-flex gap-3 mb-3">
+      @for (i of [1,2,3,4]; track i) { <div class="kpi-skeleton"></div> }
+    </div>
+  } @else if (kpis(); as k) {
+    <div class="row g-3 mb-3">
+      <!-- Card: total inspection plans -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'qual.kpiPlans' | transloco"
+          [value]="k.totalPlans"
+          [icon]="icons.plans"
+          accent="k1" />
+      </div>
+      <!-- Card: results this month -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'qual.kpiResultsThisMonth' | transloco"
+          [value]="k.totalResults"
+          [icon]="icons.results"
+          accent="k2" />
+      </div>
+      <!-- k4 accent flags open non-conformances as attention items -->
+      <!-- Card: open non-conformances -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'qual.kpiOpenNCs' | transloco"
+          [value]="k.openNCs"
+          [icon]="icons.ncs"
+          accent="k4" />
+      </div>
+      <!-- Card: average yield percentage -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'qual.kpiAvgYield' | transloco"
+          [value]="k.avgYield + '%'"
+          [icon]="icons.plans"
+          accent="k3" />
+      </div>
+    </div>
+  }
+
+  <!-- ── Two-Column Content ─────────────────────────────────────── -->
+  <div class="row g-3">
+
+    <!-- ── Recent Failed Inspections ──────────────────────────── -->
+    <!-- Shows inspection results with a failing yield — yieldClass() applies red/yellow coloring -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'qual.recentFailedTitle' | transloco }}</h2>
+          <button class="btn-link" (click)="goToResults()">{{ 'qual.viewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no failed inspections exist -->
+        @if (recentFails().length === 0) {
+          <div class="dash-loading">{{ 'qual.noFailedInspections' | transloco }}</div>
+        } @else {
+          <!-- Table: recent failed inspections -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'qual.colResult' | transloco }}</th>
+                <th>{{ 'qual.colPlan' | transloco }}</th>
+                <th>{{ 'qual.colYield' | transloco }}</th>
+                <th>{{ 'qual.colDate' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per failed inspection result -->
+              @for (r of recentFails(); track r.resultID) {
+                <tr>
+                  <td><span class="mono-id">{{ r.shortId }}</span></td>
+                  <td class="dash-cell-sub">{{ r.shortPlanId }}</td>
+                  <td>
+                    <!-- yield-chip color: green ≥ 95%, yellow ≥ 70%, red below 70% -->
+                    <span class="yield-chip" [ngClass]="yieldClass(r.yieldPct)">
+                      {{ r.yieldPct }}%
+                    </span>
+                  </td>
+                  <td class="dash-cell-sub">{{ r.relativeTime }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- ── Open Non-Conformances ──────────────────────────────── -->
+    <!-- Critical-severity rows get a distinct nc-critical row highlight for immediate visibility -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'qual.openNCsTitle' | transloco }}</h2>
+          <button class="btn-link" (click)="goToNCs()">{{ 'qual.viewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no open NCs exist -->
+        @if (openNCs().length === 0) {
+          <div class="dash-loading">{{ 'qual.noOpenNCs' | transloco }}</div>
+        } @else {
+          <!-- Table: open non-conformances -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'qual.colNCId' | transloco }}</th>
+                <th>{{ 'qual.colDescription' | transloco }}</th>
+                <th>{{ 'qual.severity' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per open non-conformance -->
+              @for (n of openNCs(); track n.ncID) {
+                <!-- Row highlighted red when severity is Critical — draws operator attention -->
+                <tr [class.nc-critical]="n.severity.toLowerCase() === 'critical'">
+                  <td><span class="mono-id">{{ n.shortId }}</span></td>
+                  <td class="dash-cell-sub">
+                    <!-- Description truncated at 40 chars to keep table compact -->
+                    {{ n.description | slice:0:40 }}{{ n.description.length > 40 ? '…' : '' }}
+                  </td>
+                  <td>
+                    <!-- sev-badge variant: sev-critical (red), sev-major (orange), sev-minor (yellow) -->
+                    <span class="sev-badge" [ngClass]="'sev-' + n.severityVariant">{{ n.severity }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+  <!-- ── Quick Links ────────────────────────────────────────────── -->
+  <!-- Shortcut buttons to the three quality sub-pages -->
+  <div class="dash-quick-links d-flex flex-wrap gap-2 mt-3">
+    <button class="dash-quick-btn" (click)="goToPlans()">
+      <tabler-icon [icon]="icons.plans" [size]="14" />
+      {{ 'qual.plansTitle' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToResults()">
+      <tabler-icon [icon]="icons.results" [size]="14" />
+      {{ 'qual.resultsTitle' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToNCs()">
+      <tabler-icon [icon]="icons.ncs" [size]="14" />
+      {{ 'qual.ncsTitle' | transloco }}
+    </button>
+  </div>
+
+</div>

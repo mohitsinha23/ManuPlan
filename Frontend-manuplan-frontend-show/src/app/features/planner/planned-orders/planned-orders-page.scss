@@ -1,0 +1,609 @@
+// ── Planned Orders Page ───────────────────────────────────────
+
+// ═══ PAGE HEADER ═════════════════════════════════════════════
+.po-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  margin-bottom  : 20px;
+}
+
+// Small uppercase eyebrow label above the main page title
+.po-greet {
+  font-size     : 11px;
+  color         : var(--text-accent);
+  letter-spacing: .6px;
+  margin-bottom : 4px;
+  font-weight   : 600;
+  text-transform: uppercase;
+}
+
+// Negative letter-spacing tightens large headings — intentional design choice
+.po-title {
+  font-size     : 24px;
+  font-weight   : 600;
+  color         : var(--text-primary);
+  letter-spacing: -.5px;
+  margin        : 0 0 5px;
+}
+
+.po-sub {
+  font-size  : 12.5px;
+  color      : var(--text-secondary);
+  display    : flex;
+  align-items: center;
+  gap        : 10px;
+  margin-top : 4px;
+}
+
+// Animated "live" pill — ::before draws the pulsing green dot
+.po-live {
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  padding      : 4px 11px;
+  background   : rgba(16,185,129,.18);
+  border       : 1px solid rgba(16,185,129,.4);
+  border-radius: 99px;
+  font-size    : 11px;
+  color        : #6EE7B7;
+  font-weight  : 600;
+
+  &::before {
+    content      : '';
+    width        : 6px;
+    height       : 6px;
+    border-radius: 50%;
+    background   : #10B981;
+    box-shadow   : 0 0 10px #10B981;
+    animation    : pulse 1.4s ease infinite;
+  }
+}
+
+.po-acts { display: flex; gap: 9px; }
+
+// Ghost button — only one header button on this page (no primary CTA here)
+.po-btn-g {
+  height       : 38px;
+  padding      : 0 14px;
+  border-radius: 10px;
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  font-family  : inherit;
+  background   : var(--bg-card);
+  color        : var(--text-primary);
+  border       : 1px solid var(--border);
+  transition   : all .2s;
+  &:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
+}
+
+// ═══ STAT STRIP ══════════════════════════════════════════════
+// Collapses to 2-col then 1-col on smaller screens
+.po-stats {
+  display              : grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap                  : 12px;
+  margin-bottom        : 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.po-stat {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 12px;
+  padding      : 14px 16px;
+  position     : relative;
+  overflow     : hidden;
+
+  // 2px coloured top strip differentiates each KPI category
+  &::before {
+    content      : '';
+    position     : absolute;
+    top:-1px; left:-1px; right:-1px;
+    height       : 2px;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+// Each KPI card gets a unique gradient accent strip
+.po-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.po-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.po-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.po-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.po-stat-l { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+// Large display number — line-height: 1 prevents extra vertical space
+.po-stat-v { font-size: 28px; font-weight: 600; color: var(--text-primary); letter-spacing: -.5px; line-height: 1; }
+.po-stat-d { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+
+// ═══ RUN FILTER BANNER ═══════════════════════════════════════
+// Banner appears when orders are filtered by a specific MRP run ID
+.po-filter-banner {
+  display      : flex;
+  align-items  : center;
+  gap          : 8px;
+  padding      : 9px 14px;
+  background   : rgba(99,91,255,.08);
+  border       : 1px solid rgba(99,91,255,.25);
+  border-radius: 9px;
+  font-size    : 12px;
+  color        : var(--text-accent);
+  margin-bottom: 12px;
+}
+
+// Run ID displayed in monospace so it stands out
+.po-filter-run {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  color      : var(--text-primary);
+}
+
+// Clear button pushed to the far right with margin-left: auto
+.po-filter-clear {
+  margin-left  : auto;
+  height       : 26px;
+  padding      : 0 10px;
+  border-radius: 6px;
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  border       : 1px solid rgba(99,91,255,.3);
+  background   : rgba(99,91,255,.1);
+  color        : var(--text-accent);
+  font-family  : inherit;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  &:hover { background: rgba(99,91,255,.2); }
+}
+
+// ═══ GROUPS LIST ═════════════════════════════════════════════
+.po-list {
+  display       : flex;
+  flex-direction: column;
+  gap           : 8px;
+}
+
+// ═══ WO PARENT ROW ═══════════════════════════════════════════
+// Work order card — groups all planned orders for a single WO
+.po-wo-wrap {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 12px;
+  transition   : border-color .2s;
+  position     : relative;
+
+  &:hover { border-color: rgba(99,91,255,.3); }
+}
+
+.po-wo-row {
+  display      : flex;
+  align-items  : center;
+  gap          : 12px;
+  padding      : 14px 16px;
+  cursor       : pointer;
+  border-radius: 12px;
+
+  &:hover { background: rgba(99,91,255,.04); }
+
+  // Expanded state — bottom radius removed so it merges with the panel below
+  &.po-wo-expanded {
+    background   : rgba(99,91,255,.08);
+    border-bottom: 1px solid rgba(99,91,255,.15);
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+.po-chev { font-size: 14px; color: var(--text-accent); flex-shrink: 0; transition: transform .2s; }
+
+// Small "WO" type pill on each work order row
+.po-type-wo {
+  font-size    : 10px;
+  font-weight  : 700;
+  padding      : 2px 8px;
+  border-radius: 99px;
+  background   : rgba(99,91,255,.2);
+  color        : var(--text-accent);
+  border       : 1px solid rgba(99,91,255,.35);
+  flex-shrink  : 0;
+  letter-spacing: .3px;
+}
+
+// min-width: 0 lets the product name truncate inside the flex container
+.po-wo-info  { flex: 1; min-width: 0; }
+// text-overflow: ellipsis clips long product names to keep the row tidy
+.po-wo-product { font-size: 13.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-wo-meta  { display: flex; align-items: center; gap: 8px; }
+// Run tag uses monospace so it aligns with other ID fields
+.po-run-tag  { font-size: 10.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.po-mono     { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-accent); }
+.po-muted    { color: var(--text-muted); }
+
+.po-wo-stats { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
+// Right-aligned mini stat stack showing quantities and PO count
+.po-wo-stat  { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.po-wo-stat-l { font-size: 10px; color: var(--text-muted); }
+.po-wo-stat-v { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+// PO count in green — draws attention to how many orders are waiting
+.po-po-count  { color: #6EE7B7; }
+
+// ═══ PO EXPANDED PANEL ═══════════════════════════════════════
+// The component orders panel that slides open beneath a WO row
+.po-panel {
+  background   : var(--bg-page);
+  border-radius: 0 0 12px 12px;
+  overflow     : hidden;
+}
+:host-context(body.light) .po-panel { background: #F8FAFC; }
+
+.po-panel-head {
+  display    : flex;
+  align-items: center;
+  gap        : 7px;
+  padding    : 8px 16px;
+  border-bottom: 1px solid var(--border);
+  color      : var(--text-accent);
+  font-size  : 11px;
+}
+
+.po-panel-label {
+  font-size     : 10.5px;
+  font-weight   : 600;
+  color         : var(--text-accent);
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+// Small count badge showing total POs in this WO
+.po-panel-count {
+  font-size    : 10px;
+  font-weight  : 600;
+  padding      : 1px 7px;
+  border-radius: 99px;
+  background   : rgba(16,185,129,.12);
+  color        : #6EE7B7;
+  border       : 1px solid rgba(16,185,129,.2);
+}
+
+.po-panel-empty {
+  padding   : 16px;
+  font-size : 12px;
+  color     : var(--text-muted);
+  font-style: italic;
+  text-align: center;
+}
+
+// PO sub-header + rows — grid layout
+// SCSS variables define each column width so the header and rows stay in sync
+$poc-component : 1fr;
+$poc-qty       : 70px;
+$poc-date      : 80px;
+$poc-prio      : 60px;
+$poc-status    : 100px;
+$poc-actions   : 120px;
+
+// Both header and data rows share the same grid template
+.po-po-thead,
+.po-po-row {
+  display              : grid;
+  grid-template-columns: $poc-component $poc-qty $poc-date $poc-prio $poc-status $poc-actions;
+  align-items          : center;
+  // Left padding of 40px visually indents PO rows beneath the WO parent
+  padding              : 7px 16px 7px 40px;
+  gap                  : 8px;
+}
+
+.po-po-thead {
+  border-bottom: 1px solid var(--border);
+  background   : var(--bg-input);
+
+  span {
+    font-size     : 10px;
+    font-weight   : 700;
+    color         : var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+}
+
+.po-po-row {
+  border-bottom: 1px solid var(--border);
+  font-size    : 12px;
+  color        : var(--text-secondary);
+
+  &:last-child { border-bottom: none; }
+  &:hover      { background: var(--bg-hover); }
+}
+
+// Two-line component cell: name bold above, ID small below
+.po-comp-name { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.po-comp-id   { display: block; font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+// Priority shown as a small circle badge
+.po-prio {
+  display        : inline-flex;
+  align-items    : center;
+  justify-content: center;
+  width          : 20px;
+  height         : 20px;
+  border-radius  : 50%;
+  font-size      : 10px;
+  font-weight    : 600;
+  background     : var(--bg-input);
+  border         : 1px solid var(--border);
+  color          : var(--text-tertiary);
+}
+
+// ═══ ACTION BUTTONS ══════════════════════════════════════════
+.po-act {
+  height       : 26px;
+  padding      : 0 9px;
+  border-radius: 6px;
+  font-size    : 10.5px;
+  font-weight  : 600;
+  cursor       : pointer;
+  font-family  : inherit;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  white-space  : nowrap;
+  transition   : all .2s;
+  border       : none;
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Purple gradient "Release" — primary action on planned orders
+.po-act-release {
+  background: linear-gradient(135deg, #635BFF, #7C3AED);
+  color     : #fff;
+  box-shadow: 0 2px 8px -2px rgba(99,91,255,.5);
+  &:hover:not(:disabled) { box-shadow: 0 4px 12px -2px rgba(99,91,255,.7); transform: translateY(-1px); }
+}
+
+// Ghost green — marks individual POs complete without full WO completion
+.po-act-complete {
+  background: rgba(16,185,129,.12);
+  color     : var(--status-success);
+  border    : 1px solid rgba(16,185,129,.3);
+  &:hover:not(:disabled) { background: rgba(16,185,129,.22); }
+}
+
+// Solid green — completes the entire Work Order
+.po-act-complete-wo {
+  background: linear-gradient(135deg, #10B981, #059669);
+  color     : #fff;
+  box-shadow: 0 2px 8px -2px rgba(16,185,129,.4);
+  &:hover:not(:disabled) { box-shadow: 0 4px 12px -2px rgba(16,185,129,.6); transform: translateY(-1px); }
+}
+
+// ═══ WO ACTION AREA ══════════════════════════════════════════
+// Grouped actions on the right side of the WO parent row
+.po-wo-actions {
+  display    : flex;
+  align-items: center;
+  gap        : 6px;
+  flex-shrink: 0;
+}
+
+// ═══ KEBAB MENU ══════════════════════════════════════════════
+.po-menu-wrap { position: relative; }
+
+// Square icon-only kebab trigger
+.po-kebab-btn {
+  width          : 26px;
+  height         : 26px;
+  border-radius  : 7px;
+  background     : var(--bg-input);
+  border         : 1px solid var(--border);
+  color          : var(--text-secondary);
+  cursor         : pointer;
+  display        : inline-flex;
+  align-items    : center;
+  justify-content: center;
+  transition     : all .2s;
+  flex-shrink    : 0;
+
+  tabler-icon { display: flex; align-items: center; }
+
+  &:hover {
+    background  : var(--bg-hover);
+    border-color: var(--border-accent);
+    color       : var(--text-accent);
+  }
+}
+
+// Dropdown positioned below and to the right of the kebab button
+.po-menu-drop {
+  position     : absolute;
+  right        : 0;
+  top          : calc(100% + 5px);
+  width        : 158px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 10px;
+  padding      : 5px;
+  box-shadow   : 0 8px 24px rgba(0,0,0,.25);
+  z-index      : 150;
+}
+:host-context(body.light) .po-menu-drop {
+  background: #FFFFFF;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+}
+
+.po-menu-item {
+  width        : 100%;
+  padding      : 7px 10px;
+  border-radius: 7px;
+  font-size    : 12px;
+  font-weight  : 500;
+  background   : none;
+  border       : none;
+  cursor       : pointer;
+  display      : flex;
+  align-items  : center;
+  gap          : 7px;
+  font-family  : inherit;
+  text-align   : left;
+  transition   : background .15s;
+  color        : var(--text-secondary);
+  line-height  : 1;
+
+  tabler-icon { display: flex; align-items: center; flex-shrink: 0; }
+
+  &:hover { background: var(--bg-hover); color: var(--text-primary); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Danger menu item — red text, red hover background for destructive actions
+.po-menu-item-danger {
+  color: var(--status-danger);
+  &:hover { background: rgba(239,68,68,.08); color: var(--status-danger); }
+}
+
+// ═══ CANCEL CONFIRM — WARNING NOTE ═══════════════════════════
+// Shown inside the cancel confirm modal to warn of order removal side-effects
+.po-confirm-warn {
+  display      : flex;
+  gap          : 9px;
+  padding      : 10px 12px;
+  background   : rgba(239,68,68,.08);
+  border       : 1px solid rgba(239,68,68,.2);
+  border-radius: 8px;
+  font-size    : 11.5px;
+  color        : var(--status-danger);
+  align-items  : flex-start;
+  line-height  : 1.5;
+
+  strong { color: var(--status-danger); font-weight: 700; }
+}
+
+// ═══ SPINNER ════════════════════════════════════════════════
+// border-top-color: currentColor inherits the button's text colour for the arc
+.po-spinner {
+  width           : 10px;
+  height          : 10px;
+  border          : 2px solid rgba(255,255,255,.25);
+  border-top-color: currentColor;
+  border-radius   : 50%;
+  animation       : po-spin .7s linear infinite;
+  flex-shrink     : 0;
+}
+
+@keyframes po-spin { to { transform: rotate(360deg); } }
+
+// ═══ SHOW ALL TOGGLE BANNER ══════════════════════════════════
+// Banner shown when completed/cancelled orders are hidden
+.po-toggle-banner {
+  display      : flex;
+  align-items  : center;
+  gap          : 8px;
+  padding      : 8px 14px;
+  background   : rgba(100,116,139,.08);
+  border       : 1px solid rgba(100,116,139,.2);
+  border-radius: 9px;
+  font-size    : 12px;
+  color        : var(--text-muted);
+  margin-bottom: 10px;
+}
+
+// Toggle button pushed to the far right with margin-left: auto
+.po-toggle-btn {
+  margin-left  : auto;
+  height       : 26px;
+  padding      : 0 10px;
+  border-radius: 6px;
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  border       : 1px solid rgba(100,116,139,.3);
+  background   : rgba(100,116,139,.1);
+  color        : #94A3B8;
+  font-family  : inherit;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  transition   : all .2s;
+  &:hover { background: rgba(100,116,139,.2); color: var(--text-secondary); }
+}
+
+// ═══ EMPTY / LOADING ═════════════════════════════════════════
+.po-state       { text-align: center; padding: 40px; color: var(--text-muted); font-size: 13px; }
+.po-state-err   { color: #FCA5A5; }
+.po-state-empty { font-style: italic; }
+
+// ═══ WO RELEASE CONFIRM MODAL ════════════════════════════════
+// Summary details shown before releasing a Work Order
+.po-confirm-body {
+  display       : flex;
+  flex-direction: column;
+  gap           : 14px;
+}
+
+// Structured key/value summary of the WO being released
+.po-confirm-info {
+  background   : var(--bg-page);
+  border       : 1px solid var(--border);
+  border-radius: 10px;
+  overflow     : hidden;
+}
+
+.po-confirm-row {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : center;
+  padding        : 9px 14px;
+  border-bottom  : 1px solid var(--border);
+  font-size      : 12.5px;
+
+  &:last-child { border-bottom: none; }
+}
+
+.po-confirm-label {
+  font-size  : 11px;
+  font-weight: 600;
+  color      : var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.po-confirm-value {
+  font-size  : 12.5px;
+  font-weight: 600;
+  color      : var(--text-primary);
+}
+
+// Informational note — accent-coloured, not a warning
+.po-confirm-note {
+  display    : flex;
+  gap        : 9px;
+  padding    : 10px 12px;
+  background : rgba(99,91,255,.08);
+  border     : 1px solid rgba(99,91,255,.18);
+  border-radius: 8px;
+  font-size  : 11.5px;
+  color      : var(--text-secondary);
+  align-items: flex-start;
+  line-height: 1.5;
+
+  strong { color: var(--text-primary); }
+}
+
+.po-confirm-error {
+  display    : flex;
+  gap        : 8px;
+  padding    : 10px 12px;
+  background : rgba(239,68,68,.1);
+  border     : 1px solid rgba(239,68,68,.25);
+  border-radius: 8px;
+  font-size  : 12px;
+  color      : #FCA5A5;
+  align-items: flex-start;
+}

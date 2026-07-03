@@ -1,0 +1,6 @@
+@ManuPlan.QualityManagement_HostAddress = http://localhost:5215
+
+GET {{ManuPlan.QualityManagement_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,143 @@
+// Reuses all .csf-* classes from cost-centers; only report-specific extras below
+@use '../cost-centers/cost-centers-page.scss';
+
+// Date range bar — date inputs and label sit in a flex row
+.csf-range {
+  display: flex; gap: 18px; align-items: flex-start;
+  padding: 14px 16px; margin-bottom: 14px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+}
+// margin-top: 22px aligns the "to" label vertically with the date inputs beside it
+.csf-range-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-secondary); font-weight: 600; margin-top: 22px;
+}
+.csf-range-fields {
+  display: flex; gap: 12px; flex: 1; align-items: flex-start;
+}
+// Constrain individual date fields so they don't stretch too wide
+.csf-range-fields .csf-field { max-width: 180px; }
+
+// Report tabs — segmented control style inside a pill container
+.csf-report-tabs {
+  display: flex; gap: 6px; margin-bottom: 16px;
+  background: var(--bg-card); padding: 4px; border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.csf-report-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border: none; background: transparent; cursor: pointer;
+  border-radius: 7px; font-size: 12.5px; font-weight: 600;
+  color: var(--text-secondary); transition: all .2s;
+  &:hover { color: var(--text-primary); }
+  // Active tab filled with a semi-transparent purple tint
+  &.act   { background: rgba(99,91,255,.20); color: #C7D2FE; }
+}
+
+// Content pane for the selected report tab
+.csf-report-pane {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; min-height: 220px;
+}
+
+.csf-pane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.csf-pane-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin: 0; }
+
+// Summary grid (6 tiles) — auto-fit fills the row before wrapping
+.csf-summary-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px; margin-bottom: 20px;
+}
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.csf-summary-tile {
+  padding: 14px 16px; border-radius: 10px;
+  border: 1px solid var(--border); position: relative; overflow: hidden;
+}
+// 2px coloured top strip — pseudo-element pattern reused from stat cards
+.csf-summary-tile::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+// Each tile variant gets a distinct background tint and top gradient
+.csf-tile-blue   { background: rgba(99,91,255,.06); }
+.csf-tile-blue::before   { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.csf-tile-purple { background: rgba(124,58,237,.06); }
+.csf-tile-purple::before { background: linear-gradient(90deg, #7C3AED, #635BFF); }
+.csf-tile-green  { background: rgba(16,185,129,.07); }
+.csf-tile-green::before  { background: linear-gradient(90deg, #10B981, #06B6D4); }
+.csf-tile-amber  { background: rgba(251,191,36,.06); }
+.csf-tile-amber::before  { background: linear-gradient(90deg, #FBBF24, #F97316); }
+.csf-tile-pink   { background: rgba(236,72,153,.06); }
+.csf-tile-pink::before   { background: linear-gradient(90deg, #EC4899, #F87171); }
+
+// Uppercase small label above the summary value
+.csf-summary-label {
+  font-size: 10.5px; color: var(--text-secondary);
+  font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+}
+// Monospace for currency values — keeps decimal points aligned across tiles
+.csf-summary-value {
+  font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 600;
+  color: var(--text-primary); margin-top: 6px;
+}
+
+// Bar breakdown — horizontal bar chart for cost category proportions
+.csf-summary-bars { display: flex; flex-direction: column; gap: 10px; }
+.csf-bar-row { display: flex; align-items: center; gap: 12px; }
+// Fixed label width keeps all bars left-aligned
+.csf-bar-label { width: 80px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+// overflow: hidden clips the fill bar within the rounded track
+.csf-bar-track { flex: 1; height: 10px; background: var(--bg-card); border-radius: 999px; overflow: hidden;
+  border: 1px solid var(--border); }
+// Width is set dynamically via inline style — transition animates on data load
+.csf-bar-fill  { height: 100%; transition: width .4s ease; }
+// Each category gets a matching gradient fill
+.csf-fill-blue   { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.csf-fill-purple { background: linear-gradient(90deg, #7C3AED, #635BFF); }
+.csf-fill-green  { background: linear-gradient(90deg, #10B981, #06B6D4); }
+.csf-fill-amber  { background: linear-gradient(90deg, #FBBF24, #F97316); }
+// Fixed width + text-align: right keeps currency values right-aligned regardless of length
+.csf-bar-value { width: 110px; text-align: right;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-primary); font-weight: 600; }
+
+// Big stat blocks (variance + scrap rate)
+// Larger cards for the two headline metrics — variance and scrap rate
+.csf-bigstat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px; margin-top: 18px;
+}
+.csf-bigstat {
+  padding: 22px; border-radius: 12px;
+  border: 1px solid var(--border); position: relative; overflow: hidden;
+}
+// 3px strip — slightly thicker than summary tiles to signal importance
+.csf-bigstat::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.csf-bigstat-blue   { background: rgba(99,91,255,.08); }
+.csf-bigstat-blue::before   { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.csf-bigstat-purple { background: rgba(124,58,237,.10); }
+.csf-bigstat-purple::before { background: linear-gradient(90deg, #7C3AED, #635BFF); }
+.csf-bigstat-green  { background: rgba(16,185,129,.10); }
+.csf-bigstat-green::before  { background: linear-gradient(90deg, #10B981, #06B6D4); }
+.csf-bigstat-amber  { background: rgba(251,191,36,.10); }
+.csf-bigstat-amber::before  { background: linear-gradient(90deg, #FBBF24, #F97316); }
+.csf-bigstat-pink   { background: rgba(236,72,153,.10); }
+.csf-bigstat-pink::before   { background: linear-gradient(90deg, #EC4899, #F87171); }
+
+.csf-bigstat-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); letter-spacing: .4px; text-transform: uppercase; }
+// Large monospace number — the headline metric
+.csf-bigstat-value { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 600;
+  color: var(--text-primary); margin: 10px 0 6px; }
+.csf-bigstat-sub   { font-size: 11.5px; color: var(--text-muted); }
+
+// Variance analysis form — compact row for quick period-over-period comparison
+.csf-variance-form {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px; background: rgba(99,91,255,.04); border: 1px solid var(--border); border-radius: 10px;
+}
+
+// Monospace for all numeric/currency display values in tables
+.csf-num         { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+// Variance positive = over budget; negative value displayed in green
+.csf-num-total   { color: #6EE7B7; font-weight: 600; }
+.csf-td-muted    { color: var(--text-muted); }

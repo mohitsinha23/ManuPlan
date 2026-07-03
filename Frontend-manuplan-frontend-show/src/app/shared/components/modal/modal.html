@@ -1,0 +1,45 @@
+<!-- ── Modal Component ──────────────────────────────────── -->
+<!-- Show: only when the show input is true -->
+@if (show) {
+  <!-- Modal: generic reusable dialog -->
+  <!-- Backdrop click routes through onBackdropClick() which checks target to avoid child-click triggering close -->
+  <div class="app-modal-backdrop" (click)="onBackdropClick($event)">
+    <!-- data-size drives width variants (sm / md / lg) via CSS attribute selector -->
+    <div class="app-modal" [attr.data-size]="size" role="dialog" aria-modal="true">
+
+      <!-- ── Modal Header ──────────────────────────────────── -->
+      <header class="app-modal__header">
+        <div class="app-modal__title-wrap">
+          <h3 class="app-modal__title">{{ title }}</h3>
+          <!-- Show: only when subtitle input is provided -->
+          @if (subtitle) {
+            <p class="app-modal__subtitle">{{ subtitle }}</p>
+          }
+        </div>
+
+        <!-- Show: only when showClose input is true -->
+        @if (showClose) {
+          <button type="button"
+                  class="app-modal__close"
+                  (click)="requestClose()"
+                  aria-label="Close">
+            <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+          </button>
+        }
+      </header>
+
+      <!-- ── Modal Body ──────────────────────────────────── -->
+      <!-- Default slot — parent projects the main modal content here -->
+      <div class="app-modal__body">
+        <ng-content></ng-content>
+      </div>
+
+      <!-- ── Modal Footer ──────────────────────────────────── -->
+      <!-- Actions: cancel / confirm projected by parent via [modal-footer] slot -->
+      <footer class="app-modal__footer">
+        <ng-content select="[modal-footer]"></ng-content>
+      </footer>
+
+    </div>
+  </div>
+}

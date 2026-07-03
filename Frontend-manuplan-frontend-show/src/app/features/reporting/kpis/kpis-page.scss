@@ -1,0 +1,291 @@
+// ── KPIs Page SCSS — same idiom as Reports / BOMs ──────────
+
+.kpi-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+
+.kpi-greet {
+  font-size: 11px; color: var(--text-accent); letter-spacing: .6px;
+  margin-bottom: 4px; font-weight: 600; text-transform: uppercase;
+}
+
+.kpi-title {
+  font-size: 24px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: -.5px; margin: 0 0 5px;
+}
+
+.kpi-acts { display: flex; gap: 9px; }
+
+// Three button variants share base sizing; color differentiated below
+.kpi-btn-g, .kpi-btn-p, .kpi-btn-danger {
+  height: 38px; padding: 0 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: inherit; border: none;
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+
+// Ghost/secondary button
+.kpi-btn-g {
+  background: var(--bg-card); color: var(--text-primary);
+  border: 1px solid var(--border);
+  &:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
+}
+
+// Primary purple gradient CTA with glow shadow
+.kpi-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED, #00D4FF);
+  color: #fff; box-shadow: 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover:not(:disabled) { box-shadow: 0 8px 24px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+}
+
+// Danger red gradient for delete actions
+.kpi-btn-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  color: #fff; box-shadow: 0 4px 14px -2px rgba(239,68,68,.5);
+  &:hover:not(:disabled) { box-shadow: 0 8px 24px -4px rgba(239,68,68,.7); transform: translateY(-1px); }
+}
+
+// ═══ STATS ═══════════════════════════════════════════════════
+// 4-column strip; collapses to 2 on tablet and 1 on mobile
+.kpi-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 11px; margin-bottom: 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow:hidden clips the absolute ::before top accent stripe cleanly
+.kpi-stat {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 11px; padding: 14px; position: relative; overflow: hidden;
+  // Top 2px accent stripe — color set by .kpi-stat-k1–k4 below
+  &::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; border-radius: 11px 11px 0 0;
+  }
+}
+
+// Each KPI stat tile gets a unique gradient stripe
+.kpi-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.kpi-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.kpi-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.kpi-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.kpi-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+.kpi-stat-v { font-size: 26px;   color: var(--text-primary);   font-weight: 600; letter-spacing: -.5px; }
+.kpi-stat-d { font-size: 10.5px; color: var(--text-muted);     font-weight: 500; margin-top: 4px; }
+
+// ═══ FILTERS ═════════════════════════════════════════════════
+.kpi-filters { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+
+.kpi-filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+
+// Inactive tab — ghost style
+.kpi-tab {
+  height: 34px; padding: 0 14px; border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  background: var(--bg-input); border: 1px solid var(--border);
+  color: var(--text-tertiary); cursor: pointer; font-family: inherit; transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-primary); border-color: rgba(99,91,255,.3); }
+}
+
+// Active tab — filled purple gradient overrides all ghost styles
+.kpi-tab-act {
+  background: linear-gradient(135deg, #635BFF, #7C3AED) !important;
+  color: #fff !important; border-color: transparent !important;
+  box-shadow: 0 3px 10px -2px rgba(99,91,255,.4);
+}
+
+.kpi-search-wrap { flex: 1; position: relative; max-width: 340px; }
+.kpi-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-muted); }
+.kpi-search {
+  width: 100%; height: 36px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 9px;
+  padding: 0 12px 0 36px; font-size: 12.5px; color: var(--text-primary);
+  outline: none; font-family: inherit;
+  &::placeholder { color: var(--text-muted); }
+  // Focus turns background slightly purple to hint at active state
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+}
+
+.kpi-btn-icon {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-tertiary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// ═══ TABLE ═══════════════════════════════════════════════════
+.kpi-table-wrap {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+
+.kpi-tbl {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px;
+
+  thead { background: var(--bg-card-hover); }
+
+  th {
+    text-align: left; padding: 11px 12px; font-weight: 700;
+    color: var(--text-accent); font-size: 10.5px;
+    letter-spacing: .6px; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px; color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.kpi-row:hover { background: rgba(99,91,255,.06); }
+}
+
+.kpi-name { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+// max-width + ellipsis prevents long KPI definitions from stretching the column
+.kpi-def {
+  font-size: 11px; color: var(--text-muted); margin-top: 2px;
+  max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+// Attainment column — bar + percentage value side-by-side
+.kpi-att { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+
+.kpi-att-bar {
+  flex: 1; height: 6px; background: var(--bg-input);
+  border-radius: 99px; overflow: hidden; min-width: 60px;
+}
+
+// Fill color set inline via style binding; width transitions smoothly
+.kpi-att-fill { height: 100%; border-radius: 99px; transition: width .3s ease; }
+// Monospace keeps the % value from shifting layout as digits change
+.kpi-att-pct { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; min-width: 40px; text-align: right; }
+
+.kpi-actions { display: flex; gap: 4px; }
+
+// Small icon-only action button (edit/delete) in the table row
+.kpi-icon-btn {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: transparent; border: 1px solid var(--border);
+  cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center;
+  color: var(--text-tertiary); transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// Delete icon override — turns red on hover
+.kpi-icon-danger:hover {
+  background: rgba(239,68,68,.12);
+  color: #FCA5A5; border-color: rgba(239,68,68,.3);
+}
+
+.mono-text { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-accent); }
+
+.kpi-state-row { padding: 30px; text-align: center; font-size: 13px; color: var(--text-muted); }
+.kpi-state-err   { color: #FCA5A5; }
+.kpi-state-empty { color: var(--text-secondary); }
+
+// ═══ MODAL ═══════════════════════════════════════════════════
+// Frosted full-screen overlay behind the modal
+.kpi-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+  z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+
+.kpi-modal {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; width: 100%; max-width: 540px; max-height: 90vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px -10px rgba(0,0,0,.5);
+}
+
+// Smaller confirm/delete modal variant
+.kpi-modal-sm { max-width: 420px; }
+
+.kpi-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 18px 20px 0; margin-bottom: 14px;
+}
+
+.kpi-modal-eyebrow {
+  font-size: 10.5px; color: var(--text-accent); font-weight: 600;
+  letter-spacing: .6px; text-transform: uppercase; margin-bottom: 4px;
+}
+
+.kpi-modal-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0; }
+
+// Close button turns red on hover — clear destructive intent signal
+.kpi-modal-close {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-tertiary); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  &:hover { background: rgba(239,68,68,.12); color: #FCA5A5; border-color: rgba(239,68,68,.3); }
+}
+
+// overflow:auto lets long forms scroll inside the modal height cap
+.kpi-modal-body { padding: 0 20px 20px; overflow: auto; }
+
+// Two-column form grid; collapses to 1 on mobile
+.kpi-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.kpi-fld {
+  display: flex; flex-direction: column; gap: 6px;
+  label {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: .4px;
+    .req { color: #FCA5A5; }
+  }
+  input, textarea, select {
+    padding: 9px 12px; min-height: 38px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 9px; font-size: 13px; color: var(--text-primary);
+    outline: none; font-family: inherit;
+    &::placeholder { color: var(--text-muted); }
+    &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+  }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.4; }
+}
+
+// Full-width field (e.g. Description) spans both columns
+.kpi-fld-full { grid-column: span 2; }
+
+.kpi-fld-hint { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+// Inline error block shown when form submission fails
+.kpi-err {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3);
+  border-radius: 9px; color: #FCA5A5; font-size: 12.5px; font-weight: 500;
+  margin-bottom: 14px;
+}
+
+// Summary card shown in the "Record Snapshot" modal step
+.kpi-snap-info {
+  padding: 14px;
+  background: var(--bg-card-hover); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 14px;
+}
+.kpi-snap-name { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+// Target value rendered in monospace accent color within the sentence
+.kpi-snap-target { font-size: 11.5px; color: var(--text-secondary); strong { color: var(--text-accent); font-family: 'JetBrains Mono', monospace; } }
+
+.kpi-confirm-msg {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin: 0;
+  strong { color: var(--text-primary); }
+}
+
+.kpi-modal-foot {
+  display: flex; justify-content: flex-end; gap: 9px;
+  padding: 14px 20px; border-top: 1px solid var(--border);
+}

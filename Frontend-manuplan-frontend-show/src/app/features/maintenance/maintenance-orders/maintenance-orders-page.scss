@@ -1,0 +1,65 @@
+@use '../maintenance-shared' as *;
+
+// Clamps long notes text to a single line with ellipsis overflow
+.notes-cell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .78rem;
+  color: var(--text-muted);
+}
+
+// ── Action buttons ────────────────────────────────────────────
+// Base style shared by Start and Complete variants
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: .3rem .65rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+// Green tint — signals "safe to proceed" action
+.btn-action-start {
+  color: #4ade80;
+  background: rgba(74,222,128,.1);
+  border-color: rgba(74,222,128,.25);
+  &:hover:not(:disabled) { background: rgba(74,222,128,.18); }
+}
+
+// Purple tint — marks an order as finished
+.btn-action-complete {
+  color: #c084fc;
+  background: rgba(192,132,252,.08);
+  border-color: rgba(192,132,252,.25);
+  &:hover:not(:disabled) { background: rgba(192,132,252,.15); }
+}
+
+.no-action {
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+// Spinner rendered as a pure CSS border trick — top border shows as the rotating arc
+.btn-action-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid rgba(255,255,255,.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

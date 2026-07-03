@@ -1,0 +1,624 @@
+// ── Hamburger (mobile only) ──
+// Hidden on desktop — display:flex is restored at the ≤768px breakpoint below.
+.tb-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all .25s;
+
+  &:hover {
+    background: rgba(99,91,255,.15);
+    border-color: rgba(99,91,255,.4);
+    color: var(--text-primary);
+  }
+}
+
+@media (max-width: 768px) {
+  .tb-hamburger { display: flex; }
+
+  // Hide button text labels to save topbar space on mobile
+  .tb-btn-label { display: none; }
+
+  // Tighten topbar padding on mobile
+  .topbar { padding: 0 12px; }
+
+  // Hide logo badge if present
+  .logo-badge { display: none; }
+
+  // Compact the right-side gap
+  .topbar-right { gap: 6px !important; }
+}
+
+@media (max-width: 480px) {
+  // Hide language selector text on very small screens
+  .lang-active { display: none !important; }
+}
+
+// Topbar — fixed 62px height, sticky, frosted blur(24px)
+.topbar {
+  height: 62px;
+  padding: 0 22px;
+  background: var(--bg-topbar);        // semi-transparent — frosted glass effect over page content
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  position: relative;
+  z-index: 500;                        // above content but below modals (z-index: 1000+)
+}
+
+// ── Logo ──
+.logo { cursor: pointer; }
+
+// Logo mark spins continuously; the inner "M" counter-rotates to stay upright.
+.logo-mark {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #635BFF 0%, #00D4FF 50%, #00FFAA 100%);
+  position: relative; overflow: hidden; flex-shrink: 0;
+  animation: logo-spin 8s linear infinite;
+
+  &::after {
+    content: 'M';
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 17px; font-style: italic;
+    // Counter-rotation keeps the letter readable while the gradient background spins.
+    animation: logo-spin 8s linear infinite reverse;
+  }
+}
+
+// Gradient clip on logo text — fades from page primary color to the accent indigo.
+.logo-text {
+  font-weight: 600; font-size: 15.5px; letter-spacing: -0.3px;
+  background: linear-gradient(90deg, var(--text-primary), #A5B4FC);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+// "MFG" or similar version badge next to the logo wordmark.
+.logo-badge {
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 3px 10px;
+  background: rgba(99,91,255,.18);
+  border: 1px solid rgba(99,91,255,.35);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+// ── Search ──
+.topbar-search { max-width: 380px; }
+// Absolutely positioned — parent must be position:relative for this to sit inside the input.
+.search-icon { left: 13px; top: 11px; color: var(--text-muted); }
+
+.search-input {
+  height: 38px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 60px 0 38px;  // left pad accommodates icon, right pad accommodates shortcut badge
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  font-family: inherit;
+  transition: all .25s;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus {
+    background: rgba(99,91,255,.08);
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 4px rgba(99,91,255,.18);
+  }
+}
+
+// Keyboard shortcut hint (e.g. "⌘K") displayed inside the search field on the right.
+.search-shortcut {
+  right: 10px; top: 9px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  padding: 2px 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-weight: 500;
+}
+
+// ── Buttons ──
+.tb-btn {
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: all .25s;
+
+  &:hover {
+    background: rgba(99,91,255,.15);
+    border-color: rgba(99,91,255,.4);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -2px rgba(99,91,255,.3);
+  }
+
+  // Logout variant uses red hover to signal a destructive action.
+  &--logout {
+    padding: 0 10px;
+    color: var(--text-muted);
+    &:hover {
+      background: rgba(239,68,68,.12);
+      border-color: rgba(239,68,68,.3);
+      color: #EF4444;
+    }
+  }
+}
+
+// Pulsing red dot for notification bell — double ring + glow to catch the eye.
+.alert-dot {
+  top: 4px; right: 4px;
+  min-width: 18px; height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #EF4444;
+  box-shadow: 0 0 0 2px var(--bg-page), 0 0 10px #EF4444; // ring uses page bg so it punches through any surface
+  animation: pulse 1.4s ease infinite;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff; line-height: 1;
+}
+
+// ── Theme toggle ──
+// Pill container holds two circular buttons — one for dark, one for light.
+.theme-toggle {
+  padding: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+}
+
+.theme-opt {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition: all .25s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+
+  tabler-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+  }
+
+  &:hover { color: var(--text-primary); background: rgba(99,91,255,.15); }
+  // Active theme option gets a brand gradient fill to indicate the current selection.
+  &.active {
+    background: linear-gradient(135deg, #635BFF, #7C3AED);
+    color: #fff;
+    box-shadow: 0 2px 10px -2px rgba(99,91,255,.5);
+  }
+}
+
+// ── Language selector ──
+.lang-selector { position: relative; }
+
+.lang-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: all .25s;
+  white-space: nowrap;
+
+
+  &:hover {
+    background: rgba(99,91,255,.15);
+    border-color: rgba(99,91,255,.4);
+    color: var(--text-primary);
+  }
+
+  tabler-icon { transition: transform .2s; }
+  // Chevron rotates 180° when the dropdown is open.
+  tabler-icon.rotated { transform: rotate(180deg); }
+}
+
+// Truncates long language names so the button stays a consistent width.
+.lang-active {
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.lang-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px -8px rgba(0,0,0,.6);
+  z-index: 999;
+  overflow: hidden;
+  animation: langFadeDown .15s ease;
+}
+
+// Shared entrance animation for language and notification dropdowns.
+@keyframes langFadeDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.lang-search-wrap {
+  padding: 10px 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lang-search {
+  width: 100%;
+  height: 32px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: inherit;
+  outline: none;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: var(--brand-primary); }
+}
+
+.lang-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+}
+
+.lang-option {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s;
+  gap: 8px;
+
+  &:hover { background: rgba(99,91,255,.12); }
+  &.active {
+    background: rgba(99,91,255,.2);
+    // Active language uses accent color on the native name for clear selection feedback.
+    .lang-option-native { color: var(--brand-primary); }
+  }
+}
+
+// Native language name (e.g. "Deutsch") — primary text in the list row.
+.lang-option-native {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  flex: 1;
+  text-align: left;
+}
+
+// English translation (e.g. "German") — muted secondary text on the right.
+.lang-option-name {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.lang-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+// ── User avatar (36px per spec) ──
+.user-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF6B6B, #FFA500); // fallback gradient when no photo
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid rgba(255,255,255,.2);
+  transition: all .3s;
+  margin-left: 4px;
+
+  &:hover {
+    transform: scale(1.1) rotate(8deg);
+    box-shadow: 0 0 20px rgba(255,107,107,.5);
+  }
+
+  // Green "online" status dot — absolutely positioned relative to the avatar.
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: #10B981;
+    border: 2px solid var(--bg-page); // ring matches page bg so it appears to cut through
+  }
+}
+
+// ── Notification dropdown ──────────────────────────────────────────────────
+.notif-wrap { position: relative; }
+
+// Reuses the langFadeDown animation — same entrance pattern for all dropdowns.
+.notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px -10px rgba(0,0,0,.8);
+  z-index: 1000;
+  overflow: hidden;
+  animation: langFadeDown .15s ease;
+}
+
+.notif-header {
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card-hover);
+}
+
+.notif-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.notif-mark-all {
+  font-size: 11px;
+  color: var(--brand-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+
+  &:hover { text-decoration: underline; }
+}
+
+.notif-list {
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 8px;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+}
+
+.notif-item {
+  padding: 10px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s;
+  margin-bottom: 2px;
+  background: transparent;
+
+  & + .notif-item {
+    border-top: 1px solid var(--border);
+    margin-top: 2px;
+  }
+
+  &:hover { background: var(--bg-hover); }
+
+  // Unread notifications get a purple tint and accent border to stand out.
+  &--unread {
+    background: rgba(99,91,255,.12);
+    border-color: rgba(99,91,255,.2);
+
+    &:hover { background: rgba(99,91,255,.18); }
+  }
+}
+
+// Long notification messages clamp at 3 lines — avoids overly tall list items.
+.notif-message {
+  font-size: 12px;
+  color: var(--text-primary);
+  margin: 4px 0 2px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notif-time {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.notif-category {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+// Severity badges share pill shape; color trio differentiates info / warning / critical.
+.notif-severity {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+
+  &--info     { background: rgba(16,185,129,.15); color: #10B981; }
+  &--warning  { background: rgba(245,158,11,.15);  color: #F59E0B; }
+  &--critical { background: rgba(239,68,68,.15);   color: #EF4444; }
+}
+
+.notif-empty {
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+// ── Task dropdown ──────────────────────────────────────────────────────────
+.task-wrap { position: relative; }
+
+// Task button hover uses green instead of purple to distinguish it from notification bell.
+.tb-btn--task {
+  &:hover {
+    background: rgba(16,185,129,.15);
+    border-color: rgba(16,185,129,.4);
+    color: var(--text-primary);
+  }
+}
+
+// Green pulsing dot mirrors alert-dot but uses the success color for tasks.
+.task-dot {
+  top: 4px; right: 4px;
+  min-width: 18px; height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #10B981;
+  box-shadow: 0 0 0 2px var(--bg-page), 0 0 10px #10B981;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff; line-height: 1;
+  animation: pulse 1.4s ease infinite;
+}
+
+.task-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px -10px rgba(0,0,0,.8);
+  z-index: 1000;
+  overflow: hidden;
+  animation: langFadeDown .15s ease;
+}
+
+.task-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.task-item {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  transition: background .15s;
+  margin-bottom: 2px;
+  background: transparent;
+
+  & + .task-item {
+    border-top: 1px solid var(--border);
+    margin-top: 2px;
+  }
+
+  &:hover { background: var(--bg-hover); }
+
+  // Overdue tasks get a red tint to immediately flag them without reading the status pill.
+  &--overdue {
+    background: rgba(239,68,68,.1);
+    border-color: rgba(239,68,68,.2);
+  }
+}
+
+.task-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+// Priority pills use the same structure as notif-severity — color maps to urgency level.
+.task-priority {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+
+  &--low      { background: rgba(99,91,255,.12);  color: #818CF8; }
+  &--medium   { background: rgba(16,185,129,.12); color: #10B981; }
+  &--high     { background: rgba(245,158,11,.12); color: #F59E0B; }
+  &--critical { background: rgba(239,68,68,.15);  color: #EF4444; }
+}
+
+.task-status {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-weight: 500;
+
+  &--pending    { background: rgba(245,158,11,.12); color: #F59E0B; }
+  &--inprogress { background: rgba(99,91,255,.12);  color: #818CF8; }
+  &--completed  { background: rgba(16,185,129,.12); color: #10B981; }
+  &--cancelled  { background: rgba(107,114,128,.12); color: #6B7280; }
+}
+
+.task-actions { flex-wrap: wrap; }
+
+.task-btn {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: none;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .15s;
+
+  &--start {
+    background: rgba(99,91,255,.15);
+    color: #818CF8;
+    &:hover { background: rgba(99,91,255,.25); }
+  }
+
+  &--complete {
+    background: rgba(16,185,129,.15);
+    color: #10B981;
+    &:hover { background: rgba(16,185,129,.25); }
+  }
+}

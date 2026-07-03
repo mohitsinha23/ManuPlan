@@ -1,0 +1,32 @@
+<!-- ── KPI Card Component ──────────────────────────────────── -->
+<!-- Card: KPI metric — label, value, and optional delta trend -->
+<!-- Root: .v4-kpi + .v4-kpi--k{n} — accent class drives ::before strip + icon tint -->
+<div [ngClass]="rootClasses">
+
+  <!-- ── Header Row ──────────────────────────────────── -->
+  <div class="v4-kpi-head">
+    <span class="v4-kpi-l">{{ label }}</span>
+
+    <!-- Show: only when an icon input is provided -->
+    @if (icon) {
+      <div class="v4-kpi-icon">
+        <tabler-icon [icon]="icon" [size]="14" />
+      </div>
+    }
+  </div>
+
+  <!-- ── Metric Value ──────────────────────────────────── -->
+  <!-- Primary metric value — large, bold, always visible -->
+  <div class="v4-kpi-v">{{ value }}</div>
+
+  <!-- ── Delta / Trend ──────────────────────────────────── -->
+  <!-- Show: only when a delta value is provided -->
+  @if (delta) {
+    <div class="v4-kpi-d" [ngClass]="deltaClass">
+      <!-- ng-content lets parent pass a trending arrow icon alongside the delta text -->
+      <ng-content />
+      {{ delta }}
+    </div>
+  }
+
+</div>

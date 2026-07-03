@@ -1,0 +1,276 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, refresh, and Run MRP trigger button -->
+<div class="mrr-head">
+  <div>
+    <div class="mrr-greet">{{ 'mrpRuns.section' | transloco }}</div>
+    <h1 class="mrr-title">{{ 'mrpRuns.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="mrr-acts">
+    <button class="mrr-btn-g" (click)="onRefresh()">
+      <i class="ti ti-refresh" style="font-size:14px"></i>{{ 'mrpRuns.refresh' | transloco }}
+    </button>
+    <!-- Run MRP button — opens the MRP modal to start a new planning run -->
+    <button class="mrr-btn-p" (click)="onRunMrp()">
+      <i class="ti ti-player-play" style="font-size:14px"></i>{{ 'mrpRuns.runMrp' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — run history counts and last run date -->
+<div class="mrr-stats">
+
+  <div class="mrr-stat mrr-stat-k1">
+    <div class="mrr-stat-l">{{ 'mrpRuns.statTotal' | transloco }}</div>
+    <div class="mrr-stat-v">{{ totalCount }}</div>
+    <div class="mrr-stat-d">{{ 'mrpRuns.statTotalSub' | transloco }}</div>
+  </div>
+
+  <div class="mrr-stat mrr-stat-k3">
+    <div class="mrr-stat-l">{{ 'mrpRuns.statCompleted' | transloco }}</div>
+    <div class="mrr-stat-v">{{ completedCount }}</div>
+    <div class="mrr-stat-d">{{ 'mrpRuns.statCompletedSub' | transloco }}</div>
+  </div>
+
+  <div class="mrr-stat mrr-stat-k2">
+    <div class="mrr-stat-l">{{ 'mrpRuns.statFailed' | transloco }}</div>
+    <div class="mrr-stat-v">{{ failedCount }}</div>
+    <div class="mrr-stat-d">{{ 'mrpRuns.statFailedSub' | transloco }}</div>
+  </div>
+
+  <!-- Last run stat — conditionally shows date/product or a dash if no runs exist -->
+  <div class="mrr-stat mrr-stat-k4">
+    <div class="mrr-stat-l">{{ 'mrpRuns.statLastRun' | transloco }}</div>
+    @if (lastRun) {
+      <div class="mrr-stat-v" style="font-size:16px;margin-top:2px">
+        {{ lastRun?.runDate }}
+      </div>
+      <div class="mrr-stat-d">
+        {{ lastRun?.product }}
+      </div>
+    } @else {
+      <div class="mrr-stat-v" style="font-size:16px;margin-top:2px">—</div>
+      <div class="mrr-stat-d">{{ 'mrpRuns.noRunsYet' | transloco }}</div>
+    }
+  </div>
+
+</div>
+
+<!-- ── Filter Tabs ────────────────────────────────────── -->
+<!-- FILTER TABS — filter run history by status -->
+<div class="mrr-filters">
+  <div class="mrr-tabs">
+    <!-- @for renders one tab per status; active tab gets mrr-tab-act -->
+    @for (tab of ['All','Completed','Failed','Pending']; track tab) {
+      <button class="mrr-tab" [class.mrr-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">
+        {{ tab }}
+      </button>
+    }
+  </div>
+  <button class="mrr-btn-icon" (click)="onRefresh()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── MRP Runs Table ─────────────────────────────────── -->
+<!-- TABLE — loading / error / empty / data states handled by @if chain -->
+<!-- Table: MRP run history -->
+<div class="mrr-table-wrap">
+
+  @if (isLoading) {
+    <div class="mrr-state">{{ 'mrpRuns.loading' | transloco }}</div>
+
+  } @else if (pageError) {
+    <div class="mrr-state mrr-state-err">{{ pageError }}</div>
+
+  } @else if (filteredRows().length === 0) {
+    <div class="mrr-state mrr-state-empty">{{ 'mrpRuns.noData' | transloco }}</div>
+
+  } @else {
+
+    <table class="mrr-tbl">
+      <thead>
+        <tr>
+          <th style="width:32px"></th>
+          <th>{{ 'mrpRuns.colRunId' | transloco }}</th>
+          <th>{{ 'mrpRuns.colProduct' | transloco }}</th>
+          <th>{{ 'mrpRuns.colQtyPlanned' | transloco }}</th>
+          <th>{{ 'mrpRuns.colRequiredDate' | transloco }}</th>
+          <th>{{ 'mrpRuns.colOrdersCreated' | transloco }}</th>
+          <th>{{ 'mrpRuns.colStatus' | transloco }}</th>
+          <th>{{ 'mrpRuns.colRunDate' | transloco }}</th>
+          <th>{{ 'mrpRuns.colActions' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- @for iterates MRP run rows; clicking a row expands component results below -->
+        @for (row of filteredRows(); track row.runID) {
+
+          <!-- Main row — click toggles the component results expansion -->
+          <tr class="mrr-row" (click)="toggleRow(row.runID)"
+              [class.mrr-row-expanded]="isExpanded(row.runID)">
+
+            <td>
+              <i [class]="isExpanded(row.runID)
+                ? 'ti ti-chevron-down mrr-chev'
+                : 'ti ti-chevron-right mrr-chev'">
+              </i>
+            </td>
+
+            <td><span class="mrr-mono">RUN-{{ row.runIDShort }}</span></td>
+            <td class="mrr-td-product">{{ row.product }}</td>
+            <!-- qtyPlanned is 0 for Failed runs — show dash in that case -->
+            <td>{{ row.qtyPlanned > 0 ? row.qtyPlanned : '—' }}</td>
+            <td>{{ row.requiredDate }}</td>
+
+            <!-- Orders created — WO and PO count tags; only visible for Completed runs -->
+            <td>
+              @if (row.status === 'Completed' && (row.woCount > 0 || row.poCount > 0)) {
+                <div class="mrr-orders">
+                  @if (row.woCount > 0) {
+                    <span class="mrr-otag mrr-otag-wo">{{ row.woCount }} WO</span>
+                  }
+                  @if (row.poCount > 0) {
+                    <span class="mrr-otag mrr-otag-po">{{ row.poCount }} POs</span>
+                  }
+                </div>
+              } @else {
+                <span class="mrr-muted">—</span>
+              }
+            </td>
+
+            <!-- Status pill — icon varies by status; Running shows an animated spinner -->
+            <td>
+              <app-pill [variant]="statusVariant(row.status)">
+                @if (row.status === 'Completed') {
+                  <i class="ti ti-check" style="font-size:11px;line-height:1"></i>
+                } @else if (row.status === 'Failed') {
+                  <i class="ti ti-x" style="font-size:11px;line-height:1"></i>
+                } @else if (row.status === 'Running') {
+                  <span class="mrr-spinner"></span>
+                } @else {
+                  <i class="ti ti-clock" style="font-size:11px;line-height:1"></i>
+                }
+                {{ row.status }}
+              </app-pill>
+            </td>
+
+            <td class="mrr-muted">{{ row.runDate }}</td>
+
+            <!-- Actions — View Orders for Completed, Re-run for Failed, dash otherwise -->
+            <td (click)="$event.stopPropagation()">
+              @if (row.status === 'Completed') {
+                <button class="mrr-act" (click)="viewOrders(row.runID)">
+                  <i class="ti ti-list-check" style="font-size:12px"></i>{{ 'mrpRuns.viewOrders' | transloco }}
+                </button>
+              } @else if (row.status === 'Failed') {
+                <!-- Re-run opens a new MRP modal with the same parameters -->
+                <button class="mrr-act mrr-act-warn" (click)="onRunMrp()">
+                  <i class="ti ti-refresh" style="font-size:12px"></i>{{ 'mrpRuns.reRun' | transloco }}
+                </button>
+              } @else {
+                <span class="mrr-muted" style="font-style:italic;font-size:11px">—</span>
+              }
+            </td>
+
+          </tr>
+
+          <!-- Expandable component results — shows material breakdown for the run -->
+          @if (isExpanded(row.runID)) {
+
+            <!-- Failed run — show the error message instead of component data -->
+            @if (row.status === 'Failed') {
+              <tr class="mrr-expand-row">
+                <td colspan="9">
+                  <div class="mrr-expand-inner">
+                    <div class="mrr-expand-error">
+                      <i class="ti ti-alert-triangle" style="font-size:14px"></i>
+                      {{ row.errorMessage || 'MRP run failed. Check product BOM and try again.' }}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+            } @else if (row.componentResults.length === 0) {
+              <!-- No component data available for this run -->
+              <tr class="mrr-expand-row">
+                <td colspan="9">
+                  <div class="mrr-expand-inner">
+                    <div class="mrr-expand-empty">{{ 'mrpRuns.noComponentData' | transloco }}</div>
+                  </div>
+                </td>
+              </tr>
+
+            } @else {
+              <!-- Component results grid — one card per BOM component showing requirement vs. stock -->
+              <tr class="mrr-expand-row">
+                <td colspan="9">
+                  <div class="mrr-expand-inner">
+
+                    <div class="mrr-expand-label">
+                      <i class="ti ti-package" style="font-size:12px"></i>
+                      {{ 'mrpRuns.componentResults' | transloco }} {{ row.product }}
+                    </div>
+
+                    <div class="mrr-comp-grid">
+                      <!-- One card per component — shows required qty, available stock, and net requirement -->
+                      @for (comp of row.componentResults; track comp.componentName) {
+                        <div class="mrr-comp-card">
+
+                          <div class="mrr-comp-name">{{ comp.componentName }}</div>
+
+                          <div class="mrr-comp-row">
+                            <span class="mrr-comp-l">{{ 'mrpRuns.compRequired' | transloco }}</span>
+                            <span class="mrr-comp-v">{{ comp.requiredQty }}</span>
+                          </div>
+                          <div class="mrr-comp-row">
+                            <span class="mrr-comp-l">{{ 'mrpRuns.compInStock' | transloco }}</span>
+                            <span class="mrr-comp-v">{{ comp.availableStock }}</span>
+                          </div>
+                          <div class="mrr-comp-row">
+                            <span class="mrr-comp-l">{{ 'mrpRuns.compNetReq' | transloco }}</span>
+                            <span class="mrr-comp-v">{{ comp.netRequirement }}</span>
+                          </div>
+
+                          <!-- Badge — PO raised if net requirement > 0, otherwise stock is sufficient -->
+                          @if (comp.orderCreated) {
+                            <span class="mrr-comp-badge mrr-comp-po">
+                              <i class="ti ti-arrow-up-right" style="font-size:10px"></i>
+                              {{ 'mrpRuns.poRaised' | transloco }} {{ comp.netRequirement }} units
+                            </span>
+                          } @else {
+                            <span class="mrr-comp-badge mrr-comp-ok">
+                              <i class="ti ti-check" style="font-size:10px"></i>
+                              {{ 'mrpRuns.stockSufficient' | transloco }}
+                            </span>
+                          }
+
+                        </div>
+                      }
+                    </div>
+
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+
+        }
+      </tbody>
+    </table>
+  }
+
+</div>
+
+<!-- ── MRP Modal ───────────────────────────────────────── -->
+<!-- MRP MODAL — rendered inline; controlled by showMrpModal signal -->
+<!-- Show: only when showMrpModal is true -->
+<!-- Modal: run MRP -->
+@if (showMrpModal()) {
+  <app-mrp-modal
+    (closed)="showMrpModal.set(false)"
+    (success)="onMrpSuccess()">
+  </app-mrp-modal>
+}

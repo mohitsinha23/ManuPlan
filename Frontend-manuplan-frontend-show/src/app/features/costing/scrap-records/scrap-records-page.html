@@ -1,0 +1,286 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="csf-head">
+  <div>
+    <div class="csf-greet">{{ 'cost.greet' | transloco }}</div>
+    <h1 class="csf-title">{{ 'cost.srTitle' | transloco }}</h1>
+  </div>
+  <!-- Actions: export / record scrap -->
+  <div class="csf-acts">
+    <button class="csf-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'cost.btnExport' | transloco }}
+    </button>
+    <!-- Record Scrap button — guarded by canCreate, which is separate from canEdit -->
+    @if (canCreate) {
+      <button class="csf-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'cost.btnRecordScrap' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ────────────────────────────────────────────── -->
+<!-- STAT STRIP — total records, total quantity scrapped, total cost impact, and average impact -->
+<div class="csf-stats">
+  <!-- Card: total scrap records -->
+  <div class="csf-stat csf-stat-k1">
+    <div class="csf-stat-l">{{ 'cost.statTotalRecords' | transloco }}</div>
+    <div class="csf-stat-v">{{ svc.srData()?.totalCount ?? 0 }}</div>
+    <div class="csf-stat-d">{{ 'cost.statAllTime' | transloco }}</div>
+  </div>
+  <!-- Card: total quantity scrapped -->
+  <div class="csf-stat csf-stat-k4">
+    <div class="csf-stat-l">{{ 'cost.statTotalQtyScrapped' | transloco }}</div>
+    <div class="csf-stat-v">{{ svc.fmtNumber(svc.srData()?.totalQty ?? 0, 2) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statUnitsAllReasons' | transloco }}</div>
+  </div>
+  <!-- Card: total cost impact -->
+  <div class="csf-stat csf-stat-k2">
+    <div class="csf-stat-l">{{ 'cost.statTotalCostImpact' | transloco }}</div>
+    <div class="csf-stat-v">{{ fmt(svc.srData()?.totalImpact ?? 0) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statSumAllImpacts' | transloco }}</div>
+  </div>
+  <!-- Average impact = totalImpact / totalCount; guarded against divide-by-zero with || 1 -->
+  <!-- Card: average cost impact per record -->
+  <div class="csf-stat csf-stat-k3">
+    <div class="csf-stat-l">{{ 'cost.statAvgPerRecord' | transloco }}</div>
+    <div class="csf-stat-v">{{ fmt((svc.srData()?.totalImpact ?? 0) / ((svc.srData()?.totalCount ?? 1) || 1)) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statMeanImpact' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ────────────────────────────────────────────── -->
+<!-- FILTER BAR — search filters client-side across product title, SKU, reason, and WO ID -->
+<div class="csf-filters">
+  <!-- Field: search scrap records -->
+  <div class="csf-search-wrap">
+    <i class="ti ti-search csf-search-icon"></i>
+    <input class="csf-search" [placeholder]="'cost.searchSrPlaceholder' | transloco"
+      [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="csf-btn-icon" (click)="svc.loadScrapRecords()" title="Refresh">
+    <tabler-icon [icon]="iconRefresh" [size]="14"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────────────── -->
+<!-- TABLE — shows loading/error/empty state before rendering rows -->
+<div class="csf-table-wrap">
+  <!-- Show: only when loading -->
+  @if (svc.srLoading()) {
+    <div class="csf-state-row">{{ 'cost.loading' | transloco }}</div>
+  } @else if (svc.srError()) {
+    <!-- Show: when error -->
+    <div class="csf-state-row csf-state-err">{{ svc.srError() }}</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="csf-state-row csf-state-empty">{{ 'cost.emptyScrap' | transloco }}</div>
+  } @else {
+    <!-- Table: scrap records list -->
+    <table class="csf-tbl">
+      <thead>
+        <tr>
+          <th>{{ 'cost.colScrapId' | transloco }}</th>
+          <th>{{ 'cost.colWorkOrder' | transloco }}</th>
+          <th>{{ 'cost.colProduct' | transloco }}</th>
+          <th style="text-align:right">{{ 'cost.colQty' | transloco }}</th>
+          <th>{{ 'cost.colReason' | transloco }}</th>
+          <!-- Cost impact in amber (csf-num-warn) — larger values flag expensive quality failures -->
+          <th style="text-align:right">{{ 'cost.colCostImpact' | transloco }}</th>
+          <th>{{ 'cost.colRecorded' | transloco }}</th>
+          @if (canEdit) { <th>{{ 'cost.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loop: one row per scrap record -->
+        @for (row of filteredRows(); track row.scrapID) {
+          <tr class="csf-row">
+            <td><span class="csf-mono">SR-{{ row.scrapIDShort }}</span></td>
+            <td><span class="csf-mono">WO-{{ row.woidShort }}</span></td>
+            <td>
+              <div class="csf-cell-name">{{ row.productTitle }}</div>
+              <div class="csf-cell-sub">{{ row.productSKU }}</div>
+            </td>
+            <td class="csf-num">{{ svc.fmtNumber(row.qty, 2) }}</td>
+            <td class="csf-td-muted csf-reason">{{ row.reason }}</td>
+            <td class="csf-num csf-num-warn">{{ fmt(row.costImpact) }}</td>
+            <td class="csf-td-muted">{{ row.recordedAt }}</td>
+            @if (canEdit) {
+              <td>
+                <!-- Actions: edit / delete -->
+                <div class="csf-row-acts">
+                  <button class="csf-act" (click)="openEdit(row)">
+                    <tabler-icon [icon]="iconEdit" [size]="12"></tabler-icon>{{ 'cost.btnEdit' | transloco }}
+                  </button>
+                  <!-- Delete is admin-only -->
+                  @if (isAdmin) {
+                    <button class="csf-act csf-act-danger" (click)="confirmDelete(row)">
+                      <tabler-icon [icon]="iconTrash" [size]="12"></tabler-icon>{{ 'cost.btnDelete' | transloco }}
+                    </button>
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Create / Edit Modal ────────────────────────────────────── -->
+<!-- Modal: record or edit scrap -->
+<!-- CREATE / EDIT MODAL — WO and product are locked to read-only in edit mode -->
+@if (showModal()) {
+  <div class="csf-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="csf-modal">
+      <div class="csf-modal-accent"></div>
+      <div class="csf-modal-head">
+        <div class="csf-modal-head-left">
+          <div class="csf-modal-icon">
+            <tabler-icon [icon]="iconScrap" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="csf-modal-title">{{ (modalMode() === 'create' ? 'cost.modalRecordScrapTitle' : 'cost.modalEditScrapTitle') | transloco }}</h2>
+            <p class="csf-modal-sub">{{ (modalMode() === 'create' ? 'cost.modalRecordScrapSub' : 'cost.modalEditScrapSub') | transloco }}</p>
+          </div>
+        </div>
+        <button class="csf-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+      <div class="csf-modal-divider"></div>
+      <div class="csf-modal-body">
+
+        <div class="csf-field-row">
+          <!-- Field: work order selection -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblWorkOrder' | transloco }} <span class="csf-required">*</span></label>
+            <!-- In create mode show WO dropdown; fallback text if no WOs exist; edit shows read-only -->
+            @if (modalMode() === 'create') {
+              @if (availableWOs.length === 0) {
+                <div class="csf-input csf-input-readonly">{{ 'cost.noWorkOrders' | transloco }}</div>
+              } @else {
+                <select class="csf-select" [(ngModel)]="fWOID" [disabled]="modalLoading()">
+                  <option value="" disabled>{{ 'cost.selectWorkOrder' | transloco }}</option>
+                  <!-- Loop: one option per available work order -->
+                  @for (w of availableWOs; track w.woid) {
+                    <option [value]="w.woid">{{ workOrderLabel(w) }}</option>
+                  }
+                </select>
+              }
+            } @else {
+              <div class="csf-input csf-input-readonly">WO-{{ editRow?.woidShort }}</div>
+            }
+          </div>
+          <!-- Field: product selection -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblProduct' | transloco }} <span class="csf-required">*</span></label>
+            <!-- Product dropdown only shown in create mode; locked on edit to prevent history corruption -->
+            @if (modalMode() === 'create') {
+              @if (availableProducts.length === 0) {
+                <div class="csf-input csf-input-readonly">{{ 'cost.noProducts' | transloco }}</div>
+              } @else {
+                <select class="csf-select" [(ngModel)]="fProductID" [disabled]="modalLoading()">
+                  <option value="" disabled>{{ 'cost.selectProduct' | transloco }}</option>
+                  <!-- Loop: one option per available product -->
+                  @for (p of availableProducts; track p.productID) {
+                    <option [value]="p.productID">{{ productLabel(p) }}</option>
+                  }
+                </select>
+              }
+            } @else {
+              <div class="csf-input csf-input-readonly">{{ editRow?.productTitle }} ({{ editRow?.productSKU }})</div>
+            }
+          </div>
+        </div>
+
+        <div class="csf-field-row">
+          <!-- Field: quantity scrapped -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblQtyScrapped' | transloco }} <span class="csf-required">*</span></label>
+            <input type="number" min="0.0001" step="0.01" class="csf-input"
+              [(ngModel)]="fQty" [disabled]="modalLoading()"/>
+          </div>
+          <!-- Field: cost impact -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblCostImpact' | transloco }}</label>
+            <input type="number" min="0" step="0.01" class="csf-input"
+              [(ngModel)]="fCostImpact" [disabled]="modalLoading()"/>
+          </div>
+        </div>
+
+        <!-- Reason textarea: freetext, 255-char limit, optional but encouraged for audit trail -->
+        <!-- Field: scrap reason -->
+        <div class="csf-field">
+          <label class="csf-label">{{ 'cost.lblReason' | transloco }}</label>
+          <textarea class="csf-textarea" maxlength="255" [placeholder]="'cost.phReason' | transloco"
+            [(ngModel)]="fReason" [disabled]="modalLoading()"></textarea>
+        </div>
+
+        <!-- Show: when error -->
+        @if (modalError()) {
+          <div class="csf-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+      </div>
+      <!-- Actions: record / save / cancel -->
+      <div class="csf-modal-footer">
+        <button class="csf-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">{{ 'cost.btnCancel' | transloco }}</button>
+        <!-- Submit disabled until required WO and product are selected in create mode -->
+        <button class="csf-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || (modalMode() === 'create' && (!fWOID || !fProductID))">
+          @if (modalLoading()) {
+            <span class="csf-modal-spinner"></span>{{ 'cost.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ (modalMode() === 'create' ? 'cost.btnRecord' : 'cost.btnSave') | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<!-- Modal: delete scrap record confirmation -->
+<!-- DELETE CONFIRM — shows the scrap record ID, product name, and cost impact before confirming -->
+@if (showDeleteConfirm()) {
+  <div class="csf-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="csf-modal csf-modal-sm">
+      <!-- Red accent bar signals a destructive/danger action -->
+      <div class="csf-modal-accent csf-modal-accent-danger"></div>
+      <div class="csf-modal-head">
+        <div class="csf-modal-head-left">
+          <div class="csf-modal-icon csf-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="csf-modal-title">{{ 'cost.deleteSrTitle' | transloco }}</h2>
+            <p class="csf-modal-sub">{{ 'cost.deleteUndone' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="csf-modal-divider"></div>
+      <div class="csf-modal-body">
+        <p class="csf-delete-msg">
+          {{ 'cost.deleteSrMsg' | transloco }} <strong>SR-{{ deletingRow?.scrapIDShort }}</strong>
+          {{ 'cost.forLower' | transloco }} <strong>{{ deletingRow?.productTitle }}</strong>
+          ({{ fmt(deletingRow?.costImpact ?? 0) }} {{ 'cost.impactLower' | transloco }})?
+        </p>
+      </div>
+      <!-- Actions: cancel / confirm delete -->
+      <div class="csf-modal-footer">
+        <button class="csf-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'cost.btnCancel' | transloco }}</button>
+        <button class="csf-modal-submit csf-modal-submit-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) {
+            <span class="csf-modal-spinner"></span>{{ 'cost.deleting' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>{{ 'cost.btnDelete' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,170 @@
+@use '../maintenance-shared' as *;
+
+// Zero out shell padding — inner sections handle their own spacing
+.dash-shell { padding: 0; }
+
+// ── Header ────────────────────────────────────────────────────
+.dash-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 18px;
+}
+.dash-greet { font-size: 11px; color: var(--text-accent); letter-spacing: .6px; font-weight: 600; margin-bottom: 4px; }
+.dash-title { font-size: 24px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); letter-spacing: -.5px; }
+.dash-sub   { font-size: 12.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-acts  { display: flex; gap: 8px; align-items: center; }
+
+// Animated green pill shown when live data stream is active
+.dash-live-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 11px;
+  background: rgba(16,185,129,.18); border: 1px solid rgba(16,185,129,.40); border-radius: 99px;
+  font-size: 11px; color: #6EE7B7; font-weight: 600;
+
+  // Glowing dot rendered via ::before — no extra DOM element needed
+  &::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: #10B981; box-shadow: 0 0 10px #10B981;
+    animation: dash-pulse 1.4s ease infinite;
+  }
+}
+@keyframes dash-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+// ── KPI skeleton ──────────────────────────────────────────────
+// Shown while KPI data loads — shimmer moves right-to-left via background-position
+.loading-strip { flex-wrap: wrap; }
+.kpi-skeleton {
+  flex: 1 1 180px; min-width: 160px; height: 96px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(99,91,255,.06) 25%, rgba(99,91,255,.14) 50%, rgba(99,91,255,.06) 75%);
+  background-size: 200% 100%; animation: dash-shimmer 1.4s infinite;
+}
+@keyframes dash-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+// ── Mini metric tiles (MTTR / Avg Downtime / Completed MWOs) ──
+.dash-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.dash-mini {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+
+  // Top accent stripe injected via ::before — color set per variant below
+  &::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+}
+// Each variant gets its own gradient stripe color
+.dash-mini-blue   { background: rgba(99,91,255,.06); }
+.dash-mini-blue::before   { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.dash-mini-purple { background: rgba(124,58,237,.06); }
+.dash-mini-purple::before { background: linear-gradient(90deg, #7C3AED, #635BFF); }
+.dash-mini-green  { background: rgba(16,185,129,.07); }
+.dash-mini-green::before  { background: linear-gradient(90deg, #10B981, #06B6D4); }
+
+.dash-mini-label {
+  font-size: 10.5px; color: var(--text-muted);
+  font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+}
+// Monospace font keeps numeric values from shifting width as they update
+.dash-mini-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px; font-weight: 600;
+  color: var(--text-primary); margin-top: 6px; line-height: 1;
+}
+.dash-mini-unit {
+  font-size: 12px; color: var(--text-muted); margin-left: 4px; font-weight: 500;
+}
+.dash-mini-sub {
+  font-size: 11px; color: var(--text-muted); margin-top: 6px;
+}
+
+// ── Card section header ───────────────────────────────────────
+.dash-section-head {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .55rem;
+}
+.dash-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -.1px;
+}
+// Ghost link button — no background, accent color only
+.btn-link {
+  background: none; border: none;
+  color: var(--text-accent);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; padding: 0;
+  &:hover { text-decoration: underline; }
+}
+
+// ── Dashboard table ───────────────────────────────────────────
+.dash-tbl {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+
+  th {
+    padding: 8px 10px; text-align: left;
+    color: var(--text-accent);
+    font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 10px; color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr {
+    transition: background .15s;
+    &:hover { background: var(--bg-hover); }
+  }
+}
+
+.dash-cell-sub  { font-size: 11px; color: var(--text-secondary); }
+.dash-loading   { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+// ── Overdue chip ──────────────────────────────────────────────
+// Red pill shown when a maintenance work order has passed its due date
+.overdue-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  color: #FCA5A5;
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.30);
+  white-space: nowrap;
+}
+
+// ── Quick links (Finance-style ghost pills) ───────────────────
+.dash-quick-links { margin-top: 14px; }
+
+// Subtle ghost pill buttons — lifts 1px on hover for a tactile feel
+.dash-quick-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .15s;
+
+  &:hover {
+    background: rgba(99,91,255,.10);
+    border-color: rgba(99,91,255,.35);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+}

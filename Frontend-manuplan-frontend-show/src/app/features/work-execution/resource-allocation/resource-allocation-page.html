@@ -1,0 +1,212 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'workExec.eyebrowCapacityPlanning' | transloco }}</div>
+      <h1 class="page-title">{{ 'workExec.resTitle' | transloco }}</h1>
+      <!-- shownCount reflects current filter; totalCenters is the unfiltered total -->
+      <p class="page-sub">
+        {{ 'workExec.resSubShowing' | transloco: { shown: shownCount(), total: totalCenters() } }}
+      </p>
+    </div>
+    <!-- Actions: clear filters / refresh -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="resetFilters()">
+        {{ 'workExec.btnClearFilters' | transloco }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="15" />
+        {{ 'workExec.btnRefresh' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── KPI Cards ──────────────────────────────────────────────── -->
+  <!-- k4 accent on offline centers flags them as attention items requiring maintenance -->
+  <div class="row g-3 mb-3">
+    <!-- Card: total work centers -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'workExec.kpiTotalCenters' | transloco"
+        [value]="totalCenters()"
+        accent="k1"
+        [icon]="icons.building"
+        [delta]="'workExec.kpiAcrossAllTypes' | transloco"
+        deltaDir="neutral" />
+    </div>
+    <!-- Card: active (online) work centers -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <!-- deltaDir="up" when any centers are online — green arrow signals healthy capacity -->
+      <app-kpi-card
+        [label]="'workExec.kpiActiveCenters' | transloco"
+        [value]="activeCenters()"
+        accent="k3"
+        [icon]="icons.building"
+        [delta]="'workExec.kpiCentersOnline' | transloco: { active: activeCenters(), total: totalCenters() }"
+        [deltaDir]="activeCenters() > 0 ? 'up' : 'neutral'" />
+    </div>
+    <!-- Card: offline / under-maintenance centers -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'workExec.kpiOfflineMaintenance' | transloco"
+        [value]="offlineCenters()"
+        accent="k4"
+        [icon]="icons.alert"
+        [delta]="offlineCenters() > 0 ? ('workExec.kpiNeedsAttention' | transloco) : ('workExec.kpiAllOnline' | transloco)"
+        [deltaDir]="offlineCenters() > 0 ? 'down' : 'neutral'" />
+    </div>
+    <!-- Card: total active operations across all centers -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'workExec.kpiActiveOperations' | transloco"
+        [value]="totalActiveOps()"
+        accent="k2"
+        [icon]="icons.chart"
+        [delta]="'workExec.kpiPendingInProgress' | transloco"
+        deltaDir="neutral" />
+    </div>
+  </div>
+
+  <!-- ── Error banner ───────────────────────────────────────────── -->
+  <!-- Show: when error loading resource data -->
+  @if (errorMsg()) {
+    <div class="alert-banner d-flex align-items-center gap-2 mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="14" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── Filter bar ─────────────────────────────────────────────── -->
+  <!-- Load filter: Overloaded (≥80%), Optimal (30–80%), Idle (<30%), Offline -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by work center name or location -->
+      <input class="search-input w-100"
+             [placeholder]="'workExec.resSearchPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <!-- Field: filter by work center status -->
+      <select class="filter-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <!-- Loop: one option per status -->
+        @for (opt of statusOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'workExec.filterLoad' | transloco }}</span>
+      <!-- Field: filter by load status (overloaded / optimal / idle) -->
+      <select class="filter-select" [ngModel]="loadFilter()" (ngModelChange)="loadFilter.set($event)">
+        <!-- Loop: one option per load filter -->
+        @for (opt of loadOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Cards grid ─────────────────────────────────────────────── -->
+  <!-- Each work center renders as a card; wc-offline class grays out inactive centers -->
+  <!-- Show: only when loading -->
+  @if (isLoading()) {
+    <div class="loading text-center p-5">{{ 'workExec.resLoading' | transloco }}</div>
+  <!-- Show: when no centers match the filter -->
+  } @else if (filtered().length === 0) {
+    <div class="loading text-center p-5">{{ 'workExec.resEmpty' | transloco }}</div>
+  } @else {
+    <div class="wc-grid">
+      <!-- Loop: one card per work center -->
+      @for (wc of filtered(); track trackByWcId($index, wc)) {
+        <!-- Card: work center capacity and utilization -->
+        <div class="wc-card" [class.wc-offline]="wc.status !== 'Active'">
+
+          <!-- Card header -->
+          <div class="wc-card-head d-flex justify-content-between align-items-start">
+            <div>
+              <div class="wc-name">{{ wc.name }}</div>
+              <div class="wc-meta">
+                <span class="mono-text">{{ wc.wcIDShort }}</span>
+                <span class="sep">·</span>
+                <span class="wc-location">{{ wc.location }}</span>
+              </div>
+            </div>
+            <div class="d-flex flex-column align-items-end gap-1">
+              <!-- Status pill: Active (green), UnderMaintenance (warning), Offline (danger) -->
+              <span class="status-pill"
+                    [class.status-success]="wc.statusVariant === 'success'"
+                    [class.status-warning]="wc.statusVariant === 'warning'"
+                    [class.status-danger]="wc.statusVariant  === 'danger'">
+                {{ wc.status === 'UnderMaintenance' ? ('workExec.statusMaintenance' | transloco) : wc.status }}
+              </span>
+              <!-- Type pill indicates work center category (Assembly, Machining, etc.) -->
+              <span class="type-pill"
+                    [class.type-info]="wc.typeVariant    === 'info'"
+                    [class.type-success]="wc.typeVariant === 'success'"
+                    [class.type-warning]="wc.typeVariant === 'warning'"
+                    [class.type-danger]="wc.typeVariant  === 'danger'">
+                {{ wc.type }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Utilization bar -->
+          <!-- fill color: fill-overloaded (red ≥80%), fill-optimal (green 30–80%), fill-idle (gray <30%) -->
+          <div class="util-section">
+            <div class="util-label-row d-flex justify-content-between mb-1">
+              <span class="util-label">{{ 'workExec.utilization' | transloco }}</span>
+              <span class="util-pct" [class.pct-high]="wc.utilizationPct >= 80"
+                                     [class.pct-mid]="wc.utilizationPct >= 30 && wc.utilizationPct < 80">
+                {{ wc.utilizationPct }}%
+              </span>
+            </div>
+            <div class="util-track">
+              <div class="util-fill"
+                   [class.fill-overloaded]="wc.loadStatus === 'overloaded'"
+                   [class.fill-optimal]="wc.loadStatus    === 'optimal'"
+                   [class.fill-idle]="wc.loadStatus       === 'idle'"
+                   [class.fill-offline]="wc.loadStatus    === 'offline'"
+                   [style.width.%]="wc.utilizationPct"></div>
+            </div>
+            <div class="load-tag-row d-flex justify-content-between align-items-center mt-1">
+              <span class="load-tag"
+                    [class.load-overloaded]="wc.loadStatus === 'overloaded'"
+                    [class.load-optimal]="wc.loadStatus    === 'optimal'"
+                    [class.load-idle]="wc.loadStatus       === 'idle'"
+                    [class.load-offline]="wc.loadStatus    === 'offline'">
+                {{ loadStatusLabel(wc.loadStatus) }}
+              </span>
+              <span class="wc-wos">{{ 'workExec.woCount' | transloco: { count: wc.woCount } }}</span>
+            </div>
+          </div>
+
+          <!-- Stats row -->
+          <!-- Quick snapshot of active vs completed ops, capacity units, and current shift pattern -->
+          <div class="stats-row d-flex gap-3 mt-3">
+            <div class="stat-item">
+              <div class="stat-value">{{ wc.activeOps }}</div>
+              <div class="stat-label">{{ 'workExec.statActiveOps' | transloco }}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value done">{{ wc.completedOps }}</div>
+              <div class="stat-label">{{ 'workExec.statCompleted' | transloco }}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value capacity">{{ wc.capacityUnits }}</div>
+              <div class="stat-label">{{ 'workExec.statCapUnits' | transloco }}</div>
+            </div>
+            <div class="stat-item flex-grow-1">
+              <div class="stat-value shift">{{ wc.shiftLabel }}</div>
+              <div class="stat-label">{{ 'workExec.statShiftPattern' | transloco }}</div>
+            </div>
+          </div>
+
+        </div>
+      }
+    </div>
+  }
+
+</div>

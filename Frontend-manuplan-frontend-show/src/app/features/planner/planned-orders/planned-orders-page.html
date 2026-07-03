@@ -1,0 +1,410 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label and refresh button (no create action; orders come from MRP runs) -->
+<div class="po-head">
+  <div>
+    <div class="po-greet">{{ 'plannedOrders.section' | transloco }}</div>
+    <h1 class="po-title">{{ 'plannedOrders.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="po-acts">
+    <button class="po-btn-g" (click)="onRefresh()">
+      <i class="ti ti-refresh" style="font-size:14px"></i>{{ 'plannedOrders.refresh' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — WO count, PO count, and status breakdown (Open / Released) -->
+<div class="po-stats">
+  <div class="po-stat po-stat-k1">
+    <div class="po-stat-l">{{ 'plannedOrders.statWo' | transloco }}</div>
+    <div class="po-stat-v">{{ totalWo }}</div>
+    <div class="po-stat-d">{{ 'plannedOrders.statWoSub' | transloco }}</div>
+  </div>
+  <div class="po-stat po-stat-k3">
+    <div class="po-stat-l">{{ 'plannedOrders.statPo' | transloco }}</div>
+    <div class="po-stat-v">{{ totalPo }}</div>
+    <div class="po-stat-d">{{ 'plannedOrders.statPoSub' | transloco }}</div>
+  </div>
+  <div class="po-stat po-stat-k2">
+    <div class="po-stat-l">{{ 'plannedOrders.statOpen' | transloco }}</div>
+    <div class="po-stat-v">{{ openCount }}</div>
+    <div class="po-stat-d">{{ 'plannedOrders.statOpenSub' | transloco }}</div>
+  </div>
+  <div class="po-stat po-stat-k4">
+    <div class="po-stat-l">{{ 'plannedOrders.statReleased' | transloco }}</div>
+    <div class="po-stat-v">{{ releasedCount }}</div>
+    <div class="po-stat-d">{{ 'plannedOrders.statReleasedSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Banners ─────────────────────────────────── -->
+<!-- ACTIVE RUN FILTER BANNER — shown when navigating here from a specific MRP run -->
+<!-- Show: only when filterRunID is set -->
+@if (filterRunID()) {
+  <div class="po-filter-banner">
+    <i class="ti ti-filter" style="font-size:13px"></i>
+    {{ 'plannedOrders.filterBanner' | transloco }} <span class="po-filter-run">RUN-{{ filterRunID().slice(-4).toUpperCase() }}</span>
+    <button class="po-filter-clear" (click)="clearFilter()">
+      <i class="ti ti-x" style="font-size:11px"></i> {{ 'plannedOrders.clearFilter' | transloco }}
+    </button>
+  </div>
+}
+
+<!-- SHOW ALL TOGGLE BANNER — lets the user reveal completed/cancelled runs -->
+@if (hiddenCount > 0 || showAll) {
+  <div class="po-toggle-banner">
+    <i class="ti ti-eye-off" style="font-size:13px"></i>
+    @if (!showAll) {
+      <span>{{ hiddenCount }} completed / cancelled {{ hiddenCount === 1 ? 'run' : 'runs' }} hidden</span>
+      <button class="po-toggle-btn" (click)="toggleShowAll()">Show all</button>
+    } @else {
+      <span>Showing all runs including completed and cancelled</span>
+      <button class="po-toggle-btn" (click)="toggleShowAll()">Hide completed</button>
+    }
+  </div>
+}
+
+<!-- ── Orders List ────────────────────────────────────── -->
+<!-- GROUPS LIST — each group is one WO with its child POs nested below -->
+<div class="po-list">
+
+  @if (isLoading) {
+    <div class="po-state">{{ 'plannedOrders.loading' | transloco }}</div>
+
+  } @else if (pageError) {
+    <div class="po-state po-state-err">{{ pageError }}</div>
+
+  } @else if (filteredGroups().length === 0) {
+    <div class="po-state po-state-empty">{{ 'plannedOrders.noData' | transloco }}</div>
+
+  } @else {
+
+    <!-- @for iterates WO groups; each group contains one WO and its linked POs -->
+    @for (group of filteredGroups(); track group.runID) {
+
+      <!-- WO parent row — click to expand/collapse the PO panel -->
+      <div class="po-wo-wrap">
+        <div class="po-wo-row"
+          [class.po-wo-expanded]="isExpanded(group.runID)"
+          (click)="toggleGroup(group.runID, $event)">
+
+          <!-- Expand/collapse chevron -->
+          <i [class]="isExpanded(group.runID)
+            ? 'ti ti-chevron-down po-chev'
+            : 'ti ti-chevron-right po-chev'">
+          </i>
+
+          <!-- WO type badge -->
+          <span class="po-type-wo">WO</span>
+
+          <!-- Product name + MRP run reference -->
+          <div class="po-wo-info">
+            <div class="po-wo-product">{{ group.product }}</div>
+            <div class="po-wo-meta">
+              <span class="po-run-tag">RUN-{{ group.runIDShort }}</span>
+              <span class="po-mono">{{ group.planID.slice(-4).toUpperCase() }}</span>
+            </div>
+          </div>
+
+          <!-- Key stats — qty, required date, and linked PO count -->
+          <div class="po-wo-stats">
+            <div class="po-wo-stat">
+              <span class="po-wo-stat-l">{{ 'plannedOrders.colQty' | transloco }}</span>
+              <span class="po-wo-stat-v">{{ group.qty }}</span>
+            </div>
+            <div class="po-wo-stat">
+              <span class="po-wo-stat-l">{{ 'plannedOrders.colRequired' | transloco }}</span>
+              <span class="po-wo-stat-v">{{ group.requiredDate }}</span>
+            </div>
+            <div class="po-wo-stat">
+              <span class="po-wo-stat-l">{{ 'plannedOrders.colPos' | transloco }}</span>
+              <span class="po-wo-stat-v po-po-count">{{ group.poCount }} orders</span>
+            </div>
+          </div>
+
+          <!-- WO status pill -->
+          <app-pill [variant]="group.statusVariant">{{ group.status }}</app-pill>
+
+          <!-- WO Actions — contextual by status; stopPropagation prevents row toggle -->
+          <div class="po-wo-actions" (click)="$event.stopPropagation()">
+
+            @if (group.status.toLowerCase() === 'open') {
+              <!-- Release WO — creates a Work Order in the production system -->
+              <button class="po-act po-act-release"
+                [disabled]="isUpdating(group.planID)"
+                (click)="releaseWo($event, group)">
+                @if (isUpdating(group.planID)) {
+                  <span class="po-spinner"></span>
+                } @else {
+                  <i class="ti ti-rocket" style="font-size:11px"></i>
+                }
+                {{ 'plannedOrders.releaseWo' | transloco }}
+              </button>
+
+              <!-- Kebab menu — only when no PO has been released (safe to cancel) -->
+              @if (canCancelWo(group)) {
+                <div class="po-menu-wrap">
+                  <button class="po-kebab-btn" (click)="toggleWoMenu(group.planID, $event)"
+                    title="More actions">
+                    <tabler-icon [icon]="iconDots" [size]="14"></tabler-icon>
+                  </button>
+                  @if (openWoMenuId() === group.planID) {
+                    <div class="po-menu-drop" (click)="$event.stopPropagation()">
+                      <button class="po-menu-item po-menu-item-danger"
+                        (click)="requestCancelWo($event, group); openWoMenuId.set(null)">
+                        <tabler-icon [icon]="iconBan" [size]="13"></tabler-icon>
+                        Cancel WO
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+
+            } @else if (group.status.toLowerCase() === 'released') {
+              <!-- Complete WO — marks production as finished -->
+              <button class="po-act po-act-complete-wo"
+                [disabled]="isUpdating(group.planID)"
+                (click)="completeWo($event, group)">
+                @if (isUpdating(group.planID)) {
+                  <span class="po-spinner"></span>
+                } @else {
+                  <i class="ti ti-circle-check" style="font-size:11px"></i>
+                }
+                Complete WO
+              </button>
+            }
+
+          </div>
+
+        </div>
+
+        <!-- PO expanded panel — list of purchase orders linked to this WO -->
+        @if (isExpanded(group.runID)) {
+          <div class="po-panel">
+
+            <!-- PO panel header — label + count badge -->
+            <div class="po-panel-head">
+              <i class="ti ti-package" style="font-size:12px"></i>
+              <span class="po-panel-label">{{ 'plannedOrders.purchaseOrdersForRun' | transloco }}</span>
+              <span class="po-panel-count">{{ group.poCount }} POs</span>
+            </div>
+
+            @if (group.pos.length === 0) {
+              <div class="po-panel-empty">{{ 'plannedOrders.noPOs' | transloco }}</div>
+
+            } @else {
+
+              <!-- PO column sub-header -->
+              <div class="po-po-thead">
+                <span class="poc-component">{{ 'plannedOrders.colComponent' | transloco }}</span>
+                <span class="poc-qty">{{ 'plannedOrders.colQty' | transloco }}</span>
+                <span class="poc-date">{{ 'plannedOrders.colRequired' | transloco }}</span>
+                <span class="poc-prio">{{ 'plannedOrders.colPriority' | transloco }}</span>
+                <span class="poc-status">{{ 'plannedOrders.colStatus' | transloco }}</span>
+                <span class="poc-actions">{{ 'plannedOrders.colActions' | transloco }}</span>
+              </div>
+
+              <!-- One row per purchase order — tracks by planID -->
+              @for (poItem of group.pos; track poItem.planID) {
+                <div class="po-po-row">
+
+                  <!-- Component name + short PO ID -->
+                  <div class="poc-component">
+                    <span class="po-comp-name">{{ poItem.product }}</span>
+                    <span class="po-mono po-comp-id">PO-{{ poItem.planIDShort }}</span>
+                  </div>
+
+                  <span class="poc-qty">{{ poItem.qty }}</span>
+
+                  <span class="poc-date po-muted">{{ poItem.requiredDate }}</span>
+
+                  <span class="poc-prio">
+                    <span class="po-prio">{{ poItem.priority }}</span>
+                  </span>
+
+                  <span class="poc-status">
+                    <app-pill [variant]="poItem.statusVariant">{{ poItem.status }}</app-pill>
+                  </span>
+
+                  <!-- PO action — Release when Open, Complete when Released, dash otherwise -->
+                  <span class="poc-actions">
+                    @if (poItem.status.toLowerCase() === 'open') {
+                      <button class="po-act po-act-release"
+                        [disabled]="isUpdating(poItem.planID)"
+                        (click)="releasePo($event, poItem)">
+                        @if (isUpdating(poItem.planID)) {
+                          <span class="po-spinner"></span>
+                        } @else {
+                          <i class="ti ti-rocket" style="font-size:11px"></i>
+                        }
+                        {{ 'plannedOrders.release' | transloco }}
+                      </button>
+                    } @else if (poItem.status.toLowerCase() === 'released') {
+                      <button class="po-act po-act-complete"
+                        [disabled]="isUpdating(poItem.planID)"
+                        (click)="completePo($event, poItem)">
+                        @if (isUpdating(poItem.planID)) {
+                          <span class="po-spinner"></span>
+                        } @else {
+                          <i class="ti ti-circle-check" style="font-size:11px"></i>
+                        }
+                        {{ 'plannedOrders.complete' | transloco }}
+                      </button>
+                    } @else {
+                      <span class="po-muted" style="font-size:11px;font-style:italic">—</span>
+                    }
+                  </span>
+
+                </div>
+              }
+            }
+          </div>
+        }
+
+      </div>
+
+    }
+  }
+
+</div>
+
+<!-- ── WO Release Confirmation Modal ─────────────────── -->
+<!-- WO RELEASE CONFIRMATION MODAL — confirms before creating a Work Order -->
+<!-- Modal: release Work Order confirmation -->
+<app-modal
+  [show]="showReleaseConfirm()"
+  title="Release Work Order"
+  [subtitle]="'Auto-create a Work Order for: ' + (pendingGroup()?.product ?? '')"
+  size="sm"
+  (closed)="cancelRelease()">
+
+  <!-- @if with alias — safely unwraps the pending WO group signal -->
+  @if (pendingGroup(); as g) {
+    <div class="po-confirm-body">
+
+      <!-- Key details of the WO being released -->
+      <div class="po-confirm-info">
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">Product</span>
+          <span class="po-confirm-value">{{ g.product }}</span>
+        </div>
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">Qty Planned</span>
+          <span class="po-confirm-value po-mono">{{ g.qty }}</span>
+        </div>
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">Required Date</span>
+          <span class="po-confirm-value po-mono">{{ g.requiredDate }}</span>
+        </div>
+      </div>
+
+      <!-- Info note — explains the WO lifecycle after release -->
+      <div class="po-confirm-note">
+        <i class="ti ti-info-circle" style="font-size:13px;flex-shrink:0;color:var(--text-accent)"></i>
+        <span>
+          A new Work Order will be created in <strong>Draft</strong> status.
+          Supervisor must release it on the Work Orders page before production can start.
+          If creation fails, the system rolls back automatically.
+        </span>
+      </div>
+
+      <!-- Error message — shown if the release API call fails -->
+      @if (releaseError()) {
+        <div class="po-confirm-error">
+          <i class="ti ti-alert-triangle" style="font-size:13px;flex-shrink:0"></i>
+          {{ releaseError() }}
+        </div>
+      }
+
+    </div>
+  }
+
+  <button modal-footer type="button"
+          class="btn btn-ghost"
+          [disabled]="isUpdating(pendingGroup()?.planID ?? '')"
+          (click)="cancelRelease()">
+    Cancel
+  </button>
+  <button modal-footer type="button"
+          class="btn btn-primary"
+          [disabled]="isUpdating(pendingGroup()?.planID ?? '')"
+          (click)="confirmRelease()">
+    @if (isUpdating(pendingGroup()?.planID ?? '')) {
+      <span class="po-spinner"></span> Releasing…
+    } @else {
+      <i class="ti ti-rocket" style="font-size:13px"></i>
+      Confirm Release
+    }
+  </button>
+
+</app-modal>
+
+<!-- ── Cancel WO Confirmation Modal ──────────────────── -->
+<!-- CANCEL WO CONFIRMATION MODAL — warns that cancelling WO also cancels all child POs -->
+<!-- Modal: cancel Work Order confirmation -->
+<app-modal
+  [show]="showCancelConfirm()"
+  title="Cancel Work Order"
+  [subtitle]="'This will also cancel all POs for: ' + (pendingCancelGroup()?.product ?? '')"
+  size="sm"
+  (closed)="dismissCancelModal()">
+
+  @if (pendingCancelGroup(); as g) {
+    <div class="po-confirm-body">
+
+      <!-- Summary of the WO and affected POs -->
+      <div class="po-confirm-info">
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">Product</span>
+          <span class="po-confirm-value">{{ g.product }}</span>
+        </div>
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">Run ID</span>
+          <span class="po-confirm-value po-mono">RUN-{{ g.runIDShort }}</span>
+        </div>
+        <div class="po-confirm-row">
+          <span class="po-confirm-label">POs affected</span>
+          <span class="po-confirm-value">{{ g.poCount }} purchase order(s)</span>
+        </div>
+      </div>
+
+      <!-- Warning — cascading cancel cannot be undone -->
+      <div class="po-confirm-warn">
+        <i class="ti ti-alert-triangle" style="font-size:13px;flex-shrink:0"></i>
+        <span>
+          This will cancel the Work Order and
+          <strong>all {{ g.poCount }} Purchase Order(s)</strong>
+          for this run. This action cannot be undone.
+        </span>
+      </div>
+
+      <!-- Error message — shown if the cancel API call fails -->
+      @if (cancelError()) {
+        <div class="po-confirm-error">
+          <i class="ti ti-alert-triangle" style="font-size:13px;flex-shrink:0"></i>
+          {{ cancelError() }}
+        </div>
+      }
+
+    </div>
+  }
+
+  <button modal-footer type="button"
+          class="btn btn-ghost"
+          [disabled]="isCancelling(pendingCancelGroup()?.planID ?? '')"
+          (click)="dismissCancelModal()">
+    Keep WO
+  </button>
+  <button modal-footer type="button"
+          class="btn btn-danger"
+          [disabled]="isCancelling(pendingCancelGroup()?.planID ?? '')"
+          (click)="confirmCancelWo()">
+    @if (isCancelling(pendingCancelGroup()?.planID ?? '')) {
+      <span class="po-spinner"></span> Cancelling…
+    } @else {
+      <i class="ti ti-ban" style="font-size:13px"></i>
+      Confirm Cancel
+    }
+  </button>
+
+</app-modal>

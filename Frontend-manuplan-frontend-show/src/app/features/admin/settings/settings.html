@@ -1,0 +1,145 @@
+<div class="settings-page">
+
+  <!-- ── Page Header ──────────────────────────────────── -->
+  <div class="page-head mb-4">
+    <div class="page-eyebrow">{{ 'settings.eyebrow' | transloco }}</div>
+    <h1 class="page-title">{{ 'settings.title' | transloco }}</h1>
+    <p class="page-sub">{{ 'settings.subtitle' | transloco }}</p>
+  </div>
+
+  <!-- ── Theme & Display ──────────────────────────────────── -->
+  <app-card [title]="'settings.themeTitle' | transloco"
+            [subtitle]="'settings.themeSubtitle' | transloco"
+            class="d-block mb-3">
+
+    <div class="setting-row d-flex justify-content-between align-items-center">
+      <div class="setting-left d-flex align-items-center gap-3">
+        <div class="setting-icon">
+          <tabler-icon [icon]="icons.palette" [size]="16" />
+        </div>
+        <div>
+          <div class="setting-name">{{ 'settings.themeName' | transloco }}</div>
+          <div class="setting-desc">{{ 'settings.themeDesc' | transloco }}</div>
+        </div>
+      </div>
+      <!-- Theme toggle — active class visually highlights the selected mode -->
+      <div class="theme-pick d-flex align-items-center gap-1">
+        <button class="theme-opt" [class.active]="themes.mode() === 'dark'"
+                (click)="themes.set('dark')">{{ 'settings.themeDark' | transloco }}</button>
+        <button class="theme-opt" [class.active]="themes.mode() === 'light'"
+                (click)="themes.set('light')">{{ 'settings.themeLight' | transloco }}</button>
+      </div>
+    </div>
+
+    <div class="setting-row d-flex justify-content-between align-items-center">
+      <div class="setting-left d-flex align-items-center gap-3">
+        <div class="setting-icon">
+          <tabler-icon [icon]="icons.settings" [size]="16" />
+        </div>
+        <div>
+          <div class="setting-name">{{ 'settings.compactName' | transloco }}</div>
+          <div class="setting-desc">{{ 'settings.compactDesc' | transloco }}</div>
+        </div>
+      </div>
+      <!-- CSS toggle switch — .on class drives the knob animation -->
+      <button class="toggle" [class.on]="compactLayout()" (click)="toggleCompact()">
+        <span class="toggle-knob"></span>
+      </button>
+    </div>
+  </app-card>
+
+  <!-- ── Security Policy ──────────────────────────────────── -->
+  <!-- Read-only list — values come from the security[] array defined in the component -->
+  <app-card [title]="'settings.securityTitle' | transloco"
+            [subtitle]="'settings.readOnlySubtitle' | transloco"
+            class="d-block mb-3">
+    <div class="setting-icon-head">
+      <tabler-icon [icon]="icons.shield" [size]="14" />
+    </div>
+    <dl class="setting-list">
+      <!-- Loop: one row per security policy item -->
+      @for (item of security; track item.label) {
+        <!-- font-mono applied conditionally for values like tokens or hashes -->
+        <div class="setting-item">
+          <dt>{{ item.label }}</dt>
+          <dd [class.font-mono]="item.mono">{{ item.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-card>
+
+  <!-- ── Audit & Logging ──────────────────────────────────── -->
+  <!-- Read-only list — values come from the audit[] array defined in the component -->
+  <app-card [title]="'settings.auditTitle' | transloco"
+            [subtitle]="'settings.readOnlySubtitle' | transloco"
+            class="d-block mb-3">
+    <div class="setting-icon-head">
+      <tabler-icon [icon]="icons.history" [size]="14" />
+    </div>
+    <dl class="setting-list">
+      <!-- Loop: one row per audit setting item -->
+      @for (item of audit; track item.label) {
+        <div class="setting-item">
+          <dt>{{ item.label }}</dt>
+          <dd [class.font-mono]="item.mono">{{ item.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-card>
+
+  <!-- ── System Info ──────────────────────────────────── -->
+  <!-- Read-only list — values come from the system[] array defined in the component -->
+  <app-card [title]="'settings.systemTitle' | transloco"
+            [subtitle]="'settings.systemSubtitle' | transloco"
+            class="d-block mb-3">
+    <div class="setting-icon-head">
+      <tabler-icon [icon]="icons.info" [size]="14" />
+    </div>
+    <dl class="setting-list">
+      <!-- Loop: one row per system info item -->
+      @for (item of system; track item.label) {
+        <div class="setting-item">
+          <dt>{{ item.label }}</dt>
+          <dd [class.font-mono]="item.mono">{{ item.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-card>
+
+  <!-- ── Danger Zone ──────────────────────────────────── -->
+  <!-- Destructive actions grouped here; accent="amber" gives the card a warning border -->
+  <app-card [title]="'settings.dangerTitle' | transloco"
+            [subtitle]="'settings.dangerSubtitle' | transloco"
+            accent="amber"
+            class="d-block mb-3">
+    <div class="setting-icon-head danger">
+      <tabler-icon [icon]="icons.alert" [size]="14" />
+    </div>
+
+    <!-- Actions: clear cache -->
+    <div class="danger-row d-flex justify-content-between align-items-center">
+      <div>
+        <div class="setting-name">{{ 'settings.clearCacheName' | transloco }}</div>
+        <div class="setting-desc">{{ 'settings.clearCacheDesc' | transloco }}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" (click)="clearCache()">
+        <tabler-icon [icon]="icons.trash" [size]="13" />
+        {{ 'settings.clearCacheBtn' | transloco }}
+      </button>
+    </div>
+
+    <!-- Actions: sign out everywhere -->
+    <!-- Signs the current user out of all active sessions -->
+    <div class="danger-row d-flex justify-content-between align-items-center">
+      <div>
+        <div class="setting-name">{{ 'settings.signOutName' | transloco }}</div>
+        <div class="setting-desc">{{ 'settings.signOutDesc' | transloco }}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" (click)="signOutEverywhere()">
+        <tabler-icon [icon]="icons.logout" [size]="13" />
+        {{ 'settings.signOutBtn' | transloco }}
+      </button>
+    </div>
+  </app-card>
+
+</div>

@@ -1,0 +1,63 @@
+// ============================================================
+// MANUPLAN — 8 MANDATORY ANIMATIONS (Build Spec v1.0 §3.7)
+// (8th — theme transition — lives in _themes.scss on `*`)
+// ============================================================
+
+// Ambient background orbs — slow drift creates depth behind page content.
+@keyframes orb-1 {
+  0%, 100% { transform: translate(0, 0)        scale(1); }
+  50%      { transform: translate(30px, -20px) scale(1.05); }
+}
+
+@keyframes orb-2 {
+  0%, 100% { transform: translate(0, 0)        scale(1); }
+  50%      { transform: translate(-20px, 30px) scale(1.05); }
+}
+
+// Logo mark counter-rotates against its parent so the "M" letterform stays upright.
+@keyframes logo-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+// Used on status indicators and alert dots to draw attention without jarring motion.
+@keyframes pulse {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%      { opacity: 0.6; transform: scale(0.92); }
+}
+
+// Subtle background-only pulse — used on skeleton loaders and inactive indicators.
+@keyframes pulse-bg {
+  0%, 100% { opacity: 0.6; }
+  50%      { opacity: 1; }
+}
+
+// Skeleton loading shimmer — a bright band slides across from left to right.
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+// Animates background-position on the primary button's 200%-wide gradient for a flowing effect.
+@keyframes grad-shift {
+  0%, 100% { background-position: 0%   50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+// Route transition — new page content fades in and slides up slightly.
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+// Progress bar fill — reads --bar-target CSS variable set inline by the component.
+@keyframes bar-fill {
+  from { width: 0%; }
+  to   { width: var(--bar-target); }
+}
+
+// Shimmer overlay on progress bars — layered on top of bar-fill via a pseudo-element.
+@keyframes bar-shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

@@ -1,0 +1,192 @@
+<div class="users-page">
+
+  <!-- ── Page Header ──────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">IAM</div>
+      <h1 class="page-title">{{ 'users.pageTitle' | transloco }}</h1>
+      <p class="page-sub">{{ totalCount() }} total · {{ activeCount() }} active</p>
+    </div>
+    <!-- Actions: refresh / new user -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetchUsers()">
+        <tabler-icon [icon]="icons.refresh" [size]="15" />
+        {{ 'common.refresh' | transloco }}
+      </button>
+      <!-- Opens the create-user modal/form -->
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="onCreate()">
+        <tabler-icon [icon]="icons.plus" [size]="15" />
+        {{ 'common.newUser' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Filter Bar ──────────────────────────────────── -->
+  <!-- Filter bar — search input + role and status dropdowns narrow the table results -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search -->
+      <!-- Two-way binding via signal: ngModel reads search(), ngModelChange writes it -->
+      <input class="search-input w-100" [placeholder]="'users.searchPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.role' | transloco }}</span>
+      <!-- Field: role filter -->
+      <!-- Role filter chips — selecting an option updates the roleFilter signal -->
+      <select class="filter-select"
+              [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
+        <!-- Loop: one option per role -->
+        @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
+      </select>
+    </div>
+
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <!-- Field: status filter -->
+      <select class="filter-select"
+              [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <!-- Loop: one option per status -->
+        @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Users Table ──────────────────────────────────── -->
+  <app-card class="d-block">
+    <!-- Show: when error -->
+    @if (errorMsg()) {
+      <div class="error-banner">{{ errorMsg() }}</div>
+    }
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-4">{{ 'common.loadingUsers' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-4">{{ 'common.noUsersMatch' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: users list -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'users.table.user' | transloco }}</th>
+              <th>{{ 'users.table.role' | transloco }}</th>
+              <th>{{ 'users.table.status' | transloco }}</th>
+              <th>{{ 'users.table.joined' | transloco }}</th>
+              <th class="text-end">{{ 'users.table.actions' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per filtered user -->
+            <!-- One row per filtered user; track by userId for efficient DOM updates -->
+            @for (u of filtered(); track u.userId) {
+              <tr>
+                <td>
+                  <!-- Avatar shows generated initials; initials() is a helper in the component -->
+                  <div class="user-cell d-flex align-items-center gap-2">
+                    <div class="user-av flex-shrink-0 d-flex align-items-center justify-content-center">
+                      {{ initials(u.name) }}
+                    </div>
+                    <div>
+                      <div class="user-cell-name">{{ u.name }}</div>
+                      <div class="user-cell-email">{{ u.email }}</div>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- ── Role: click to edit ── -->
+                <td>
+                  <div class="inline-edit-wrap position-relative">
+                    <!-- Clicking the pill opens a dropdown menu to change the role inline -->
+                    <button class="role-pill role-pill--clickable d-inline-flex align-items-center gap-1"
+                            (click)="toggleEdit(u.userId, 'role', $event)"
+                            title="Click to change role">
+                      {{ u.role }}
+                      <tabler-icon [icon]="icons.chevron" [size]="11" />
+                    </button>
+
+                    <!-- Show: only for the row being edited -->
+                    <!-- Dropdown appears only for the row currently being edited -->
+                    @if (isEditing(u.userId, 'role')) {
+                      <!-- Backdrop captures outside clicks to close the menu -->
+                      <div class="edit-backdrop" (click)="closeEdit()"></div>
+                      <!-- menu-up flips the dropdown above the row when near the bottom of the viewport -->
+                      <div class="edit-menu"
+                           [class.menu-up]="editingDir() === 'up'"
+                           [style.top.px]="menuPos()?.top"
+                           [style.left.px]="menuPos()?.left">
+                        <div class="edit-menu-head">{{ 'common.changeRole' | transloco }}</div>
+                        <!-- Loop: one option per role -->
+                        @for (r of roleOptions; track r) {
+                          <button class="edit-opt d-flex align-items-center justify-content-between"
+                                  (click)="changeRole(u, r)">
+                            <span>{{ r }}</span>
+                            <!-- Checkmark highlights the user's current role in the list -->
+                            @if (r === u.role) {
+                              <tabler-icon [icon]="icons.check" [size]="12" />
+                            }
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+
+                <!-- ── Status: click to edit ── -->
+                <td>
+                  <div class="inline-edit-wrap position-relative">
+                    <!-- Same inline-edit pattern as role, but for status -->
+                    <button class="status-trigger d-inline-flex align-items-center gap-1"
+                            (click)="toggleEdit(u.userId, 'status', $event)"
+                            title="Click to change status">
+                      <app-pill [variant]="statusVariant(u.status)">{{ u.status }}</app-pill>
+                      <tabler-icon [icon]="icons.chevron" [size]="11" />
+                    </button>
+
+                    <!-- Show: only for the row being edited -->
+                    @if (isEditing(u.userId, 'status')) {
+                      <div class="edit-backdrop" (click)="closeEdit()"></div>
+                      <div class="edit-menu"
+                           [class.menu-up]="editingDir() === 'up'"
+                           [style.top.px]="menuPos()?.top"
+                           [style.left.px]="menuPos()?.left">
+                        <div class="edit-menu-head">{{ 'common.changeStatus' | transloco }}</div>
+                        <!-- Loop: one option per status -->
+                        @for (s of statusOptions; track s) {
+                          <button class="edit-opt d-flex align-items-center justify-content-between"
+                                  (click)="changeStatus(u, s)">
+                            <span>{{ s }}</span>
+                            @if (s === u.status) {
+                              <tabler-icon [icon]="icons.check" [size]="12" />
+                            }
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+
+                <td class="mono-text">{{ u.createdAt | date: 'MMM d, y' }}</td>
+                <!-- Actions: edit / delete row -->
+                <!-- Row action buttons: edit opens the full edit form, delete prompts confirmation -->
+                <td>
+                  <div class="d-flex justify-content-end gap-1">
+                    <button class="action-btn" (click)="onEdit(u)" title="Edit user (name / email / role)">
+                      <tabler-icon [icon]="icons.edit" [size]="13" />
+                    </button>
+                    <button class="action-btn action-btn--danger" (click)="onDelete(u)" title="Delete">
+                      <tabler-icon [icon]="icons.trash" [size]="13" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+</div>

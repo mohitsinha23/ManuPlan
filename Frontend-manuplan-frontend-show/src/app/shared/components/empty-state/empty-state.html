@@ -1,0 +1,35 @@
+<!-- ── Empty State Component ──────────────────────────────────── -->
+<!-- data-variant attribute lets CSS style loading / error / empty cases differently -->
+<div class="app-empty-state" [attr.data-variant]="variant">
+  <!-- Show: only when variant is 'loading' -->
+  @if (variant === 'loading') {
+    <div class="app-empty-state__spinner"></div>
+    <p class="app-empty-state__message">{{ message || 'Loading…' }}</p>
+  <!-- Show: only when variant is 'error' -->
+  } @else if (variant === 'error') {
+    <i class="ti ti-alert-triangle app-empty-state__icon"></i>
+    <p class="app-empty-state__message">{{ message }}</p>
+    <!-- Show: only when a hint string is provided -->
+    @if (hint) {
+      <p class="app-empty-state__hint">{{ hint }}</p>
+    }
+  <!-- Show: default empty state (no data) -->
+  } @else {
+    <!-- Show: only when a custom icon is provided -->
+    @if (icon) {
+      <i class="ti ti-{{ icon }} app-empty-state__icon"></i>
+    } @else {
+      <i class="ti ti-inbox app-empty-state__icon"></i>
+    }
+    <p class="app-empty-state__message">{{ message }}</p>
+    <!-- Show: only when a hint is provided for the empty state -->
+    @if (hint) {
+      <p class="app-empty-state__hint">{{ hint }}</p>
+    }
+  }
+
+  <!-- Actions: optional CTA (e.g. "Create first item") projected by parent -->
+  <div class="app-empty-state__actions">
+    <ng-content></ng-content>
+  </div>
+</div>

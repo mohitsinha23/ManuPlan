@@ -1,0 +1,16 @@
+// Cycle counts page delegates all common styling to inventory-shared.scss
+@use '../inventory-shared' as *;
+
+// Stacks label + input vertically with tight spacing for the count form fields
+.count-form {
+  display       : flex;
+  flex-direction: column;
+  gap           : 4px;
+}
+
+// ── Discrepancy row highlight ────────────────────────────────
+// Left border accent flags rows where counted qty doesn't match expected qty
+.discrepancy-row {
+  background: rgba(251,191,36,.04);
+  border-left: 2px solid rgba(251,191,36,.4);
+}

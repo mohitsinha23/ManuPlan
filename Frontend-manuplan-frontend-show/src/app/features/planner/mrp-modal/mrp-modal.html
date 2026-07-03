@@ -1,0 +1,112 @@
+<!-- ── MRP Modal ───────────────────────────────────────── -->
+<!-- Modal: run MRP -->
+<!-- Backdrop — clicking outside the modal triggers onBackdropClick to close -->
+<div class="mrp-overlay" (click)="onBackdropClick($event)">
+
+  <!-- role="dialog" + aria-modal make this accessible to screen readers -->
+  <div class="mrp-modal" role="dialog" aria-modal="true" aria-labelledby="mrp-title">
+
+    <!-- ── Header ────────────────────────────────────────── -->
+    <!-- HEADER — icon, title, subtitle, and close button -->
+    <div class="mrp-header">
+      <div class="mrp-header-left">
+        <div class="mrp-icon-wrap">
+          <tabler-icon [icon]="iconRefresh" [size]="18"></tabler-icon>
+        </div>
+        <div>
+          <h2 class="mrp-title" id="mrp-title">{{ 'mrpModal.title' | transloco }}</h2>
+          <p class="mrp-sub">{{ 'mrpModal.subtitle' | transloco }}</p>
+        </div>
+      </div>
+      <!-- Close button disabled while an MRP run is in progress -->
+      <button class="mrp-close" (click)="onClose()" [disabled]="running()" aria-label="Close">
+        <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+      </button>
+    </div>
+
+    <div class="mrp-divider"></div>
+
+    <!-- ── Body ──────────────────────────────────────────── -->
+    <!-- BODY — product selection and required date inputs -->
+    <div class="mrp-body">
+
+      <!-- Product selector — only finished goods are listed here -->
+      <div class="mrp-field">
+        <label class="mrp-label">
+          <tabler-icon [icon]="iconPackage" [size]="13"></tabler-icon>
+          {{ 'mrpModal.finishedProduct' | transloco }} <span class="mrp-required">*</span>
+        </label>
+        <div class="mrp-select-wrap">
+          <!-- [(ngModel)] two-way binds selection to selectedProductID -->
+          <select class="mrp-select" [(ngModel)]="selectedProductID" [disabled]="running()">
+            <option value="" disabled>{{ 'mrpModal.selectProduct' | transloco }}</option>
+            @for (p of products(); track p.productID) {
+              <option [value]="p.productID">{{ p.title }}</option>
+            }
+          </select>
+          <tabler-icon [icon]="iconCal" [size]="14" class="mrp-sel-chevron"></tabler-icon>
+        </div>
+        <p class="mrp-hint">
+          <tabler-icon [icon]="iconInfo" [size]="11"></tabler-icon>
+          {{ 'mrpModal.productHint' | transloco }}
+        </p>
+      </div>
+
+      <!-- Required Date — MRP calculates backwards from this date to schedule orders -->
+      <div class="mrp-field">
+        <label class="mrp-label">
+          <tabler-icon [icon]="iconCalDue" [size]="13"></tabler-icon>
+          {{ 'mrpModal.requiredDate' | transloco }} <span class="mrp-required">*</span>
+        </label>
+        <div class="mrp-input-wrap">
+          <tabler-icon [icon]="iconCal" [size]="14" class="mrp-prefix"></tabler-icon>
+          <input
+            type="date"
+            class="mrp-input mrp-input-prefix"
+            [(ngModel)]="requiredDate"
+            [disabled]="running()"/>
+        </div>
+        <p class="mrp-hint">
+          <tabler-icon [icon]="iconInfo" [size]="11"></tabler-icon>
+          {{ 'mrpModal.dateHint' | transloco }}
+        </p>
+      </div>
+
+      <!-- Error — shown when the MRP run API call returns an error -->
+      @if (error()) {
+        <div class="mrp-error">
+          <tabler-icon [icon]="iconInfo" [size]="13"></tabler-icon>
+          {{ error() }}
+        </div>
+      }
+
+      <!-- Info box — explains what the MRP run will do before the user confirms -->
+      <div class="mrp-info">
+        <div class="mrp-info-dot"></div>
+        <p class="mrp-info-text">
+          {{ 'mrpModal.infoText' | transloco }}
+        </p>
+      </div>
+
+    </div>
+
+    <!-- ── Footer ────────────────────────────────────────── -->
+    <!-- FOOTER — cancel and run buttons; run disabled until product + date are selected -->
+    <!-- Actions: cancel / run MRP -->
+    <div class="mrp-footer">
+      <button class="mrp-btn-cancel" (click)="onClose()" [disabled]="running()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+      <!-- Run button disabled while a run is in progress or inputs are incomplete -->
+      <button class="mrp-btn-run" (click)="onRun()" [disabled]="running() || !selectedProductID || !requiredDate">
+        @if (running()) {
+          <!-- Spinner + label shown while the MRP engine is processing -->
+          <span class="mrp-spinner"></span>{{ 'mrpModal.running' | transloco }}
+        } @else {
+          <tabler-icon [icon]="iconPlay" [size]="13"></tabler-icon>{{ 'mrpModal.runBtn' | transloco }}
+        }
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,236 @@
+<!-- ── Topbar ──────────────────────────────────── -->
+<header class="topbar d-flex align-items-center justify-content-between">
+
+  <!-- ── Left: Logo + Mobile Hamburger ──────────────────────────────────── -->
+  <div class="topbar-left d-flex align-items-center gap-2">
+    <!-- Hamburger — only visible on mobile (≤768px) -->
+    <button class="tb-hamburger" (click)="toggleMobileNav()" aria-label="Toggle navigation">
+      <tabler-icon [icon]="icons.menu" [size]="20" />
+    </button>
+    <div class="logo d-flex align-items-center gap-2">
+      <div class="logo-mark"></div>
+      <span class="logo-text">ManuPlan</span>
+      <!-- <span class="logo-badge">Plant Alpha</span> -->
+    </div>
+  </div>
+
+  <!-- Global search bar — commented out, pending implementation -->
+  <!-- <div class="topbar-search position-relative flex-grow-1 mx-4">
+    <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="15" />
+    <input class="search-input w-100" [placeholder]="'topbar.search' | transloco" />
+    <span class="search-shortcut position-absolute font-mono">⌘ K</span>
+  </div> -->
+
+  <!-- ── Right: Actions ──────────────────────────────────── -->
+  <div class="topbar-right d-flex align-items-center gap-2">
+
+    <!-- Help and messages buttons — commented out, reserved for future release -->
+    <!-- <button class="tb-btn d-inline-flex align-items-center gap-2">
+      <tabler-icon [icon]="icons.help" [size]="15" />
+      {{ 'topbar.help' | transloco }}
+    </button>
+
+    <button class="tb-btn d-inline-flex align-items-center gap-2">
+      <tabler-icon [icon]="icons.message" [size]="15" />
+      {{ 'topbar.messages' | transloco }}
+    </button> -->
+
+    <!-- ── Notifications ──────────────────────────────────── -->
+    <!-- Notifications panel — stopPropagation prevents document click from closing it immediately -->
+    <div class="notif-wrap position-relative">
+      <button class="tb-btn tb-btn--alert d-inline-flex align-items-center gap-2 position-relative"
+              (click)="notifSvc.toggleNotifications(); $event.stopPropagation()">
+        <tabler-icon [icon]="icons.bell" [size]="15" />
+        <span class="tb-btn-label">{{ 'topbar.alerts' | transloco }}</span>
+        <!-- Badge dot only shown when there are unread notifications -->
+        @if (notifSvc.hasUnread()) {
+          <span class="alert-dot position-absolute">{{ notifSvc.unreadCount() }}</span>
+        }
+      </button>
+
+      <!-- Dropdown rendered conditionally; stopPropagation keeps it open on inner clicks -->
+      @if (notifSvc.isOpen()) {
+        <div class="notif-dropdown" (click)="$event.stopPropagation()">
+          <div class="notif-header d-flex justify-content-between align-items-center">
+            <span class="notif-title">Notifications</span>
+            <!-- Mark-all button only appears when unread items exist -->
+            @if (notifSvc.hasUnread()) {
+              <button class="notif-mark-all" (click)="notifSvc.markAllRead()">
+                Mark all read
+              </button>
+            }
+          </div>
+
+          <!-- Loop: one row per notification -->
+          <div class="notif-list">
+            @for (n of notifSvc.notifications(); track n.notificationID) {
+              <div class="notif-item d-flex flex-column gap-1"
+                   [class.notif-item--unread]="!n.isRead"
+                   (click)="notifSvc.markRead(n.notificationID)">
+                <div class="d-flex justify-content-between align-items-center">
+                  <!-- Severity (e.g. HIGH/LOW) drives the colour modifier class -->
+                  <span class="notif-severity notif-severity--{{ n.severity.toLowerCase() }}">
+                    {{ n.severity }}
+                  </span>
+                  <span class="notif-category">{{ n.category }}</span>
+                </div>
+                <p class="notif-message">{{ n.message }}</p>
+                <small class="notif-time">{{ n.createdAt | date:'dd MMM, h:mm a' }}</small>
+              </div>
+            }
+
+            <!-- Show: only when no notifications exist -->
+            @if (notifSvc.notifications().length === 0) {
+              <p class="notif-empty">No notifications</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Tasks ──────────────────────────────────── -->
+    <!-- Task Panel -->
+    <div class="task-wrap position-relative">
+      <button class="tb-btn tb-btn--task d-inline-flex align-items-center gap-2 position-relative"
+              (click)="taskSvc.toggleTasks(); $event.stopPropagation()">
+        <tabler-icon [icon]="icons.clipboardList" [size]="15" />
+        <span class="tb-btn-label">Tasks</span>
+        <!-- Pending-task count badge; only visible when tasks are awaiting action -->
+        @if (taskSvc.hasPending()) {
+          <span class="task-dot position-absolute">{{ taskSvc.pendingCount() }}</span>
+        }
+      </button>
+
+      <!-- Task dropdown — stopPropagation mirrors the notifications panel behaviour -->
+      @if (taskSvc.isOpen()) {
+        <div class="task-dropdown" (click)="$event.stopPropagation()">
+          <div class="notif-header d-flex justify-content-between align-items-center">
+            <span class="notif-title">My Tasks</span>
+            <span class="task-count">{{ taskSvc.activeTasks().length }} active</span>
+          </div>
+
+          <!-- Loop: one row per task -->
+          <div class="notif-list">
+            @for (t of taskSvc.tasks(); track t.taskID) {
+              <div class="task-item d-flex flex-column gap-1"
+                   [class.task-item--overdue]="t.isOverdue">
+                <div class="d-flex justify-content-between align-items-center">
+                  <!-- Priority and status each get a BEM modifier for distinct colours -->
+                  <span class="task-priority task-priority--{{ t.priority.toLowerCase() }}">
+                    {{ t.priority }}
+                  </span>
+                  <span class="task-status task-status--{{ t.status.toLowerCase() }}">
+                    {{ t.status }}
+                  </span>
+                </div>
+                <p class="notif-message">{{ t.title }}</p>
+                @if (t.description) {
+                  <small class="task-desc">{{ t.description }}</small>
+                }
+                <!-- Due date rendered in red when the task is overdue -->
+                @if (t.dueDate) {
+                  <small class="notif-time" [class.text-danger]="t.isOverdue">
+                    Due: {{ t.dueDate | date:'dd MMM, h:mm a' }}
+                  </small>
+                }
+                <!-- Action buttons only shown for actionable statuses -->
+                @if (t.status === 'Pending' || t.status === 'InProgress') {
+                  <div class="task-actions d-flex gap-1 mt-1">
+                    <!-- Start button only appears while task is still Pending -->
+                    @if (t.status === 'Pending') {
+                      <button class="task-btn task-btn--start"
+                              (click)="taskSvc.startTask(t.taskID); $event.stopPropagation()">
+                        Start
+                      </button>
+                    }
+                    <button class="task-btn task-btn--complete"
+                            (click)="taskSvc.completeTask(t.taskID); $event.stopPropagation()">
+                      Complete
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Show: only when no tasks are assigned -->
+            @if (taskSvc.tasks().length === 0) {
+              <p class="notif-empty">No tasks assigned</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Theme Toggle ──────────────────────────────────── -->
+    <!-- active class highlights whichever mode is currently selected -->
+    <div class="theme-toggle d-flex align-items-center gap-1">
+      <button class="theme-opt d-flex align-items-center justify-content-center"
+              [class.active]="themes.mode() === 'light'"
+              (click)="setLight()" aria-label="Light mode">
+        <tabler-icon [icon]="icons.sun" [size]="14" />
+      </button>
+      <button class="theme-opt d-flex align-items-center justify-content-center"
+              [class.active]="themes.mode() === 'dark'"
+              (click)="setDark()" aria-label="Dark mode">
+        <tabler-icon [icon]="icons.moon" [size]="14" />
+      </button>
+    </div>
+
+    <!-- ── Language Selector ──────────────────────────────────── -->
+    <!-- Language selector -->
+    <div class="lang-selector position-relative">
+      <!-- chevronDown icon rotates 180° when the dropdown is open -->
+      <button class="lang-btn d-flex align-items-center gap-1"
+              (click)="toggleLangDropdown($event)">
+        <tabler-icon [icon]="icons.language" [size]="14" />
+        <span class="lang-active">{{ currentLang()?.native }}</span>
+        <tabler-icon [icon]="icons.chevronDown" [size]="12"
+                     [class.rotated]="langOpen()" />
+      </button>
+
+      <!-- Dropdown only mounted when open; autofocus keeps keyboard flow intuitive -->
+      @if (langOpen()) {
+        <div class="lang-dropdown" (click)="$event.stopPropagation()">
+          <div class="lang-search-wrap">
+            <!-- Two-way binding via signal: input event pushes value into langSearch() -->
+            <input class="lang-search"
+                   [value]="langSearch()"
+                   (input)="langSearch.set($any($event.target).value)"
+                   placeholder="Search language…"
+                   autofocus />
+          </div>
+          <!-- Loop: one button per available language -->
+          <div class="lang-list">
+            @for (l of filteredLangs(); track l.code) {
+              <button class="lang-option d-flex align-items-center justify-content-between"
+                      [class.active]="lang.activeLang() === l.code"
+                      (click)="selectLang(l.code, $event)">
+                <span class="lang-option-native">{{ l.native }}</span>
+                <span class="lang-option-name">{{ l.name }}</span>
+              </button>
+            }
+            <!-- Show: only when the language search has no results -->
+            @if (filteredLangs().length === 0) {
+              <p class="lang-empty">No match found</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── User Avatar + Logout ──────────────────────────────────── -->
+    <!-- Avatar chip — clicking navigates to the user's profile page -->
+    <div class="user-avatar d-flex align-items-center justify-content-center position-relative"
+         (click)="goToProfile()"
+         style="cursor: pointer"
+         title="View profile">
+      {{ auth.user()?.initials }}
+    </div>
+
+    <button class="tb-btn tb-btn--logout d-inline-flex align-items-center"
+            (click)="logout()" aria-label="Logout">
+      <tabler-icon [icon]="icons.logout" [size]="15" />
+    </button>
+
+  </div>
+</header>

@@ -1,0 +1,95 @@
+// ============================================================
+// MANUPLAN — DESIGN TOKENS (Build Spec v1.0 §3)
+// Single source of truth — never improvise values.
+// ============================================================
+
+// ── BRAND & ACCENT (identical in dark + light) ──────────────
+// Brand purple + cyan are the core identity colors used in gradients, accents, and highlights.
+$brand-primary:   #635BFF;
+$brand-purple:    #7C3AED;
+$brand-cyan:      #00D4FF;
+$brand-green:     #00FFAA;
+$status-success:  #10B981;
+$status-warning:  #FBBF24;
+$status-danger:   #EF4444;
+$status-info:     #0891B2;
+
+// ── GRADIENTS ───────────────────────────────────────────────
+// $grad-brand is used on primary buttons and hero elements.
+$grad-brand:      linear-gradient(135deg, #635BFF 0%, #7C3AED 50%, #00D4FF 100%);
+// $grad-logo sweeps purple → cyan → mint — matches the animated logo mark.
+$grad-logo:       linear-gradient(135deg, #635BFF 0%, #00D4FF 50%, #00FFAA 100%);
+
+// KPI top-accent (mandatory per-card)
+// Each KPI card gets a unique top-border gradient to distinguish metric categories.
+$grad-k1:         linear-gradient(90deg, #635BFF, #00D4FF);
+$grad-k2:         linear-gradient(90deg, #FF6B6B, #FFA500);
+$grad-k3:         linear-gradient(90deg, #10B981, #00D4FF);
+$grad-k4:         linear-gradient(90deg, #FBBF24, #F59E0B);
+
+// Progress bar auto-tier
+// Bar color is chosen at runtime based on % complete (red → yellow → purple → green).
+$grad-bar-red:    linear-gradient(90deg, #FF6B6B, #FFA500);
+$grad-bar-yellow: linear-gradient(90deg, #FBBF24, #F59E0B);
+$grad-bar-purple: linear-gradient(90deg, #635BFF, #00D4FF);
+$grad-bar-green:  linear-gradient(90deg, #10B981, #00D4FF);
+$grad-bar-mint:   linear-gradient(90deg, #10B981, #00FFAA);
+
+// ── TYPOGRAPHY ──────────────────────────────────────────────
+$font-ui:   'Inter', sans-serif;
+$font-mono: 'JetBrains Mono', monospace;
+
+$fs-display:    32px;
+$fs-title:      24px;
+$fs-h2:         22px;
+$fs-h3:         14px;
+$fs-kpi-value:  26px;   // large metric number on KPI cards
+$fs-kpi-label:  11px;
+$fs-body:       13px;
+$fs-body-sm:    11.5px;
+$fs-caption:    10.5px; // used for table cells, badges, timestamps
+$caps-tracking: 1.5px;  // letter-spacing for all-caps labels
+
+// ── SPACING (4px base — never use 7, 13, etc.) ──────────────
+// All spacing values are multiples of 4px to keep the grid consistent.
+$space-xs:  4px;
+$space-sm:  8px;
+$space-md:  12px;
+$space-lg:  16px;
+$space-xl:  24px;
+$space-xxl: 40px;
+
+// ── BORDER RADIUS ───────────────────────────────────────────
+$radius-xs:     4px;
+$radius-sm:     6px;
+$radius-md:     8px;
+$radius-lg:     12px;
+$radius-xl:     16px;   // used on the outer .shell card
+$radius-pill:   99px;   // status badges and scrollbar thumbs
+$radius-circle: 50%;    // avatars and dot indicators
+
+// ── LAYOUT DIMENSIONS (fixed per spec) ──────────────────────
+// These must not be changed without updating app-shell.scss and topbar.scss.
+$topbar-height:   62px;
+$sidebar-width:   240px;
+$content-padding: 24px;
+$card-padding:    16px;
+$kpi-gap:         12px;
+$min-root-height: 600px;
+
+// ── AVATAR SIZES ────────────────────────────────────────────
+// Three distinct contexts — topbar, sidebar user card, and inline table cells.
+$avatar-topbar:  36px;
+$avatar-sidebar: 34px;
+$avatar-table:   24px;
+
+// ── RESPONSIVE BREAKPOINTS ───────────────────────────────────
+$bp-xl: 1200px;   // large desktop
+$bp-lg: 1024px;   // small desktop / large tablet
+$bp-md: 768px;    // tablet portrait
+$bp-sm: 480px;    // mobile
+
+// Convenience mixin — use @include bp($bp-md) { ... } instead of writing @media every time.
+@mixin bp($size) {
+  @media (max-width: $size) { @content; }
+}

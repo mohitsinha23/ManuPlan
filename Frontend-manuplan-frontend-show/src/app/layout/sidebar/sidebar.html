@@ -1,0 +1,79 @@
+<!-- ── Sidebar Navigation ──────────────────────────────────── -->
+<nav class="sidebar sidebar-admin d-flex flex-column gap-2"
+     [class.sidebar-collapsed]="collapsed()">
+
+  <!-- ── Collapse Toggle ──────────────────────────────────── -->
+  <!-- Toggles between expanded and icon-only collapsed state -->
+  <button class="sidebar-toggle"
+          [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          (click)="toggleCollapsed()">
+    <tabler-icon [icon]="collapsed() ? expandIcon : collapseIcon" [size]="16" />
+  </button>
+
+  <!-- ── User Card ──────────────────────────────────── -->
+  <!-- Logged-in user's avatar (initials), name, and role -->
+  <div class="user-card d-flex align-items-center gap-2 mb-2">
+    <div class="user-av flex-shrink-0 d-flex align-items-center justify-content-center"
+         [title]="auth.user()?.name ?? ''">
+      {{ auth.user()?.initials }}
+    </div>
+    <div class="user-info flex-grow-1 overflow-hidden">
+      <p class="user-name">{{ auth.user()?.name }}</p>
+      <p class="user-role">{{ auth.user()?.role }}</p>
+    </div>
+  </div>
+
+  <!-- ── Nav Links ──────────────────────────────────── -->
+  <!-- Loop: one collapsible group per navigation section -->
+  <div class="nav-list d-flex flex-column flex-grow-1">
+    @for (group of navGroups(); track group.sectionKey) {
+      <!-- is-closed class collapses the item list; toggleSection() controls it -->
+      <div class="nav-group" [class.is-closed]="!isSectionOpen(group.sectionKey)">
+        <button class="nav-section nav-section--btn d-flex align-items-center gap-2 w-100"
+                (click)="toggleSection(group.sectionKey)"
+                [title]="group.sectionKey | transloco">
+          <span class="nav-section-label flex-grow-1">
+            {{ group.sectionKey | transloco }}
+          </span>
+          <tabler-icon class="nav-section-chevron" [icon]="chevronIcon" [size]="13" />
+        </button>
+
+        <!-- Loop: one nav link per item in the group -->
+        <div class="nav-group-items">
+          @for (item of group.items; track item.route) {
+            <a class="nav-item d-flex align-items-center gap-2"
+               [routerLink]="item.route"
+               routerLinkActive="active"
+               [title]="(getNavText(item) | transloco) ?? ''">
+              <tabler-icon class="nav-item-icon" [icon]="item.icon" [size]="16" />
+              <span class="nav-label flex-grow-1">
+                {{ getNavText(item) | transloco }}
+              </span>
+              <!-- Show: only when the nav item has a badge count -->
+              @if (item.badge) {
+                <span class="nav-badge" [class]="'badge-' + item.badgeColor">
+                  {{ item.badge }}
+                </span>
+              }
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- AI assistant card — commented out, reserved for future feature -->
+  <!-- <div class="ai-card mt-auto">
+    <div class="ai-card-title d-flex align-items-center gap-1">
+      <tabler-icon [icon]="sparklesIcon" [size]="13" />
+      <span class="ai-card-title-text">{{ 'sidebar.ai.title' | transloco }}</span>
+    </div>
+    <p class="ai-card-desc">{{ 'sidebar.ai.description' | transloco }}</p>
+    <button class="ai-card-btn w-100 d-flex align-items-center justify-content-center gap-1"
+            [title]="'sidebar.ai.reviewBtn' | transloco">
+      <tabler-icon [icon]="boltIcon" [size]="13" />
+      <span class="ai-card-btn-text">{{ 'sidebar.ai.reviewBtn' | transloco }}</span>
+    </button>
+  </div> -->
+
+</nav>

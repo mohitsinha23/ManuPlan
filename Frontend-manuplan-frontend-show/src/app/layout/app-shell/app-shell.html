@@ -1,0 +1,38 @@
+<!-- ── App Shell ──────────────────────────────────── -->
+<div class="shell d-flex overflow-hidden">
+
+  <!-- ── Background ──────────────────────────────────── -->
+  <!-- Decorative background layer (orbs + grid). Applies to every role. -->
+  <div class="shell-bg" aria-hidden="true">
+    <div class="shell-bg-orb shell-bg-orb-1"></div>
+    <div class="shell-bg-orb shell-bg-orb-2"></div>
+    <div class="shell-bg-grid"></div>
+  </div>
+
+  <!-- Mobile backdrop — covers content and closes the nav drawer when tapped -->
+  <div class="mobile-nav-backdrop" (click)="closeMobileNav()" aria-hidden="true"></div>
+
+  <!-- Persistent left sidebar, hidden off-screen on mobile until toggled -->
+  <aside class="shell-sidebar flex-shrink-0">
+    <app-sidebar />
+  </aside>
+
+  <!-- ── Main Body ──────────────────────────────────── -->
+  <!-- Right column: topbar header + scrollable page content -->
+  <div class="shell-body flex-grow-1 d-flex flex-column overflow-hidden">
+    <app-topbar />
+    <main class="shell-content flex-grow-1 overflow-y-auto">
+      <!-- Show: only when a route transition is in progress -->
+      @if (isNavigating()) {
+        <div class="route-loader" aria-hidden="true">
+          <div class="route-loader-ring"></div>
+        </div>
+      }
+      <!-- Active feature page is injected here by the child router outlet -->
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- Global toast notifications, rendered outside main flow to overlay everything -->
+  <app-toast-container />
+</div>

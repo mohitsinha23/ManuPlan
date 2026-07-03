@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="ManuPlan.CapacityPlanning/ManuPlan.CapacityPlanning.csproj" Id="ad4b6a66-130e-477c-9045-423c67dba17c" />
+  <Project Path="ManuPlan.CSFR/ManuPlan.CSFR.csproj" Id="5f0378ac-8c17-4aa6-be5a-f7fac9d9b446" />
+  <Project Path="ManuPlan.Gateway/ManuPlan.Gateway.csproj" Id="d7b7386c-ad00-456e-a5b8-470a4d2bbb32" />
+  <Project Path="ManuPlan.IAMM/ManuPlan.IAMM.csproj" Id="970bf94b-127b-4e17-a48c-a372ed4d46aa" />
+  <Project Path="Manuplan.Inventory/Manuplan.Inventory.csproj" Id="88550208-4138-4355-9ea6-9132e3f45372" />
+  <Project Path="Manuplan.Maintenance/Manuplan.Maintenance.csproj" Id="c7b6a5d4-e3f2-1098-7654-32fedc109876" />
+  <Project Path="ManuPlan.MPSAndMRP/ManuPlan.MPSAndMRP.csproj" Id="72165d05-1785-4b47-b8ed-3230decd4a30" />
+  <Project Path="Manuplan.NotificationAndTask/Manuplan.NotificationAndTask.csproj" Id="1a155eb4-57ae-4ce1-8e25-5912dfcbbdfa" />
+  <Project Path="ManuPlan.ProductBOM/ManuPlan.ProductBOM.csproj" Id="c14d36d5-3755-460c-9e3e-bff2fa9f403b" />
+  <Project Path="ManuPlan.QualityManagement/ManuPlan.QualityManagement.csproj" Id="4d239260-5b08-407a-92e8-90b11f074183" />
+  <Project Path="ManuPlan.ReportAndKPI/ManuPlan.ReportAndKPI.csproj" Id="bf41ab09-92eb-4a7a-89b1-9ed86cd0f7f2" />
+  <Project Path="ManuPlan.WorkExecution/ManuPlan.WorkExecution.csproj" Id="d36d346a-865d-45f8-a24e-7befc20b162b" />
+</Solution>

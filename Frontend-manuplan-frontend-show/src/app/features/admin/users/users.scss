@@ -1,0 +1,347 @@
+// Users page — IAM module
+.users-page { padding: 0; }
+
+// ── Header ──
+.page-eyebrow {
+  font-size: 11px;
+  color: var(--text-accent);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.page-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+// ── Filter bar ──
+.filter-bar {
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.search-wrap { max-width: 360px; }
+// Absolutely positioned icon layered over the input's left padding
+.search-icon { left: 12px; top: 11px; color: var(--text-muted); }
+
+.search-input {
+  height: 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  // Left padding accounts for the search icon sitting inside the field
+  padding: 0 12px 0 34px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  outline: none;
+  font-family: inherit;
+
+  &::placeholder { color: var(--text-muted); }
+  // Focus ring uses brand colour with a faint outer glow
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(99,91,255,.15);
+  }
+}
+
+.filter-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.filter-select {
+  height: 32px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(99,91,255,.15);
+  }
+}
+
+
+
+// Inline error displayed when the API call fails
+.error-banner {
+  padding: 10px 14px;
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.30);
+  border-radius: 8px;
+  color: #FCA5A5;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+// ── Table ──
+// border-collapse: separate is required to apply border-radius to the table
+.tbl {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 12px;
+  margin-bottom: 0;
+  border: 1px solid var(--border);
+
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 700;
+    color: var(--text-accent);
+    font-size: 10.5px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    // !important overrides Bootstrap's default th border styles
+    border-bottom: 1px solid var(--border) !important;
+    border-top: none !important;
+    background: var(--bg-card-hover);
+  }
+
+  td {
+    padding: 11px 10px;
+    color: var(--text-primary);
+    border: none !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  tbody tr {
+    transition: background .2s;
+    &:hover { background: rgba(99,91,255,.06); }
+    // Remove bottom border on last row to avoid double-border with table outline
+    &:last-child td { border-bottom: none !important; }
+  }
+}
+
+// Avatar circle — gradient background shows initials when no photo exists
+.user-av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #635BFF, #7C3AED);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.user-cell-name  { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.user-cell-email { font-size: 11px;   color: var(--text-muted); margin-top: 1px; }
+
+.role-pill {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-weight: 600;
+  background: rgba(99,91,255,.12);
+  color: var(--text-accent);
+  border: 1px solid rgba(99,91,255,.25);
+}
+
+
+
+// Monospace for user IDs and date values — keeps columns visually aligned
+.mono-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-accent);
+}
+
+.loading { color: var(--text-muted); font-size: 13px; }
+
+// ── Action buttons ──
+.action-btn
+{
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .2s;
+
+  &:hover {
+    background: rgba(99,91,255,.12);
+    border-color: rgba(99,91,255,.30);
+    color: var(--text-accent);
+  }
+
+  // Danger variant (e.g. delete) turns red on hover
+  &--danger:hover {
+    background: rgba(239,68,68,.12);
+    border-color: rgba(239,68,68,.30);
+    color: #FCA5A5;
+  }
+}
+
+// ── Inline edit triggers + dropdown ──
+.inline-edit-wrap {
+  display: inline-block;
+  position: relative;
+}
+
+// Role: looks like a pill but acts as button
+.role-pill--clickable {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 4px 9px 4px 11px;
+  border-radius: 99px;
+  font-weight: 600;
+  background: rgba(99,91,255,.12);
+  color: var(--text-accent);
+  border: 1px solid rgba(99,91,255,.25);
+  cursor: pointer;
+  transition: all .15s;
+  line-height: 1;
+
+  tabler-icon { opacity: 0.6; display: inline-flex; }
+
+  &:hover {
+    background: rgba(99,91,255,.20);
+    border-color: rgba(99,91,255,.40);
+    tabler-icon { opacity: 1; }
+  }
+}
+
+// Status: hosts <app-pill> + chevron tightly
+.status-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  line-height: 1;
+  transition: opacity .15s;
+
+  tabler-icon {
+    color: var(--text-muted);
+    opacity: 0.55;
+    display: inline-flex;
+  }
+
+  &:hover {
+    tabler-icon { opacity: 1; color: var(--text-accent); }
+  }
+}
+
+// Backdrop catches outside clicks — transparent but full-screen so any click
+// outside the menu fires the close handler
+.edit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  background: transparent;
+}
+
+// Dropdown menu — viewport-fixed so parent overflow never clips it.
+// Coords (top/left) come from inline [style] bindings in the template.
+.edit-menu {
+  position: fixed;
+  z-index: 1050;
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #16161f;
+  border: 1px solid rgba(99,91,255,.25);
+  border-radius: 10px;
+  box-shadow:
+    0 16px 40px rgba(0,0,0,.65),
+    0 0 0 1px rgba(0,0,0,.40);
+  padding: 6px;
+  animation: edit-pop .14s ease-out;
+  transform-origin: top left;
+
+  // Custom scrollbar
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(99,91,255,.30);
+    border-radius: 3px;
+    &:hover { background: rgba(99,91,255,.50); }
+  }
+
+  // Light-mode skin via :host-context — plain body.light selector doesn't
+  // pierce Angular's emulated view encapsulation reliably
+  :host-context(body.light) & {
+    background: #ffffff;
+    border-color: rgba(99,91,255,.30);
+    box-shadow: 0 16px 40px rgba(15,23,42,.18);
+  }
+
+  // Opening upward: anchor menu's bottom at the supplied top coord
+  &.menu-up {
+    transform: translateY(-100%);
+    transform-origin: bottom left;
+    animation: edit-pop-up .14s ease-out;
+  }
+}
+
+@keyframes edit-pop-up {
+  from { opacity: 0; transform: translateY(4px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0)   scale(1);   }
+}
+
+@keyframes edit-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);   }
+}
+
+// Section label inside the dropdown — uppercase divider text
+.edit-menu-head {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text-muted);
+  font-weight: 700;
+  padding: 6px 10px 4px;
+}
+
+.edit-opt {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background .15s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); }
+
+  tabler-icon { color: var(--text-accent); flex-shrink: 0; }
+}

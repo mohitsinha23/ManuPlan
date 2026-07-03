@@ -1,0 +1,6 @@
+@ManuPlan.MPSAndMRP_HostAddress = http://localhost:5150
+
+GET {{ManuPlan.MPSAndMRP_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

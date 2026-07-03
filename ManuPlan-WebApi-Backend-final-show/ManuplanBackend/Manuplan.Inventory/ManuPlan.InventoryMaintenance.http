@@ -1,0 +1,636 @@
+@baseUrl = http://localhost:5291
+@contentType = application/json
+
+# =============================================================
+# MODULE 7 - Inventory & Lot Traceability API Test Cases
+# Run the app first: dotnet run
+# Execute requests top-to-bottom for a full happy-path flow.
+# Variables like @locationId1 must be set manually from responses
+# if your client does not support dynamic variable capture.
+# =============================================================
+
+
+# ─────────────────────────────────────────────
+# 1. LOCATIONS
+# ─────────────────────────────────────────────
+
+### 1-A  Create Warehouse location
+POST {{baseUrl}}/api/v1/inventory/locations
+Content-Type: {{contentType}}
+
+{
+  "name": "Main Warehouse",
+  "type": 0,
+  "addressJSON": "{\"street\":\"123 Industrial Rd\",\"city\":\"Detroit\",\"zip\":\"48201\"}",
+  "status": 0
+}
+
+###
+
+### 1-B  Create Store location
+POST {{baseUrl}}/api/v1/inventory/locations
+Content-Type: {{contentType}}
+
+{
+  "name": "Assembly Store A",
+  "type": 1,
+  "addressJSON": null,
+  "status": 0
+}
+
+###
+
+### 1-C  Create WorkCenter location
+POST {{baseUrl}}/api/v1/inventory/locations
+Content-Type: {{contentType}}
+
+{
+  "name": "Work Center WC-01",
+  "type": 2,
+  "addressJSON": "{\"line\":\"Building 3, Bay 7\"}",
+  "status": 0
+}
+
+###
+
+### 1-D  Create Quarantine location
+POST {{baseUrl}}/api/v1/inventory/locations
+Content-Type: {{contentType}}
+
+{
+  "name": "Quarantine Zone Q1",
+  "type": 3,
+  "addressJSON": null,
+  "status": 0
+}
+
+###
+
+### 1-E  Get all locations  (expect 4 records)
+GET {{baseUrl}}/api/v1/inventory/locations
+Accept: {{contentType}}
+
+###
+
+### 1-F  Get location by ID = 1
+GET {{baseUrl}}/api/v1/inventory/locations/1
+Accept: {{contentType}}
+
+###
+
+### 1-G  Get location - 404 (non-existent ID)
+GET {{baseUrl}}/api/v1/inventory/locations/9999
+Accept: {{contentType}}
+
+###
+
+### 1-H  Update location ID = 1 (mark Inactive)
+PUT {{baseUrl}}/api/v1/inventory/locations/1
+Content-Type: {{contentType}}
+
+{
+  "name": "Main Warehouse (Closed)",
+  "type": 0,
+  "addressJSON": "{\"street\":\"123 Industrial Rd\",\"city\":\"Detroit\",\"zip\":\"48201\"}",
+  "status": 1
+}
+
+###
+
+### 1-I  Update location - 404 (non-existent ID)
+PUT {{baseUrl}}/api/v1/inventory/locations/9999
+Content-Type: {{contentType}}
+
+{
+  "name": "Ghost Location",
+  "type": 0,
+  "addressJSON": null,
+  "status": 0
+}
+
+###
+
+### 1-J  Restore location ID = 1 to Active before inventory tests
+PUT {{baseUrl}}/api/v1/inventory/locations/1
+Content-Type: {{contentType}}
+
+{
+  "name": "Main Warehouse",
+  "type": 0,
+  "addressJSON": "{\"street\":\"123 Industrial Rd\",\"city\":\"Detroit\",\"zip\":\"48201\"}",
+  "status": 0
+}
+
+###
+
+
+# ─────────────────────────────────────────────
+# 2. INVENTORY
+# Use LocationID values returned above (1, 2, 3, 4)
+# ProductID is a Guid - use fixed GUIDs below for repeatability
+# ─────────────────────────────────────────────
+
+### 2-A  Create inventory record (Warehouse, adequate stock)
+POST {{baseUrl}}/api/v1/inventory
+Content-Type: {{contentType}}
+
+{
+  "locationID": 1,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lotBatch": "LOT-2024-001",
+  "serialNumber": null,
+  "quantityOnHand": 500.0000,
+  "quantityReserved": 50.0000,
+  "reorderPoint": 100.0000,
+  "lastUpdatedAt": "2024-06-01T08:00:00+00:00"
+}
+
+###
+
+### 2-B  Create inventory record (Warehouse, below reorder point → triggers alert)
+POST {{baseUrl}}/api/v1/inventory
+Content-Type: {{contentType}}
+
+{
+  "locationID": 1,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000002",
+  "lotBatch": "LOT-2024-002",
+  "serialNumber": null,
+  "quantityOnHand": 30.0000,
+  "quantityReserved": 10.0000,
+  "reorderPoint": 100.0000,
+  "lastUpdatedAt": "2024-06-02T09:00:00+00:00"
+}
+
+###
+
+### 2-C  Create inventory record (Store, serialised item)
+POST {{baseUrl}}/api/v1/inventory
+Content-Type: {{contentType}}
+
+{
+  "locationID": 2,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lotBatch": "LOT-2024-003",
+  "serialNumber": "SN-UNIT-0042",
+  "quantityOnHand": 1.0000,
+  "quantityReserved": 0.0000,
+  "reorderPoint": 0.0000,
+  "lastUpdatedAt": "2024-06-03T10:00:00+00:00"
+}
+
+###
+
+### 2-D  Create inventory record (exactly at reorder point → also triggers alert)
+POST {{baseUrl}}/api/v1/inventory
+Content-Type: {{contentType}}
+
+{
+  "locationID": 2,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000003",
+  "lotBatch": "LOT-2024-004",
+  "serialNumber": null,
+  "quantityOnHand": 50.0000,
+  "quantityReserved": 5.0000,
+  "reorderPoint": 50.0000,
+  "lastUpdatedAt": "2024-06-04T11:00:00+00:00"
+}
+
+###
+
+### 2-E  Get all inventory  (expect 4 records)
+GET {{baseUrl}}/api/v1/inventory
+Accept: {{contentType}}
+
+###
+
+### 2-F  Get inventory by ID = 1
+GET {{baseUrl}}/api/v1/inventory/1
+Accept: {{contentType}}
+
+###
+
+### 2-G  Get inventory - 404
+GET {{baseUrl}}/api/v1/inventory/9999
+Accept: {{contentType}}
+
+###
+
+### 2-H  Filter by locationID = 1  (expect 2 records)
+GET {{baseUrl}}/api/v1/inventory?locationId=1
+Accept: {{contentType}}
+
+###
+
+### 2-I  Filter by locationID = 2  (expect 2 records)
+GET {{baseUrl}}/api/v1/inventory?locationId=2
+Accept: {{contentType}}
+
+###
+
+### 2-J  Filter by productID  (expect records across 2 locations)
+GET {{baseUrl}}/api/v1/inventory?productId=a1b2c3d4-0000-0000-0000-000000000001
+Accept: {{contentType}}
+
+###
+
+### 2-K  Reorder alerts  (expect 2 records: LOT-2024-002 and LOT-2024-004)
+GET {{baseUrl}}/api/v1/inventory/reorder-alerts
+Accept: {{contentType}}
+
+###
+
+### 2-L  Update inventory ID = 2 (restock to clear alert)
+PUT {{baseUrl}}/api/v1/inventory/2
+Content-Type: {{contentType}}
+
+{
+  "locationID": 1,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000002",
+  "lotBatch": "LOT-2024-002",
+  "serialNumber": null,
+  "quantityOnHand": 250.0000,
+  "quantityReserved": 10.0000,
+  "reorderPoint": 100.0000,
+  "lastUpdatedAt": "2024-06-10T14:00:00+00:00"
+}
+
+###
+
+### 2-M  Reorder alerts after restock  (expect 1 record now: only LOT-2024-004)
+GET {{baseUrl}}/api/v1/inventory/reorder-alerts
+Accept: {{contentType}}
+
+###
+
+### 2-N  Update inventory - 404
+PUT {{baseUrl}}/api/v1/inventory/9999
+Content-Type: {{contentType}}
+
+{
+  "locationID": 1,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lotBatch": "GHOST-LOT",
+  "serialNumber": null,
+  "quantityOnHand": 0,
+  "quantityReserved": 0,
+  "reorderPoint": 0,
+  "lastUpdatedAt": "2024-01-01T00:00:00+00:00"
+}
+
+###
+
+### 2-O  Delete inventory ID = 4  (LOT-2024-004 - no longer needed)
+DELETE {{baseUrl}}/api/v1/inventory/4
+Accept: {{contentType}}
+
+###
+
+### 2-P  Delete inventory - 404
+DELETE {{baseUrl}}/api/v1/inventory/9999
+Accept: {{contentType}}
+
+###
+
+
+# ─────────────────────────────────────────────
+# 3. MATERIAL MOVEMENTS
+# ─────────────────────────────────────────────
+
+### 3-A  GoodsReceipt: receive goods into Warehouse (no FromLocation)
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "fromLocationID": null,
+  "toLocationID": 1,
+  "lotBatch": "LOT-2024-001",
+  "quantity": 200.0000,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000001",
+  "performedAt": "2024-06-05T07:00:00+00:00",
+  "reason": 4,
+  "referenceID": null,
+  "status": null
+}
+
+###
+
+### 3-B  Transfer: move goods from Warehouse to Store
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "fromLocationID": 1,
+  "toLocationID": 2,
+  "lotBatch": "LOT-2024-001",
+  "quantity": 50.0000,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000001",
+  "performedAt": "2024-06-06T09:00:00+00:00",
+  "reason": 2,
+  "referenceID": null,
+  "status": null
+}
+
+###
+
+### 3-C  WOIssue: issue material from Warehouse to Work Center (with WO reference)
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000002",
+  "fromLocationID": 1,
+  "toLocationID": 3,
+  "lotBatch": "LOT-2024-002",
+  "quantity": 75.0000,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000002",
+  "performedAt": "2024-06-07T08:30:00+00:00",
+  "reason": 0,
+  "referenceID": "cccccccc-0000-0000-0000-000000000001",
+  "status": null
+}
+
+###
+
+### 3-D  WOReturn: return unused material from Work Center back to Warehouse
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000002",
+  "fromLocationID": 3,
+  "toLocationID": 1,
+  "lotBatch": "LOT-2024-002",
+  "quantity": 10.0000,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000002",
+  "performedAt": "2024-06-08T15:00:00+00:00",
+  "reason": 1,
+  "referenceID": "cccccccc-0000-0000-0000-000000000001",
+  "status": null
+}
+
+###
+
+### 3-E  Adjustment: manual stock correction (explicit Pending status)
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000003",
+  "fromLocationID": null,
+  "toLocationID": 2,
+  "lotBatch": "LOT-2024-ADJ",
+  "quantity": 5.5000,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000003",
+  "performedAt": null,
+  "reason": 3,
+  "referenceID": null,
+  "status": 2
+}
+
+###
+
+### 3-F  VALIDATION ERROR: Quantity = 0  (expect 400)
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "fromLocationID": 1,
+  "toLocationID": 2,
+  "lotBatch": "LOT-INVALID",
+  "quantity": 0,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000001",
+  "performedAt": null,
+  "reason": 2,
+  "referenceID": null,
+  "status": null
+}
+
+###
+
+### 3-G  VALIDATION ERROR: Quantity negative  (expect 400)
+POST {{baseUrl}}/api/v1/inventory/movements
+Content-Type: {{contentType}}
+
+{
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "fromLocationID": 1,
+  "toLocationID": 2,
+  "lotBatch": "LOT-INVALID",
+  "quantity": -10,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000001",
+  "performedAt": null,
+  "reason": 2,
+  "referenceID": null,
+  "status": null
+}
+
+###
+
+### 3-H  Get all movements  (expect 5 records)
+GET {{baseUrl}}/api/v1/inventory/movements
+Accept: {{contentType}}
+
+###
+
+### 3-I  Get movement by ID = 1
+GET {{baseUrl}}/api/v1/inventory/movements/1
+Accept: {{contentType}}
+
+###
+
+### 3-J  Get movement - 404
+GET {{baseUrl}}/api/v1/inventory/movements/9999
+Accept: {{contentType}}
+
+###
+
+### 3-K  Lot traceability: trace LOT-2024-001  (expect movements 1 and 2)
+GET {{baseUrl}}/api/v1/inventory/movements/trace/LOT-2024-001
+Accept: {{contentType}}
+
+###
+
+### 3-L  Lot traceability: trace LOT-2024-002  (expect movements 3 and 4 - WOIssue + WOReturn)
+GET {{baseUrl}}/api/v1/inventory/movements/trace/LOT-2024-002
+Accept: {{contentType}}
+
+###
+
+### 3-M  Lot traceability: trace lot with no movements  (expect empty array)
+GET {{baseUrl}}/api/v1/inventory/movements/trace/LOT-NONEXISTENT
+Accept: {{contentType}}
+
+###
+
+
+# ─────────────────────────────────────────────
+# 4. CYCLE COUNTS
+# ─────────────────────────────────────────────
+
+### 4-A  Create cycle count - Pending (system qty = 500, counted = 498 → discrepancy -2)
+POST {{baseUrl}}/api/v1/inventory/cycle-counts
+Content-Type: {{contentType}}
+
+{
+  "locationID": 1,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lotBatch": "LOT-2024-001",
+  "countedQty": 498.0000,
+  "countedAt": null,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000004",
+  "discrepancy": -2.0000,
+  "status": 0
+}
+
+###
+
+### 4-B  Create cycle count - Confirmed (no discrepancy)
+POST {{baseUrl}}/api/v1/inventory/cycle-counts
+Content-Type: {{contentType}}
+
+{
+  "locationID": 2,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000001",
+  "lotBatch": "LOT-2024-003",
+  "countedQty": 1.0000,
+  "countedAt": "2024-06-09T10:00:00+00:00",
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000004",
+  "discrepancy": 0.0000,
+  "status": 1
+}
+
+###
+
+### 4-C  Create cycle count without lotBatch (location-level count)
+POST {{baseUrl}}/api/v1/inventory/cycle-counts
+Content-Type: {{contentType}}
+
+{
+  "locationID": 3,
+  "productID": "a1b2c3d4-0000-0000-0000-000000000002",
+  "lotBatch": null,
+  "countedQty": 65.0000,
+  "countedAt": null,
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000005",
+  "discrepancy": -10.0000,
+  "status": 0
+}
+
+###
+
+### 4-D  Get all cycle counts  (expect 3 records)
+GET {{baseUrl}}/api/v1/inventory/cycle-counts
+Accept: {{contentType}}
+
+###
+
+### 4-E  Filter cycle counts by locationID = 1  (expect 1 record)
+GET {{baseUrl}}/api/v1/inventory/cycle-counts?locationId=1
+Accept: {{contentType}}
+
+###
+
+### 4-F  Filter cycle counts by locationID = 3  (expect 1 record)
+GET {{baseUrl}}/api/v1/inventory/cycle-counts?locationId=3
+Accept: {{contentType}}
+
+###
+
+### 4-G  Filter cycle counts by locationID with no counts  (expect empty array)
+GET {{baseUrl}}/api/v1/inventory/cycle-counts?locationId=4
+Accept: {{contentType}}
+
+###
+
+### 4-H  Get cycle count by ID = 1
+GET {{baseUrl}}/api/v1/inventory/cycle-counts/1
+Accept: {{contentType}}
+
+###
+
+### 4-I  Get cycle count - 404
+GET {{baseUrl}}/api/v1/inventory/cycle-counts/9999
+Accept: {{contentType}}
+
+###
+
+### 4-J  PATCH status: escalate count 1 from Pending → Adjusted (discrepancy confirmed)
+PATCH {{baseUrl}}/api/v1/inventory/cycle-counts/1/status
+Content-Type: {{contentType}}
+
+{
+  "countedQty": 498.0000,
+  "countedAt": "2024-06-10T11:00:00+00:00",
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000004",
+  "discrepancy": -2.0000,
+  "status": 2
+}
+
+###
+
+### 4-K  PATCH status: escalate count 3 from Pending → Disputed
+PATCH {{baseUrl}}/api/v1/inventory/cycle-counts/3/status
+Content-Type: {{contentType}}
+
+{
+  "countedQty": 65.0000,
+  "countedAt": "2024-06-10T12:00:00+00:00",
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000005",
+  "discrepancy": -10.0000,
+  "status": 3
+}
+
+###
+
+### 4-L  PATCH status - 404 (non-existent cycle count)
+PATCH {{baseUrl}}/api/v1/inventory/cycle-counts/9999/status
+Content-Type: {{contentType}}
+
+{
+  "countedQty": 0,
+  "countedAt": "2024-01-01T00:00:00+00:00",
+  "performedByFK": "bbbbbbbb-0000-0000-0000-000000000001",
+  "discrepancy": 0,
+  "status": 1
+}
+
+###
+
+### 4-M  Verify final state: all cycle counts  (IDs 1=Adjusted, 2=Confirmed, 3=Disputed)
+GET {{baseUrl}}/api/v1/inventory/cycle-counts
+Accept: {{contentType}}
+
+###
+
+
+# ─────────────────────────────────────────────
+# 5. CLEANUP - Delete remaining records
+# ─────────────────────────────────────────────
+
+### 5-A  Delete location - 404 (has FK children, expect 404 or DB-level restrict error)
+DELETE {{baseUrl}}/api/v1/inventory/locations/9999
+Accept: {{contentType}}
+
+###
+
+### 5-B  Delete inventory ID = 1 (cleanup)
+DELETE {{baseUrl}}/api/v1/inventory/1
+Accept: {{contentType}}
+
+###
+
+### 5-C  Delete inventory ID = 2 (cleanup)
+DELETE {{baseUrl}}/api/v1/inventory/2
+Accept: {{contentType}}
+
+###
+
+### 5-D  Delete inventory ID = 3 (cleanup)
+DELETE {{baseUrl}}/api/v1/inventory/3
+Accept: {{contentType}}
+
+###

@@ -1,0 +1,112 @@
+@ManuPlan.CSFR_HostAddress = http://localhost:5156
+
+### Cost Centers ###
+
+# List all cost centers
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostCenters
+Accept: application/json
+
+###
+# List active cost centers only
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostCenters?status=Active
+Accept: application/json
+
+###
+# Create a cost center
+POST {{ManuPlan.CSFR_HostAddress}}/api/CostCenters
+Content-Type: application/json
+
+{
+  "name": "Assembly Line 1",
+  "type": "Production",
+  "glAccount": "5000-01",
+  "status": "Active"
+}
+
+###
+# Get cost center by id
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostCenters/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Production Costs ###
+
+# List production cost records
+GET {{ManuPlan.CSFR_HostAddress}}/api/ProductionCosts
+Accept: application/json
+
+###
+# Create production cost
+POST {{ManuPlan.CSFR_HostAddress}}/api/ProductionCosts
+Content-Type: application/json
+
+{
+  "woid": "00000000-0000-0000-0000-000000000001",
+  "materialCost": 1200.00,
+  "laborCost": 450.50,
+  "overheadCost": 200.25,
+  "scrapCost": 75.00
+}
+
+###
+# Recalculate cost for a work order (pulls scrap from ScrapRecords)
+POST {{ManuPlan.CSFR_HostAddress}}/api/ProductionCosts/calculate/00000000-0000-0000-0000-000000000001
+Content-Type: application/json
+
+{
+  "materialCost": 1200.00,
+  "laborCost": 450.50,
+  "overheadCost": 200.25
+}
+
+### Scrap Records ###
+
+# List all scrap
+GET {{ManuPlan.CSFR_HostAddress}}/api/ScrapRecords
+Accept: application/json
+
+###
+# Create scrap record
+POST {{ManuPlan.CSFR_HostAddress}}/api/ScrapRecords
+Content-Type: application/json
+
+{
+  "woid": "00000000-0000-0000-0000-000000000001",
+  "productId": "00000000-0000-0000-0000-000000000010",
+  "qty": 5.0,
+  "reason": "Material defect",
+  "recordedByFK": "00000000-0000-0000-0000-000000000099",
+  "costImpact": 75.00
+}
+
+###
+# Scrap summary by product
+GET {{ManuPlan.CSFR_HostAddress}}/api/ScrapRecords/summary/by-product
+Accept: application/json
+
+###
+# Scrap summary by reason
+GET {{ManuPlan.CSFR_HostAddress}}/api/ScrapRecords/summary/by-reason
+Accept: application/json
+
+### Costing Reports ###
+
+# Variance analysis
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostingReports/variance/00000000-0000-0000-0000-000000000001?standardCost=1800
+Accept: application/json
+
+###
+# GL export
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostingReports/gl-export
+Accept: application/json
+
+###
+# Scrap rate %
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostingReports/scrap-rate
+Accept: application/json
+
+###
+# Cost summary rollup
+GET {{ManuPlan.CSFR_HostAddress}}/api/CostingReports/cost-summary
+Accept: application/json
+
+###

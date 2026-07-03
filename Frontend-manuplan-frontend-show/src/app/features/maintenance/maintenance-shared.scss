@@ -1,0 +1,298 @@
+// Shared styles imported by all maintenance feature pages
+
+// ── Page shell ────────────────────────────────────────────────
+// Max-width cap keeps content readable on ultra-wide screens
+.page {
+  padding: 1.5rem 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-eyebrow {
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: .25rem;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 .25rem;
+}
+
+.page-sub {
+  font-size: .8rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+// ── Error banner ──────────────────────────────────────────────
+// Red-tinted banner for API/validation errors surfaced to the user
+.error-banner {
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.3);
+  border-radius: 8px;
+  color: #fca5a5;
+  padding: .6rem 1rem;
+  font-size: .8rem;
+}
+
+// ── KPI strip ─────────────────────────────────────────────────
+// flex-wrap so tiles reflow on narrow screens
+.kpi-strip { flex-wrap: wrap; }
+
+// ── Filter bar ────────────────────────────────────────────────
+.filter-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: .6rem .85rem;
+}
+
+.search-wrap { max-width: 320px; }
+
+// Icon is positioned absolute inside .search-wrap which must be relative
+.search-icon {
+  left: .6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+// Left padding accounts for the absolute search icon
+.search-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: .8rem;
+  padding: .4rem .75rem .4rem 1.85rem;
+  outline: none;
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: var(--accent); }
+}
+
+.filter-label {
+  font-size: .72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.filter-select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: .78rem;
+  padding: .35rem .6rem;
+  outline: none;
+  cursor: pointer;
+  &:focus { border-color: var(--accent); }
+}
+
+// ── Table ─────────────────────────────────────────────────────
+.tbl {
+  border-collapse: collapse;
+  font-size: .8rem;
+
+  th {
+    background: var(--bg-card-hover);
+    color: var(--text-muted);
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: .55rem .85rem;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    color: var(--text-secondary);
+    padding: .65rem .85rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background .15s;
+    &:hover { background: var(--bg-hover); }
+    &:last-child td { border-bottom: none; }
+  }
+}
+
+// ── Mono IDs ──────────────────────────────────────────────────
+// Pill-style chip for MWO/plan IDs — monospace keeps digit widths consistent
+.mono-id {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: .72rem;
+  color: var(--text-accent);
+  background: rgba(99,91,255,.10);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.mono-text {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: .72rem;
+  color: var(--text-muted);
+}
+
+// ── Status pill ───────────────────────────────────────────────
+// Four semantic variants: success=green, danger=red, warning=amber, info=blue
+.status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: .7rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.status-success  { color: #4ade80; background: rgba(74,222,128,.1);  border: 1px solid rgba(74,222,128,.25);  }
+  &.status-danger   { color: #f87171; background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.25); }
+  &.status-warning  { color: #fbbf24; background: rgba(251,191,36,.1);  border: 1px solid rgba(251,191,36,.25);  }
+  &.status-info     { color: #60a5fa; background: rgba(96,165,250,.1);  border: 1px solid rgba(96,165,250,.25);  }
+}
+
+// ── Priority badge ────────────────────────────────────────────
+// Sharper corners (4px) distinguish priority from round status pills
+.pri-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: .7rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.pri-danger  { color: #f87171; background: rgba(248,113,113,.1);  border: 1px solid rgba(248,113,113,.2);  }
+  &.pri-warning { color: #fbbf24; background: rgba(251,191,36,.1);   border: 1px solid rgba(251,191,36,.2);   }
+  &.pri-info    { color: #60a5fa; background: rgba(96,165,250,.1);   border: 1px solid rgba(96,165,250,.2);   }
+  &.pri-success { color: #4ade80; background: rgba(74,222,128,.1);   border: 1px solid rgba(74,222,128,.2);   }
+}
+
+// ── Type badge ────────────────────────────────────────────────
+// Maintenance type (Preventive / Corrective / Emergency) color coding
+.type-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: .7rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.type-info    { color: #60a5fa; background: rgba(96,165,250,.1);   border: 1px solid rgba(96,165,250,.2);   }
+  &.type-warning { color: #fbbf24; background: rgba(251,191,36,.1);   border: 1px solid rgba(251,191,36,.2);   }
+  &.type-danger  { color: #f87171; background: rgba(248,113,113,.1);  border: 1px solid rgba(248,113,113,.2);  }
+}
+
+// ── Due indicator ─────────────────────────────────────────────
+// Traffic-light colors for due date urgency — ok/soon/overdue
+.due-ok      { color: #4ade80; font-size: .75rem; }
+.due-soon    { color: #fbbf24; font-size: .75rem; }
+.due-overdue { color: #f87171; font-size: .75rem; font-weight: 600; }
+
+// ── Loading / empty ───────────────────────────────────────────
+.loading { color: var(--text-muted); font-size: .85rem; }
+
+// ── Btn ───────────────────────────────────────────────────────
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .8rem;
+  font-weight: 500;
+  padding: .5rem 1rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: background .15s, opacity .15s;
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Blue gradient CTA — primary action button
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #fff;
+  &:hover:not(:disabled) { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+}
+
+// Subtle card-styled button for secondary actions
+.btn-ghost {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  &:hover:not(:disabled) { background: var(--bg-card-hover); color: var(--text-primary); }
+}
+
+// ── Modal form fields ─────────────────────────────────────────
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  margin-bottom: .85rem;
+}
+
+.form-label {
+  font-size: .75rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.form-control {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: .82rem;
+  padding: .45rem .7rem;
+  outline: none;
+  width: 100%;
+  transition: border-color .15s;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: var(--accent); }
+
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 72px;
+}
+
+// ── Two-column form grid ──────────────────────────────────────
+// Collapses to single column on very narrow viewports
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// ── Btn spinner ───────────────────────────────────────────────
+// White arc spinner used inside loading buttons
+.btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255,255,255,.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ── Overdue row highlight ─────────────────────────────────────
+// Subtle red row tint + left border accent for overdue maintenance orders
+.overdue-row {
+  background: rgba(239,68,68,.04);
+  border-left: 2px solid rgba(239,68,68,.4);
+}

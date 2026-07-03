@@ -1,0 +1,879 @@
+// ── Reports Page SCSS ────────────────────────────────────────
+
+// ═══ PAGE HEADER ═════════════════════════════════════════════
+.rep-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.rep-greet {
+  font-size: 11px;
+  color: var(--text-accent);
+  letter-spacing: .6px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.rep-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -.5px;
+  margin: 0 0 5px;
+}
+
+.rep-acts { display: flex; gap: 9px; }
+
+// Three button variants share base sizing; color differentiated below
+.rep-btn-g, .rep-btn-p, .rep-btn-danger {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  border: none;
+
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+
+// Ghost/secondary button
+.rep-btn-g {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  &:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    border-color: var(--border-accent);
+    transform: translateY(-1px);
+  }
+}
+
+// Primary purple gradient CTA with glow shadow
+.rep-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED, #00D4FF);
+  color: #fff;
+  box-shadow: 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover:not(:disabled) {
+    box-shadow: 0 8px 24px -4px rgba(99,91,255,.7);
+    transform: translateY(-1px);
+  }
+}
+
+// Danger red gradient for destructive actions (e.g. delete report)
+.rep-btn-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  color: #fff;
+  box-shadow: 0 4px 14px -2px rgba(239,68,68,.5);
+  &:hover:not(:disabled) {
+    box-shadow: 0 8px 24px -4px rgba(239,68,68,.7);
+    transform: translateY(-1px);
+  }
+}
+
+// ═══ STAT STRIP ══════════════════════════════════════════════
+// 4-column strip; collapses to 2 on tablet and 1 on mobile
+.rep-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 11px;
+  margin-bottom: 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow:hidden clips the absolute ::before top accent stripe cleanly
+.rep-stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+
+  // Top 2px accent stripe — color set by .rep-stat-k1–k4 below
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 11px 11px 0 0;
+  }
+}
+
+// Each stat tile gets a unique gradient stripe color
+.rep-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.rep-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.rep-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.rep-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.rep-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+.rep-stat-v { font-size: 26px;   color: var(--text-primary);   font-weight: 600; letter-spacing: -.5px; }
+.rep-stat-d { font-size: 10.5px; color: var(--text-muted);     font-weight: 500; margin-top: 4px; }
+
+// ═══ FILTER BAR ══════════════════════════════════════════════
+.rep-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rep-filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+
+// Inactive tab — ghost style
+.rep-tab {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .2s;
+
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-primary); border-color: rgba(99,91,255,.3); }
+}
+
+// Active tab — filled purple gradient overrides all ghost styles
+.rep-tab-act {
+  background: linear-gradient(135deg, #635BFF, #7C3AED) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 3px 10px -2px rgba(99,91,255,.4);
+}
+
+.rep-search-wrap {
+  flex: 1;
+  position: relative;
+  max-width: 340px;
+}
+
+.rep-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.rep-search {
+  width: 100%;
+  height: 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 12px 0 36px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  outline: none;
+  font-family: inherit;
+  &::placeholder { color: var(--text-muted); }
+  // Focus turns background slightly purple to hint at active state
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+}
+
+.rep-btn-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// ═══ TABLE ═══════════════════════════════════════════════════
+.rep-table-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rep-tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+
+  thead {
+    background: var(--bg-card-hover);
+  }
+
+  th {
+    text-align: left;
+    padding: 11px 12px;
+    font-weight: 700;
+    color: var(--text-accent);
+    font-size: 10.5px;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  // Clickable rows — cursor pointer signals expand-on-click behavior
+  tbody tr.rep-row {
+    cursor: pointer;
+    transition: all .15s;
+    &:hover { background: rgba(99,91,255,.06); }
+  }
+
+  // Expanded row keeps the hover tint while detail panel is open
+  tbody tr.rep-row-expanded { background: rgba(99,91,255,.06); }
+
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+// ── Expanded row detail panel ──
+.rep-row-detail {
+  background: var(--bg-card-hover);
+  td { padding: 0; border-bottom: 1px solid var(--border); }
+}
+
+// Two-column detail grid; stacks to one column on mobile
+.rep-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+
+  @media (max-width: 768px) { grid-template-columns: 1fr; }
+}
+
+.rep-detail-section { display: flex; flex-direction: column; gap: 8px; }
+.rep-detail-h {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-accent);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+// Monospace pre-formatted block for raw JSON payload display
+.rep-json {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  max-height: 300px;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+// ── Parameters: flat label/value list ──
+.rep-kv-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.rep-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  transition: background .15s;
+
+  // Adjacent rows get a top divider border
+  & + & { border-top: 1px solid var(--border); }
+  &:hover { background: rgba(99,91,255,.05); }
+}
+
+.rep-kv-l {
+  color: var(--text-secondary);
+  font-weight: 500;
+  letter-spacing: .1px;
+}
+
+// Monospace value aligned right — consistent with numeric data display
+.rep-kv-v {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  text-align: right;
+  word-break: break-word;
+}
+
+// ── Metrics: grouped sections of metric cards ──
+.rep-metric-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rep-metric-section {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+// Section heading with a glowing dot accent before the label
+.rep-metric-h {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-accent);
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  // Decorative glowing dot to visually anchor the section title
+  &::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    box-shadow: 0 0 6px var(--brand-primary);
+  }
+}
+
+.rep-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.rep-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color .2s, transform .2s;
+
+  &:hover {
+    border-color: rgba(99,91,255,.30);
+    transform: translateY(-1px);
+  }
+
+  // "percent" accent uses CSS gradient text clip — gives the number a blue/cyan gradient fill
+  &[data-accent="percent"] .rep-metric-v {
+    background: linear-gradient(135deg, #635BFF, #00D4FF);
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  // "count" accent just uses primary text color in monospace font
+  &[data-accent="count"] .rep-metric-v {
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+.rep-metric-l {
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  letter-spacing: .1px;
+}
+
+.rep-metric-v {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -.3px;
+  line-height: 1.1;
+}
+
+// Amber warning callout block within the expanded report detail
+.rep-warnings {
+  background: rgba(251, 191, 36, .08);
+  border: 1px solid rgba(251, 191, 36, .30);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.rep-warnings-h {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #FBBF24;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-bottom: 6px;
+}
+
+// Dashed divider between individual warning rows
+.rep-warning-row {
+  font-size: 12px;
+  color: var(--text-primary);
+  padding: 5px 0;
+  & + & { border-top: 1px dashed rgba(251, 191, 36, .25); }
+}
+
+// Dashed border empty state block — visual cue that no content exists
+.rep-empty-block {
+  background: var(--bg-input);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+// ── Product picker (replaces the raw GUID input) ──────────────
+// position:relative anchors the absolute dropdown popover
+.rep-product-picker {
+  position: relative;
+}
+
+// Looks like a form input but is actually a button that opens the popover
+.rep-product-trigger {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color .2s, background .2s;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(99,91,255,.45);
+  }
+  // Open state — filled purple background mirrors the search input focus style
+  &.is-open {
+    border-color: #635BFF;
+    background: rgba(99,91,255,.08);
+  }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.rep-product-trigger-icon {
+  color: var(--text-accent);
+  flex-shrink: 0;
+  display: flex;
+}
+
+// flex:1 + overflow:hidden truncates long product names with ellipsis
+.rep-product-trigger-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .rep-product-trigger:not(.has-value) & {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+}
+
+// Clear (×) button — turns red on hover to signal destructive intent
+.rep-product-clear {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  background: transparent;
+  transition: background .15s, color .15s;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(239,68,68,.15);
+    color: #F87171;
+  }
+}
+
+// Chevron rotates 180deg when popover is open
+.rep-product-trigger-chev {
+  color: var(--text-tertiary);
+  transition: transform .2s;
+  flex-shrink: 0;
+  display: flex;
+  &.rotated { transform: rotate(180deg); }
+}
+
+// Popover uses position:absolute anchored to .rep-product-picker
+// Solid dark background — var(--bg-card) is too transparent here
+.rep-product-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #111827;            // solid in dark — var(--bg-card) is too transparent here
+  border: 1px solid rgba(99, 91, 255, .25);
+  border-radius: 11px;
+  box-shadow: 0 18px 40px -10px rgba(0,0,0,.65),
+              0 0 0 1px rgba(0,0,0,.4);
+  overflow: hidden;
+  animation: rep-pop-in .14s ease;
+}
+
+// Light mode override — swap dark fill for white
+:host-context(body.light) .rep-product-popover {
+  background: #FFFFFF;
+  border-color: #E5E7EB;
+  box-shadow: 0 18px 40px -10px rgba(15, 23, 42, .18),
+              0 0 0 1px rgba(15, 23, 42, .04);
+}
+
+@keyframes rep-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.rep-product-search-wrap {
+  position: relative;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rep-product-search-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  display: flex;
+  pointer-events: none;
+}
+
+.rep-product-search {
+  width: 100%;
+  height: 32px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 10px 0 30px;
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: inherit;
+  outline: none;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.06); }
+}
+
+// Scrollable product list with slim custom scrollbar
+.rep-product-list {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+
+  &::-webkit-scrollbar { width: 5px; }
+  &::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+}
+
+.rep-product-option {
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  transition: background .12s, border-color .12s;
+
+  // Small vertical gap between consecutive options
+  & + & { margin-top: 2px; }
+
+  &:hover {
+    background: rgba(99,91,255,.10);
+  }
+
+  &.is-active {
+    background: rgba(99,91,255,.16);
+    border-color: rgba(99,91,255,.30);
+  }
+}
+
+// "All Products" option sits at top, separated from the list by a dashed divider
+.rep-product-option-all {
+  border-bottom: 1px dashed var(--border);
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 4px;
+  padding-bottom: 10px;
+}
+
+.rep-product-option-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rep-product-option-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+}
+
+// SKU shown in monospace for consistent character width
+.rep-product-option-sku {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+}
+
+// Product type badge within the dropdown option — tiny pill
+.rep-product-option-type {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+
+  &.rep-product-type-info    { background: rgba(99,91,255,.16);  color: #A5B4FC; }
+  &.rep-product-type-success { background: rgba(16,185,129,.16); color: #6EE7B7; }
+  &.rep-product-type-warning { background: rgba(251,191,36,.16); color: #FCD34D; }
+}
+
+// Loading/empty state message centered in the popover
+.rep-product-state {
+  padding: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mono-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-accent);
+}
+
+// Small icon-only action button (edit/delete) in the table row
+.rep-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  transition: all .2s;
+
+  // Default hover is red — most icon actions are destructive (delete)
+  &:hover {
+    background: rgba(239,68,68,.12);
+    color: #FCA5A5;
+    border-color: rgba(239,68,68,.3);
+  }
+}
+
+.rep-icon-danger:hover {
+  background: rgba(239,68,68,.12);
+  color: #FCA5A5;
+  border-color: rgba(239,68,68,.3);
+}
+
+// Full-row empty/loading state — generous padding keeps it visually balanced
+.rep-state-row {
+  padding: 30px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.rep-state-err { color: #FCA5A5; }
+.rep-state-empty { color: var(--text-secondary); }
+
+// ═══ MODAL ═══════════════════════════════════════════════════
+// Frosted full-screen overlay behind the modal panel
+.rep-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rep-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px -10px rgba(0,0,0,.5);
+}
+
+// Smaller confirm/delete modal variant
+.rep-modal-sm { max-width: 420px; }
+
+.rep-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18px 20px 0;
+  margin-bottom: 14px;
+}
+
+.rep-modal-eyebrow {
+  font-size: 10.5px;
+  color: var(--text-accent);
+  font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.rep-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+// Close button turns red on hover — clear destructive intent signal
+.rep-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  &:hover { background: rgba(239,68,68,.12); color: #FCA5A5; border-color: rgba(239,68,68,.3); }
+}
+
+// overflow:auto on body allows long forms to scroll within the modal height cap
+.rep-modal-body { padding: 0 20px 20px; overflow: auto; }
+
+// Two-column form layout inside modal
+.rep-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.rep-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  // First two fields span full width (e.g. Report Name, Description)
+  &:first-child, &:nth-child(2) { grid-column: span 2; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+
+    .req { color: #FCA5A5; }
+  }
+
+  input, select {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    font-family: inherit;
+    &::placeholder { color: var(--text-muted); }
+    &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+  }
+}
+
+.rep-fld-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+// Inline error block shown when form submission fails
+.rep-err {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.3);
+  border-radius: 9px;
+  color: #FCA5A5;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.rep-confirm-msg {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+
+  strong { color: var(--text-primary); }
+}
+
+.rep-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}

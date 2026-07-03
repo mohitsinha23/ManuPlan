@@ -1,0 +1,9 @@
+// Locations page delegates all common styling to inventory-shared.scss
+@use '../inventory-shared' as *;
+
+// Stacks label + input vertically with tight spacing for the location form fields
+.loc-form {
+  display       : flex;
+  flex-direction: column;
+  gap           : 4px;
+}

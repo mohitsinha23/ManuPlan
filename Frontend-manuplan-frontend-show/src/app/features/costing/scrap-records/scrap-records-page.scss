@@ -1,0 +1,12 @@
+// Reuse all .csf-* classes from cost-centers page; only add scrap-specific extras here.
+@use '../cost-centers/cost-centers-page.scss';
+
+// Monospace for all numeric/currency display values in tables
+.csf-num         { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+// Amber warning value — signals scrap cost above acceptable threshold
+.csf-num-warn    { color: #FCD34D; }
+.csf-td-muted    { color: var(--text-muted); }
+// Small sub-line beneath a primary cell value (e.g. work order ID below product name)
+.csf-cell-sub    { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+// Constrains the scrap reason text so long strings don't break the table layout
+.csf-reason      { max-width: 360px; }

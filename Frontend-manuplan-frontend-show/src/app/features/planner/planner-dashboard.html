@@ -1,0 +1,327 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — greeting, export, and MRP run trigger -->
+<div class="pd-head">
+  <div>
+    <div class="pd-greet">{{ todayLabel }}</div>
+    <h1 class="pd-title">{{ greeting |transloco}}, {{ firstName }} 👋</h1>
+  </div>
+  <div class="pd-acts">
+    <button class="pd-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="15"></tabler-icon>{{ 'plannerDashboard.export' | transloco }}
+    </button>
+    <!-- Run MRP button — opens the MRP modal overlay -->
+    <button class="pd-btn-p" (click)="onTriggerMrp()">
+      <tabler-icon [icon]="iconPlay" [size]="15"></tabler-icon>{{ 'plannerDashboard.runMrp' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── KPI Strip ───────────────────────────────────────── -->
+<!-- KPI STRIP — three summary cards; clicking each navigates to the relevant section -->
+<div class="pd-kpis">
+
+  <!-- Card: active MPS lines count -->
+  <div class="pd-kpi-wrap" (click)="onKpiClick('mps')">
+    <app-kpi-card accent="k1" [label]="'plannerDashboard.kpi.activeMpsLines' | transloco"
+      [value]="planner.data()?.kpis?.activeMpsLines?.value ?? 0"
+      [delta]="planner.data()?.kpis?.activeMpsLines?.delta ?? ''"
+      [deltaDir]="planner.data()?.kpis?.activeMpsLines?.deltaDir ?? 'neutral'"
+      [icon]="iconMps">
+    </app-kpi-card>
+  </div>
+
+  <!-- Card: MRP exceptions count -->
+  <div class="pd-kpi-wrap" (click)="onKpiClick('exceptions')">
+    <app-kpi-card accent="k2" [label]="'plannerDashboard.kpi.mrpExceptions' | transloco"
+      [value]="planner.data()?.kpis?.mrpExceptions?.value ?? 0"
+      [delta]="planner.data()?.kpis?.mrpExceptions?.delta ?? ''"
+      [deltaDir]="planner.data()?.kpis?.mrpExceptions?.deltaDir ?? 'neutral'"
+      [icon]="iconException">
+    </app-kpi-card>
+  </div>
+
+  <!-- Card: planned orders count -->
+  <div class="pd-kpi-wrap" (click)="onKpiClick('orders')">
+    <app-kpi-card accent="k3" [label]="'plannerDashboard.kpi.plannedOrders' | transloco"
+      [value]="planner.data()?.kpis?.plannedOrders?.value ?? 0"
+      [delta]="planner.data()?.kpis?.plannedOrders?.delta ?? ''"
+      [deltaDir]="planner.data()?.kpis?.plannedOrders?.deltaDir ?? 'neutral'"
+      [icon]="iconOrders">
+    </app-kpi-card>
+  </div>
+
+
+</div>
+
+<!-- ── Main Grid ──────────────────────────────────────── -->
+<!-- MAIN GRID -->
+<div class="pd-grid">
+
+  <!-- Last MRP Run — summary card for the most recent MRP execution -->
+  <app-card [title]="'plannerDashboard.lastMrp.title' | transloco" [subtitle]="'plannerDashboard.lastMrp.subtitle' | transloco">
+
+    <button actions class="pd-view-all-btn" (click)="onKpiClick('exceptions')">
+      {{ 'plannerDashboard.lastMrp.viewAll' | transloco }}
+    </button>
+
+    <!-- @if/@else — show placeholder when no run exists yet -->
+    @if (!planner.data()?.lastRunSummary) {
+      <div class="pd-empty">{{ 'plannerDashboard.lastMrp.noRuns' | transloco }}</div>
+    } @else {
+
+      <div class="pd-run-status">
+        <span class="pd-run-badge pd-run-ok">{{ 'plannerDashboard.lastMrp.completed' | transloco }}</span>
+        <span class="pd-run-time">{{ planner.data()?.lastRunSummary?.generatedAt }}</span>
+      </div>
+
+      <!-- Key metrics from the last run — product, quantity, and orders generated -->
+      <div class="pd-mrp-row">
+        <span class="pd-mrp-l">{{ 'plannerDashboard.lastMrp.product' | transloco }}</span>
+        <span class="pd-mrp-v">{{ planner.data()?.lastRunSummary?.productName }}</span>
+      </div>
+      <div class="pd-mrp-row">
+        <span class="pd-mrp-l">{{ 'plannerDashboard.lastMrp.qtyPlanned' | transloco }}</span>
+        <span class="pd-mrp-v">{{ planner.data()?.lastRunSummary?.finalProductQty }} units</span>
+      </div>
+      <div class="pd-mrp-row" style="border:none">
+        <span class="pd-mrp-l">{{ 'plannerDashboard.lastMrp.ordersCreated' | transloco }}</span>
+        <span class="pd-mrp-v">
+          <span class="pd-run-green">{{ planner.data()?.lastRunSummary?.woOrderGenerated }} WO</span>
+          &nbsp;·&nbsp;
+          <span class="pd-run-green">{{ planner.data()?.lastRunSummary?.poOrdersGenerated }} POs</span>
+        </span>
+      </div>
+
+    }
+
+  </app-card>
+
+</div>
+
+<!-- ── Planned Orders Table ───────────────────────────── -->
+<!-- PLANNED ORDERS TABLE — recent WOs with inline BOM drill-down -->
+<!-- Table: planned orders with BOM drill-down -->
+<app-card [title]="'plannerDashboard.orders.title' | transloco" [subtitle]="'plannerDashboard.orders.subtitle' | transloco">
+
+  <div actions style="display:flex;align-items:center;gap:8px;">
+    <button class="pd-view-all-btn" (click)="onKpiClick('orders')">{{ 'plannerDashboard.orders.viewAll' | transloco }}</button>
+    <button class="v4-act" (click)="onRefresh()">{{ 'plannerDashboard.orders.refresh' | transloco }}</button>
+  </div>
+
+  <table class="v4-tbl">
+    <thead>
+      <tr>
+        <th style="width:32px"></th>
+        <th>{{ 'plannerDashboard.orders.colOrderId' | transloco }}</th>
+        <th>{{ 'plannerDashboard.orders.colProduct' | transloco }}</th>
+        <th>{{ 'plannerDashboard.orders.colQty' | transloco }}</th>
+        <th>{{ 'plannerDashboard.orders.colRequired' | transloco }}</th>
+        <th>{{ 'plannerDashboard.orders.colPoStatus' | transloco }}</th>
+        <th class="pd-th-readiness">{{ 'plannerDashboard.orders.colReadiness' | transloco }}</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <!-- Loading / empty / data states — @if chain handles all three -->
+      @if (planner.ordersLoading()) {
+        <tr>
+          <td colspan="7" class="pd-tbl-center">{{ 'plannerDashboard.orders.loading' | transloco }}</td>
+        </tr>
+
+      } @else if ((planner.data()?.orderRows?.length ?? 0) === 0) {
+        <tr>
+          <td colspan="7" class="pd-tbl-center pd-tbl-empty">{{ 'plannerDashboard.orders.noData' | transloco }}</td>
+        </tr>
+
+      } @else {
+        <!-- @for iterates planned order rows; track by planID for efficient DOM updates -->
+        @for (row of planner.data()?.orderRows ?? []; track row.planID) {
+
+          <!-- WO main row — click to expand/collapse BOM components below -->
+          <tr class="pd-row-wo" (click)="toggleRow(row.planID)"
+              [class.pd-row-expanded]="isExpanded(row.planID)">
+            <td>
+              <tabler-icon
+                [icon]="isExpanded(row.planID) ? iconChevronDown : iconChevronRight"
+                [size]="13"
+                style="color:#A5B4FC;display:flex">
+              </tabler-icon>
+            </td>
+            <td><span class="v4-mono">{{ row.id }}</span></td>
+
+            <!-- Product — truncates if too long -->
+            <td class="pd-td-product">{{ row.product }}</td>
+
+            <td>{{ row.qty }}</td>
+            <td>{{ row.date }}</td>
+            <td><app-pill [variant]="row.statusVariant">{{ row.status }}</app-pill></td>
+
+            <!-- Readiness cell — badge + Release button inline -->
+            <td class="pd-td-readiness">
+              <div class="pd-rd-cell">
+
+                <!-- Readiness badge — always shown -->
+                <span class="pd-readiness pd-readiness-{{ row.readinessVariant }}">
+                  {{ row.readinessLabel }}
+                </span>
+
+                <!-- Release button — ONLY when 100% ready and not yet released -->
+                @if (canRelease(row.readinessVariant)) {
+                  <button
+                    class="pd-btn-release"
+                    [class.pd-btn-releasing]="isReleasing(row.planID)"
+                    [disabled]="isReleasing(row.planID)"
+                    (click)="onRelease($event, row.planID, row.woid)">
+
+                    <!-- Spinner shown while release API call is in flight -->
+                    @if (isReleasing(row.planID)) {
+                      <span class="pd-release-spinner"></span>
+                      {{ 'plannerDashboard.orders.releasing' | transloco }}
+                    } @else {
+                      <i class="ti ti-rocket" style="font-size:11px;line-height:1"></i>
+                      {{ 'plannerDashboard.orders.release' | transloco }}
+                    }
+
+                  </button>
+                }
+
+              </div>
+            </td>
+          </tr>
+
+          <!-- BOM expansion — shows component breakdown when row is expanded -->
+          @if (isExpanded(row.planID)) {
+
+            <tr class="pd-row-bom-header">
+              <td colspan="7">
+                <div class="pd-bom-label">
+                  <tabler-icon [icon]="iconPackage" [size]="11"></tabler-icon>
+                  {{ 'plannerDashboard.orders.bomFor' | transloco }} {{ row.product }}
+                </div>
+              </td>
+            </tr>
+
+            <!-- BOM loading / empty / component rows -->
+            @if (row.loadingBom) {
+              <tr class="pd-row-bom">
+                <td colspan="7" class="pd-tbl-center">{{ 'plannerDashboard.orders.loadingComponents' | transloco }}</td>
+              </tr>
+
+            } @else if ((row.components?.length ?? 0) === 0) {
+              <tr class="pd-row-bom">
+                <td colspan="7" class="pd-tbl-center pd-tbl-empty">{{ 'plannerDashboard.orders.noBomComponents' | transloco }}</td>
+              </tr>
+
+            } @else {
+
+              <!-- Sub-header row for BOM component columns -->
+              <tr class="pd-row-bom pd-row-bom-th">
+                <td></td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colComponent' | transloco }}</td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colQtyUnit' | transloco }}</td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colPoQty' | transloco }}</td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colPoDate' | transloco }}</td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colPoStatus' | transloco }}</td>
+                <td class="pd-bom-th">{{ 'plannerDashboard.orders.colMaterial' | transloco }}</td>
+              </tr>
+
+              <!-- One row per BOM component; shows PO status and material readiness -->
+              @for (comp of row.components; track comp.componentID) {
+                <tr class="pd-row-bom">
+                  <td></td>
+
+                  <td>
+                    <span class="pd-bom-name">{{ comp.name }}</span>
+                    <span class="pd-bom-id v4-mono">{{ comp.componentID.slice(-8).toUpperCase() }}</span>
+                  </td>
+
+                  <td>{{ comp.qtyPer }}</td>
+                  <td>{{ comp.poQty ?? '—' }}</td>
+                  <td>{{ comp.poDate ?? '—' }}</td>
+
+                  <!-- PO Status pill — color-coded by procurement state -->
+                  <td>
+                    @if (!comp.poStatus) {
+                      <app-pill variant="success">
+                        <i class="ti ti-check" style="font-size:11px;line-height:1"></i>
+                        {{ 'plannerDashboard.orders.inStock' | transloco }}
+                      </app-pill>
+                    } @else if (comp.poStatus.toLowerCase() === 'open') {
+                      <app-pill variant="warning">
+                        <i class="ti ti-clock" style="font-size:11px;line-height:1"></i>
+                        {{ 'plannerDashboard.orders.open' | transloco }}
+                      </app-pill>
+                    } @else if (comp.poStatus.toLowerCase() === 'released') {
+                      <app-pill variant="info">
+                        <i class="ti ti-send" style="font-size:11px;line-height:1"></i>
+                        {{ 'plannerDashboard.orders.released' | transloco }}
+                      </app-pill>
+                    } @else if (comp.poStatus.toLowerCase() === 'complete') {
+                      <app-pill variant="success">
+                        <i class="ti ti-check" style="font-size:11px;line-height:1"></i>
+                        {{ 'plannerDashboard.orders.complete' | transloco }}
+                      </app-pill>
+                    } @else if (comp.poStatus.toLowerCase() === 'cancelled') {
+                      <app-pill variant="danger">
+                        <i class="ti ti-x" style="font-size:11px;line-height:1"></i>
+                        {{ 'plannerDashboard.orders.cancelled' | transloco }}
+                      </app-pill>
+                    } @else {
+                      <app-pill variant="info">{{ comp.poStatus }}</app-pill>
+                    }
+                  </td>
+
+                  <!-- Material dot — visual readiness indicator keyed off PO status -->
+                  <td>
+                    @switch (comp.poStatus?.toLowerCase()) {
+                      @case ('open') {
+                        <span class="pd-mat pd-mat-red">
+                          <span class="pd-mat-dot"></span>{{ 'plannerDashboard.orders.awaitingPo' | transloco }}
+                        </span>
+                      }
+                      @case ('released') {
+                        <span class="pd-mat pd-mat-yellow">
+                          <span class="pd-mat-dot"></span>{{ 'plannerDashboard.orders.poSent' | transloco }}
+                        </span>
+                      }
+                      @case ('complete') {
+                        <span class="pd-mat pd-mat-green">
+                          <span class="pd-mat-dot"></span>{{ 'plannerDashboard.orders.arrived' | transloco }}
+                        </span>
+                      }
+                      @case ('cancelled') {
+                        <span class="pd-mat pd-mat-grey">
+                          <span class="pd-mat-dot"></span>{{ 'plannerDashboard.orders.poCancelled' | transloco }}
+                        </span>
+                      }
+                      @default {
+                        <span class="pd-mat pd-mat-green">
+                          <span class="pd-mat-dot"></span>{{ 'plannerDashboard.orders.ready' | transloco }}
+                        </span>
+                      }
+                    }
+                  </td>
+
+                </tr>
+              }
+            }
+          }
+
+        }
+      }
+
+    </tbody>
+  </table>
+
+</app-card>
+
+<!-- ── MRP Modal ───────────────────────────────────────── -->
+<!-- MRP MODAL — rendered inline and controlled by showMrpModal signal -->
+<!-- Show: only when showMrpModal is true -->
+<!-- Modal: run MRP -->
+@if (showMrpModal()) {
+  <app-mrp-modal
+    (closed)="showMrpModal.set(false)"
+    (success)="onMrpSuccess()">
+  </app-mrp-modal>
+}

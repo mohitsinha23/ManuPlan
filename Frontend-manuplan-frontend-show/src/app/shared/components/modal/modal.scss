@@ -1,0 +1,147 @@
+@use '../../../../styles/tokens' as *;
+
+/* ── BACKDROP ────────────────────────────────────────────── */
+
+// Backdrop uses semi-transparent overlay + blur to dim background content
+// z-index 1050 keeps it above all page content but below any toast layer
+.app-modal-backdrop {
+  position       : fixed;
+  inset          : 0;
+  background     : rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  z-index        : 1050;
+  padding        : $space-lg;
+  animation      : app-modal-fade-in 0.18s ease-out;
+}
+
+/* ── MODAL PANEL ─────────────────────────────────────────── */
+
+.app-modal {
+  background: #0D101E;
+  border    : 1px solid var(--border);
+  border-radius : $radius-lg;
+  box-shadow    : 0 24px 60px rgba(0, 0, 0, 0.4);
+  width         : 100%;
+  max-width     : 520px;
+  // 90vh cap prevents the modal from overflowing on short screens
+  max-height    : 90vh;
+  display       : flex;
+  flex-direction: column;
+  overflow      : hidden;
+  animation     : app-modal-slide-in 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  position      : relative;
+
+  // Top accent strip — matches the brand gradient used on KPI cards
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: $grad-brand;
+    z-index: 1;
+  }
+
+  // data-size attribute lets the parent template pick a width preset
+  &[data-size="sm"] { max-width: 380px; }
+  &[data-size="md"] { max-width: 520px; }
+  &[data-size="lg"] { max-width: 760px; }
+  &[data-size="xl"] { max-width: 1040px; }
+
+  &__header {
+    display        : flex;
+    align-items    : flex-start;
+    justify-content: space-between;
+    padding        : $space-lg $space-lg $space-md $space-lg;
+    border-bottom  : 1px solid var(--border);
+    gap            : $space-md;
+  }
+
+  // min-width:0 allows long titles to truncate instead of overflowing the flex row
+  &__title-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    margin     : 0;
+    font-size  : $fs-h2;
+    font-weight: 600;
+    color      : var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+
+  &__subtitle {
+    margin   : 4px 0 0 0;
+    font-size: $fs-body-sm;
+    color    : var(--text-secondary);
+  }
+
+  // Close button uses border+background hover to signal interactivity without a full button style
+  &__close {
+    width          : 32px;
+    height         : 32px;
+    border         : 1px solid var(--border);
+    background     : transparent;
+    border-radius  : $radius-md;
+    color          : var(--text-muted);
+    cursor         : pointer;
+    display        : inline-flex;
+    align-items    : center;
+    justify-content: center;
+    transition     : all 0.18s;
+    // flex-shrink:0 prevents the button from being squeezed by a long title
+    flex-shrink    : 0;
+
+    &:hover {
+      background  : rgba(99, 91, 255, 0.1);
+      color       : var(--text-accent);
+      border-color: rgba(99, 91, 255, 0.4);
+    }
+  }
+
+  // flex:1 + min-height:0 lets the body scroll independently while header/footer stay fixed
+  &__body {
+    padding   : $space-lg;
+    overflow-y: auto;
+    flex      : 1;
+    min-height: 0;
+  }
+
+  &__footer {
+    padding      : $space-md $space-lg;
+    border-top   : 1px solid var(--border);
+    display      : flex;
+    gap          : $space-md;
+    justify-content: flex-end;
+    align-items  : center;
+    background   : rgba(0, 0, 0, 0.03);
+
+    // Hide footer if empty — avoids a phantom border-top when no actions are passed
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+// Light mode override — host-context targets body class from outside the shadow boundary
+:host-context(body.light) .app-modal {
+  background: #FFFFFF;
+  box-shadow: 0 8px 32px rgba(0,0,0,.12);
+}
+
+/* ── ENTRANCE ANIMATIONS ─────────────────────────────────── */
+
+// Backdrop fades in quickly to avoid a jarring full-opacity flash
+@keyframes app-modal-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+// Panel slides up slightly on open — reinforces a "rising" entrance feel
+@keyframes app-modal-slide-in {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}

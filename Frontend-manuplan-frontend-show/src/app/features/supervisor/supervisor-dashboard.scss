@@ -1,0 +1,379 @@
+// Supervisor Dashboard — same token system as admin/operator dashboards
+
+.dashboard { padding: 0; }
+
+// ── Header ──────────────────────────────────────────────────────
+.dash-greet {
+  font-size: 11px;
+  color: var(--text-accent);
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.dash-title {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.dash-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+// Green pill with pulsing dot — signals live production data
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  background: rgba(16, 185, 129, .18);
+  border: 1px solid rgba(16, 185, 129, .4);
+  border-radius: 99px;
+  font-size: 11px;
+  color: #6EE7B7;
+  font-weight: 600;
+
+  // Animated dot rendered via ::before pseudo-element
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 10px #10B981;
+    animation: pulse 1.4s ease infinite;
+  }
+}
+
+// Red badge shown when any work orders are past their due date
+.overdue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  background: rgba(239, 68, 68, .15);
+  border: 1px solid rgba(239, 68, 68, .35);
+  border-radius: 99px;
+  font-size: 11px;
+  color: #FCA5A5;
+  font-weight: 600;
+}
+
+// ── Error banner ─────────────────────────────────────────────────
+// Shown when the work order or work centre API request fails
+.alert-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(239, 68, 68, .12);
+  border: 1px solid rgba(239, 68, 68, .30);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #FCA5A5;
+  font-weight: 500;
+}
+
+// ── Table ────────────────────────────────────────────────────────
+// border-collapse: separate is required to apply border-radius to <table>
+.tbl {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 12px;
+  margin-bottom: 0;
+  border: 1px solid var(--border);
+
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 700;
+    color: var(--text-accent);
+    font-size: 10.5px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    // !important overrides Bootstrap's th border resets
+    border-bottom: 1px solid var(--border) !important;
+    border-top: none !important;
+    background: var(--bg-card-hover);
+  }
+
+  td {
+    padding: 10px;
+    color: var(--text-primary);
+    border: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background .15s;
+
+    &:hover         { background: rgba(99, 91, 255, .06); }
+    // Remove divider on last row to avoid double-border at table bottom
+    &:last-child td { border-bottom: none !important; }
+    // Overdue rows get a faint red wash on the entire row
+    &.overdue-row   { background: rgba(239, 68, 68, .04); }
+  }
+}
+
+// ── Status pills ─────────────────────────────────────────────────
+// Same four variants as operator dashboard — shared design language
+.status-pill {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.status-success { background: rgba(16,185,129,.12);  color: #6EE7B7; border: 1px solid rgba(16,185,129,.30); }
+  &.status-warning { background: rgba(251,191,36,.12);  color: #FCD34D; border: 1px solid rgba(251,191,36,.30); }
+  &.status-info    { background: rgba(99,91,255,.12);   color: #A5B4FC; border: 1px solid rgba(99,91,255,.25); }
+  &.status-danger  { background: rgba(239,68,68,.12);   color: #FCA5A5; border: 1px solid rgba(239,68,68,.30); }
+}
+
+// ── Progress bar ─────────────────────────────────────────────────
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// Track fills available width; inner fill element animates via width binding
+.progress-bar-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+  min-width: 48px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width .3s ease;
+
+  // Named colour variants — supervisor view shows more granular progress states
+  &.fill-done { background: linear-gradient(90deg, #10B981, #059669); }
+  &.fill-high { background: linear-gradient(90deg, #EF4444, #DC2626); }
+  &.fill-mid  { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+  &.fill-low  { background: linear-gradient(90deg, #635BFF, #7C3AED); }
+
+  // For work orders progress (no fill-high/mid/low needed)
+  background: linear-gradient(90deg, #635BFF, #7C3AED);
+}
+
+// Percentage label — monospace so digits don't shift column widths
+.progress-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace;
+  min-width: 28px;
+}
+
+// ── Misc cell styles ─────────────────────────────────────────────
+// Monospace for work order IDs and numeric codes
+.mono-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-accent);
+}
+
+// Product code displayed below the work order name in a subdued style
+.product-id {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 2px;
+}
+
+// Operations count cell — monospace to keep numbers aligned across rows
+.ops-cell {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+}
+
+// In-progress count is highlighted amber; separator and total stay muted
+.ops-ip    { color: #FCD34D; font-weight: 700; }
+.ops-sep   { color: var(--text-muted); margin: 0 2px; }
+.ops-total { color: var(--text-muted); }
+
+// !important required to override inline colour bindings on the same element
+.overdue-text { color: #FCA5A5 !important; }
+
+// Compact "OVERDUE" tag — appears below the work order name
+.overdue-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, .15);
+  border: 1px solid rgba(239, 68, 68, .35);
+  font-size: 9px;
+  font-weight: 700;
+  color: #FCA5A5;
+  letter-spacing: 0.4px;
+}
+
+// ── Work Center queue list ───────────────────────────────────────
+// Supervisor-only panel showing each work centre's pending queue
+.wc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wc-row {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+
+  // Last row has no divider — avoids a border at the panel bottom
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+.wc-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+// Small type badge beside the work centre name (e.g. "CNC", "ASSEMBLY")
+.wc-type-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+// Chip row wraps onto multiple lines if there are many work orders
+.wc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// Base chip shape — colour variants applied via modifier classes below
+.wc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  // border: transparent by default; variants override this
+  border: 1px solid transparent;
+}
+
+// Coloured status dot inside each chip
+.wc-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// Each chip variant maps to a work order status colour
+.wc-chip-pending {
+  background: rgba(99, 91, 255, .10);
+  border-color: rgba(99, 91, 255, .25);
+  color: #A5B4FC;
+  .wc-chip-dot { background: #635BFF; }
+}
+
+.wc-chip-inprogress {
+  background: rgba(251, 191, 36, .10);
+  border-color: rgba(251, 191, 36, .25);
+  color: #FCD34D;
+  .wc-chip-dot { background: #FBBF24; }
+}
+
+.wc-chip-onhold {
+  background: rgba(239, 68, 68, .10);
+  border-color: rgba(239, 68, 68, .25);
+  color: #FCA5A5;
+  .wc-chip-dot { background: #EF4444; }
+}
+
+.wc-chip-done {
+  background: rgba(16, 185, 129, .10);
+  border-color: rgba(16, 185, 129, .25);
+  color: #6EE7B7;
+  .wc-chip-dot { background: #10B981; }
+}
+
+// Light mode overrides — pastel dark-mode colours swap to saturated mid-tones
+:host-context(body.light) .wc-chip-pending    { background: rgba(99,91,255,.08);   color: #635BFF; }
+:host-context(body.light) .wc-chip-inprogress { background: rgba(251,191,36,.10);  color: #D97706; }
+:host-context(body.light) .wc-chip-onhold     { background: rgba(239,68,68,.08);   color: #DC2626; }
+:host-context(body.light) .wc-chip-done       { background: rgba(16,185,129,.08);  color: #059669; }
+:host-context(body.light) .wc-type-badge      { background: #F1F5F9; color: #64748B; border-color: #E2E8F0; }
+
+.loading { color: var(--text-muted); font-size: 13px; }
+
+// ── WO Action buttons ─────────────────────────────────────────
+// Small inline buttons for Release / approve actions in the table
+.btn-action {
+  height       : 26px;
+  padding      : 0 9px;
+  border       : none;
+  border-radius: 6px;
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  font-family  : inherit;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  white-space  : nowrap;
+  transition   : all .2s;
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Purple gradient — used for the "Release" action (supervisor-specific)
+.btn-action-release {
+  background: linear-gradient(135deg, #635BFF, #7C3AED);
+  color     : #fff;
+  box-shadow: 0 2px 8px -2px rgba(99,91,255,.45);
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 4px 12px -2px rgba(99,91,255,.65);
+    transform : translateY(-1px);
+  }
+}
+
+// Shown when the WO status doesn't permit any supervisor action
+.no-action {
+  color    : var(--text-muted);
+  font-size: 13px;
+}
+
+// ── Inline spinner ────────────────────────────────────────────
+// Tiny spinner shown inside a button while an action API call is pending
+.dash-spinner {
+  width            : 10px;
+  height           : 10px;
+  border           : 2px solid rgba(255,255,255,.25);
+  // currentColor inherits the button's text colour — no separate colour needed
+  border-top-color : currentColor;
+  border-radius    : 50%;
+  animation        : dash-spin .7s linear infinite;
+  flex-shrink      : 0;
+}
+
+@keyframes dash-spin { to { transform: rotate(360deg); } }

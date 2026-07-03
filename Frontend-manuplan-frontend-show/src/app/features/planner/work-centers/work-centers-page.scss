@@ -1,0 +1,618 @@
+// ── Work Centers Page SCSS ────────────────────────────────────
+
+// Compact single-line header rules — same pattern as other planner pages
+.wc-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+// Small uppercase eyebrow label above the main page title
+.wc-greet { font-size:11px; color:var(--text-accent); letter-spacing:.6px; margin-bottom:4px; font-weight:600; text-transform:uppercase; }
+// Negative letter-spacing tightens large headings — intentional design choice
+.wc-title { font-size:24px; font-weight:600; color:var(--text-primary); letter-spacing:-.5px; margin:0 0 5px; }
+.wc-acts  { display:flex; gap:9px; }
+
+// Shared shape for ghost and primary header buttons
+.wc-btn-g, .wc-btn-p {
+  height:38px; padding:0 14px; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; display:inline-flex; align-items:center; gap:7px; font-family:inherit; border:none;
+}
+.wc-btn-g {
+  background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border);
+  &:hover { background:var(--bg-card-hover); border-color:var(--border-accent); transform:translateY(-1px); }
+}
+// Primary CTA — gradient matches the app-wide brand palette
+.wc-btn-p {
+  background:linear-gradient(135deg,#635BFF,#7C3AED,#00D4FF); color:#fff;
+  box-shadow:0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover { box-shadow:0 8px 24px -4px rgba(99,91,255,.7); transform:translateY(-1px); }
+}
+
+// ═══ STAT STRIP ══════════════════════════════════════════════
+// Collapses to 2-col then 1-col on smaller screens
+.wc-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 11px;
+  margin-bottom: 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.wc-stat {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:11px; padding:14px; position:relative; overflow:hidden;
+  // 2px coloured top strip differentiates each KPI category
+  &::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:11px 11px 0 0; }
+}
+// Each KPI card gets a unique gradient accent strip
+.wc-stat-k1::before { background:linear-gradient(90deg,#635BFF,#00D4FF); }
+.wc-stat-k2::before { background:linear-gradient(90deg,#FF6B6B,#FFA500); }
+.wc-stat-k3::before { background:linear-gradient(90deg,#10B981,#00D4FF); }
+.wc-stat-k4::before { background:linear-gradient(90deg,#FBBF24,#F59E0B); }
+
+.wc-stat-l { font-size:10.5px; color:var(--text-secondary); font-weight:500; margin-bottom:6px; }
+.wc-stat-v { font-size:26px; color:var(--text-primary); font-weight:600; letter-spacing:-.5px; }
+.wc-stat-d { font-size:10.5px; color:var(--text-muted); font-weight:500; margin-top:4px; }
+
+// ═══ FILTER BAR ══════════════════════════════════════════════
+.wc-filters { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.wc-filter-tabs { display:flex; gap:4px; }
+
+.wc-tab {
+  height:34px; padding:0 14px; border-radius:8px; font-size:12px; font-weight:600;
+  background:var(--bg-input); border:1px solid var(--border);
+  color:var(--text-tertiary); cursor:pointer; font-family:inherit; transition:all .2s;
+  &:hover { background:rgba(99,91,255,.12); color:var(--text-primary); border-color:rgba(99,91,255,.3); }
+}
+// !important overrides needed to beat the equally-specific base .wc-tab rules
+.wc-tab-act {
+  background:linear-gradient(135deg,#635BFF,#7C3AED) !important;
+  color:#fff !important; border-color:transparent !important;
+  box-shadow:0 3px 10px -2px rgba(99,91,255,.4);
+}
+
+// Search box stretches to fill remaining space up to a max width
+.wc-search-wrap { flex:1; position:relative; max-width:300px; }
+// Vertically centred icon positioned inside the input using transform
+.wc-search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:14px; color:var(--text-muted); }
+// Left padding accommodates the search icon sitting inside the field
+.wc-search {
+  width:100%; height:36px; background:var(--bg-input); border:1px solid var(--border);
+  border-radius:9px; padding:0 12px 0 36px; font-size:12.5px; color:var(--text-primary); outline:none; font-family:inherit;
+  &::placeholder { color:var(--text-muted); }
+  &:focus { border-color:#635BFF; background:rgba(99,91,255,.08); }
+}
+
+// Square icon-only button for secondary toolbar actions
+.wc-btn-icon {
+  width:36px; height:36px; border-radius:9px; background:var(--bg-card);
+  border:1px solid var(--border); color:var(--text-tertiary); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:all .2s;
+  &:hover { background:rgba(99,91,255,.12); color:var(--text-accent); border-color:rgba(99,91,255,.3); }
+}
+
+// ═══ CARDS GRID ══════════════════════════════════════════════
+// auto-fill + minmax lets the grid reflow naturally as more WCs are added
+.wc-grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap:14px;
+}
+
+// Work center card — lifts and gains a purple border tint on hover
+.wc-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:13px; overflow:hidden; transition:all .25s; position:relative;
+  display:flex; flex-direction:column;
+
+  &:hover { border-color:rgba(99,91,255,.3); transform:translateY(-2px); box-shadow:0 12px 30px -10px rgba(0,0,0,.4); }
+}
+
+// Maintenance cards pulse amber to draw attention to scheduled downtime
+.wc-card-maintenance {
+  border-color    : rgba(251,191,36,.55);
+  background      : rgba(251,191,36,.07);
+  box-shadow      : 0 0 0 0 rgba(251,191,36,.35);
+  animation       : wc-maintenance-pulse 2.8s ease-in-out infinite;
+
+  // Stop the pulse on hover so the card feels interactive, not broken
+  &:hover {
+    border-color: rgba(251,191,36,.85);
+    box-shadow  : 0 8px 28px -8px rgba(251,191,36,.35);
+    animation   : none;
+    transform   : translateY(-2px);
+  }
+}
+
+// Inactive work centers are dimmed to signal they're not in use
+.wc-card-inactive {
+  opacity:.7;
+  &:hover { opacity:.9; border-color:rgba(100,116,139,.4); }
+}
+
+// ═══ CARD ACCENT STRIP ═══════════════════════════════════════
+// Thin coloured strip identifies the work centre type at a glance
+.wc-card-accent { height:3px; }
+.wc-accent-machine   { background:linear-gradient(90deg,#635BFF,#00D4FF); }
+.wc-accent-assembly  { background:linear-gradient(90deg,#10B981,#00D4FF); }
+.wc-accent-paint     { background:linear-gradient(90deg,#FBBF24,#F59E0B); }
+.wc-accent-quality   { background:linear-gradient(90deg,#EF4444,#FBBF24); }
+.wc-accent-warehouse { background:linear-gradient(90deg,#8B5CF6,#00D4FF); }
+
+// Maintenance override — amber strip replaces type colour
+.wc-card-maintenance .wc-card-accent {
+  // background-size: 300% enables the sliding stripe animation
+  background     : linear-gradient(90deg,#F59E0B,#FBBF24,#FDE68A,#F59E0B);
+  background-size: 300% auto;
+  animation      : wc-maintenance-stripe 3s linear infinite;
+  height         : 4px;
+}
+
+// ═══ CARD CONTENT ════════════════════════════════════════════
+.wc-card-head {
+  display:flex; align-items:flex-start; gap:12px;
+  padding:14px 16px 10px;
+}
+
+// Type icon box — box-shadow glows with the icon's currentColor on card hover
+.wc-type-icon {
+  width:48px; height:48px; border-radius:13px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  border: 1px solid transparent;
+  transition: box-shadow .25s;
+
+  .wc-card:hover & { box-shadow: 0 6px 18px -4px currentColor; }
+}
+// Each work-centre type gets a matching tinted icon box
+.wc-icon-machine   {
+  background: rgba(99,91,255,.18); color:#A5B4FC;
+  border-color: rgba(99,91,255,.25);
+  box-shadow: 0 4px 12px rgba(99,91,255,.15);
+}
+.wc-icon-assembly  {
+  background: rgba(16,185,129,.18); color:#6EE7B7;
+  border-color: rgba(16,185,129,.25);
+  box-shadow: 0 4px 12px rgba(16,185,129,.15);
+}
+.wc-icon-paint     {
+  background: rgba(251,191,36,.18); color:#FCD34D;
+  border-color: rgba(251,191,36,.25);
+  box-shadow: 0 4px 12px rgba(251,191,36,.15);
+}
+.wc-icon-quality   {
+  background: rgba(239,68,68,.18); color:#FCA5A5;
+  border-color: rgba(239,68,68,.25);
+  box-shadow: 0 4px 12px rgba(239,68,68,.15);
+}
+.wc-icon-warehouse {
+  background: rgba(139,92,246,.18); color:#C4B5FD;
+  border-color: rgba(139,92,246,.25);
+  box-shadow: 0 4px 12px rgba(139,92,246,.15);
+}
+
+// min-width: 0 lets flexbox truncate the name text inside the card
+.wc-card-info { flex:1; min-width:0; }
+// text-overflow: ellipsis clips long names in the fixed-width card
+.wc-card-name {
+  font-size:13.5px; font-weight:600; color:var(--text-primary);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px;
+}
+.wc-card-id  { font-size:10.5px; color:var(--text-muted); }
+.wc-mono     { font-family:'JetBrains Mono',monospace; }
+
+// 3-column stats grid at the bottom of each card
+.wc-card-stats {
+  display:grid; grid-template-columns:1fr 1fr 1fr;
+  gap:0; padding:10px 16px; border-top:1px solid var(--border);
+}
+
+.wc-card-stat      { display:flex; flex-direction:column; gap:4px; }
+.wc-card-stat-l    { font-size:9.5px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.wc-card-stat-v    { font-size:12px; color:var(--text-secondary); font-weight:500; }
+// Capacity number is the most important stat — larger and bolder
+.wc-cap            { font-size:14px; font-weight:700; color:var(--text-primary); }
+.wc-cap-unit       { font-size:9.5px; color:var(--text-muted); font-weight:400; }
+.wc-shift-val      { font-size:10.5px; color:var(--text-tertiary); line-height:1.4; }
+
+.wc-card-location {
+  display:flex; align-items:center; gap:5px; padding:8px 16px;
+  font-size:11px; color:var(--text-muted); border-top:1px solid var(--border);
+}
+
+// margin-top: auto pushes the footer to the bottom when card heights vary
+.wc-card-footer {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px; border-top:1px solid var(--border);
+  margin-top:auto;
+}
+
+.wc-card-created { font-size:10.5px; color:var(--text-muted); }
+.wc-card-acts { display:flex; gap:6px; align-items:center; }
+
+// ═══ CARD ACTION BUTTONS ═════════════════════════════════════
+// Base action button — accent-tinted ghost style, slightly smaller than table buttons
+.wc-act {
+  height:26px; padding:0 9px; border-radius:7px; font-size:10.5px; font-weight:600;
+  cursor:pointer; display:inline-flex; align-items:center; gap:4px; font-family:inherit;
+  transition:all .2s; white-space:nowrap;
+  background:rgba(99,91,255,.1); color:var(--text-accent); border:1px solid rgba(99,91,255,.25);
+  &:hover:not(:disabled) { background:rgba(99,91,255,.2); border-color:rgba(99,91,255,.4); }
+  &:disabled { opacity:.4; cursor:not-allowed; }
+}
+// Colour variants for different action semantics
+.wc-act-green {
+  background:rgba(16,185,129,.08); color:#6EE7B7; border:1px solid rgba(16,185,129,.3);
+  &:hover:not(:disabled) { background:rgba(16,185,129,.18); }
+}
+// Yellow used for "schedule maintenance" — amber signals caution, not danger
+.wc-act-yellow {
+  background:rgba(251,191,36,.08); color:#FCD34D; border:1px solid rgba(251,191,36,.3);
+  &:hover:not(:disabled) { background:rgba(251,191,36,.18); }
+}
+.wc-act-muted {
+  background:rgba(100,116,139,.08); color:#94A3B8; border:1px solid rgba(100,116,139,.2);
+  &:hover:not(:disabled) { background:rgba(100,116,139,.15); }
+}
+.wc-act-danger {
+  background:rgba(239,68,68,.08); color:#FCA5A5; border:1px solid rgba(239,68,68,.25);
+  padding:0 7px;
+  tabler-icon { display:flex; align-items:center; }
+  &:hover:not(:disabled) { background:rgba(239,68,68,.18); }
+}
+
+// border-top-color: currentColor inherits the button's text colour for the spinner arc
+.wc-spinner {
+  width:10px; height:10px; border:2px solid rgba(255,255,255,.2);
+  border-top-color:currentColor; border-radius:50%; animation:wc-spin .7s linear infinite;
+}
+@keyframes wc-spin { to { transform:rotate(360deg); } }
+
+// Amber glow pulse for maintenance cards — border widens and fades on each cycle
+@keyframes wc-maintenance-pulse {
+  0%,100% { box-shadow: 0 0 0 0   rgba(251,191,36,.35); border-color: rgba(251,191,36,.55); }
+  50%      { box-shadow: 0 0 0 6px rgba(251,191,36,.0);  border-color: rgba(251,191,36,.85); }
+}
+
+// Scrolling amber stripe on the maintenance card accent — background-position shift drives it
+@keyframes wc-maintenance-stripe {
+  0%   { background-position: 0% center; }
+  100% { background-position: 300% center; }
+}
+
+// ═══ STATE ROWS ══════════════════════════════════════════════
+.wc-state-row { text-align:center; padding:60px; color:var(--text-muted); font-size:13px; }
+.wc-state-err   { color:#FCA5A5; }
+.wc-state-empty { font-style:italic; }
+
+// ═══ MODAL ═══════════════════════════════════════════════════
+// backdrop-filter blur gives the overlay a frosted-glass effect
+.wc-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px;
+}
+
+// max-height + overflow-y: auto allows the shift/days form to scroll independently
+.wc-modal {
+  background:#0D101E; border:1px solid rgba(99,91,255,.25); border-radius:16px;
+  width:100%; max-width:520px; max-height:90vh; overflow-y:auto; position:relative;
+  animation:fade-up .25s cubic-bezier(.34,1.56,.64,1) both;
+}
+.wc-modal-sm { max-width:420px; }
+
+// position: sticky keeps the accent strip visible as the modal body scrolls
+.wc-modal-accent { height:3px; background:linear-gradient(90deg,#635BFF,#7C3AED,#00D4FF); position:sticky; top:0; z-index:1; }
+// Danger variant swaps the brand gradient for a red-to-amber warning gradient
+.wc-modal-accent-danger { background:linear-gradient(90deg,#EF4444,#FBBF24); }
+
+.wc-modal-head { display:flex; justify-content:space-between; align-items:flex-start; padding:20px 22px 16px; }
+.wc-modal-head-left { display:flex; align-items:flex-start; gap:14px; }
+
+// Rounded icon badge for the modal type indicator
+.wc-modal-icon {
+  width:40px; height:40px; border-radius:10px; background:rgba(99,91,255,.15);
+  border:1px solid rgba(99,91,255,.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+// Red variant for delete/danger modal icons
+.wc-modal-icon-danger { background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.3); }
+
+.wc-modal-title { font-size:16px; font-weight:600; color:var(--text-primary); margin:0 0 3px; }
+.wc-modal-sub   { font-size:12px; color:var(--text-muted); margin:0; }
+// Close button — hover turns red to signal dismiss/cancel
+.wc-modal-close {
+  width:30px; height:30px; border-radius:8px; background:var(--bg-card);
+  border:1px solid var(--border); color:var(--text-tertiary); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  &:hover { background:var(--bg-card-hover); color:var(--text-primary); }
+}
+
+.wc-modal-divider { height:1px; background:var(--border); }
+.wc-modal-body { padding:20px 22px; display:flex; flex-direction:column; gap:16px; }
+
+// ═══ FORM FIELDS ═════════════════════════════════════════════
+.wc-field     { display:flex; flex-direction:column; gap:6px; }
+// Two-column form layout; collapses to single on narrow screens
+.wc-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+.wc-label { font-size:11.5px; font-weight:600; color:var(--text-secondary); letter-spacing:.1px; }
+.wc-required { color:#F87171; margin-left:2px; }
+
+.wc-field-hint { font-size:10.5px; color:var(--text-muted); }
+// Error hint — same position as normal hint but coloured red
+.wc-hint-err   { color:#FCA5A5; }
+
+.wc-input, .wc-textarea {
+  width:100%; background:var(--bg-input); border:1px solid var(--border);
+  border-radius:9px; padding:0 13px; font-size:13px; color:var(--text-primary); outline:none;
+  font-family:inherit; transition:all .2s;
+  &::placeholder { color:var(--text-muted); }
+  &:focus { background:rgba(99,91,255,.08); border-color:#635BFF; box-shadow:0 0 0 3px rgba(99,91,255,.18); }
+  &:disabled { opacity:.5; cursor:not-allowed; }
+}
+.wc-input { height:40px; }
+// JetBrains Mono for the notes textarea — shift schedule data looks better monospaced
+.wc-textarea { padding:10px 13px; resize:vertical; min-height:72px; font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+
+// Read-only field still looks like an input but blocks interaction
+.wc-input-readonly {
+  background:var(--bg-input); color:var(--text-muted); cursor:default; display:flex; align-items:center; height:40px;
+  &:focus { background:var(--bg-input); border-color:var(--border); box-shadow:none; }
+}
+
+// ═══ TYPE GRID ═══════════════════════════════════════════════
+// 5-button grid for selecting work centre category (Machine, Assembly, etc.)
+.wc-type-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+
+.wc-type-btn {
+  height:56px; border-radius:10px; background:var(--bg-input); border:1px solid var(--border);
+  color:var(--text-tertiary); cursor:pointer; font-size:11px; font-weight:600; font-family:inherit;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; transition:all .2s;
+  &:hover:not(:disabled) { background:rgba(99,91,255,.1); border-color:rgba(99,91,255,.3); color:var(--text-accent); }
+  &:disabled { opacity:.5; cursor:not-allowed; }
+}
+// Selected type button — glow ring + heavier tint to show active state
+.wc-type-act {
+  background:rgba(99,91,255,.2) !important; border-color:rgba(99,91,255,.5) !important;
+  color:#C7D2FE !important; box-shadow:0 0 0 2px rgba(99,91,255,.25);
+}
+
+// ═══ SHIFT PRESETS ═══════════════════════════════════════════
+// Quick-pick buttons that fill shift start/end times with common values
+.wc-presets { display:flex; gap:6px; flex-wrap:wrap; }
+
+.wc-preset-btn {
+  height:28px; padding:0 11px; border-radius:7px; font-size:11px; font-weight:600;
+  background:var(--bg-card); border:1px solid var(--border); color:var(--text-tertiary);
+  cursor:pointer; font-family:inherit; transition:all .2s;
+  &:hover:not(:disabled) { background:rgba(99,91,255,.12); border-color:rgba(99,91,255,.3); color:var(--text-accent); }
+  &:disabled { opacity:.5; cursor:not-allowed; }
+}
+.wc-preset-act {
+  background:rgba(99,91,255,.2) !important; border-color:rgba(99,91,255,.4) !important; color:var(--text-accent) !important;
+}
+
+// ═══ SHIFT TOGGLES ═══════════════════════════════════════════
+// 3-column toggle for selecting 1st / 2nd / 3rd shift
+.wc-shift-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.wc-shift-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 60px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: all .2s;
+  // user-select: none prevents text selection on repeated clicks
+  user-select: none;
+
+  &:hover { background: rgba(99,91,255,.1); border-color: rgba(99,91,255,.3); color: var(--text-accent); }
+}
+
+// Selected shift — glow ring + heavier tint to show active state
+.wc-shift-act {
+  background: rgba(99,91,255,.2) !important;
+  border-color: rgba(99,91,255,.5) !important;
+  color: #C7D2FE !important;
+  box-shadow: 0 0 0 2px rgba(99,91,255,.25);
+}
+
+// Two-column layout for shift start/end time inputs
+.wc-shift-detail-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wc-shift-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wc-shift-detail-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+// ═══ WORKING DAYS GRID ═══════════════════════════════════════
+// 7-button row — one button per day of the week (Mon–Sun)
+.wc-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.wc-day-btn {
+  height: 36px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all .2s;
+
+  &:hover:not(:disabled) {
+    background: rgba(99,91,255,.1);
+    border-color: rgba(99,91,255,.3);
+    color: var(--text-accent);
+  }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Selected day — glow ring marks it as a working day
+.wc-day-act {
+  background: rgba(99,91,255,.2) !important;
+  border-color: rgba(99,91,255,.5) !important;
+  color: #C7D2FE !important;
+  box-shadow: 0 0 0 2px rgba(99,91,255,.2);
+}
+
+// ═══ MODAL ERROR / FOOTER ════════════════════════════════════
+.wc-modal-error {
+  display:flex; align-items:center; gap:7px; padding:10px 13px;
+  background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3);
+  border-radius:8px; font-size:12px; color:#FCA5A5;
+}
+
+// position: sticky keeps the footer visible when the shift/days form is long
+.wc-modal-footer {
+  display:flex; align-items:center; justify-content:flex-end; gap:10px;
+  padding:16px 22px; border-top:1px solid var(--border);
+  position:sticky; bottom:0; background:#0D101E;
+}
+// margin-right: auto pushes the note to the left and buttons to the right
+.wc-modal-note { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text-muted); margin-right:auto; }
+
+.wc-modal-cancel {
+  height:36px; padding:0 16px; border-radius:9px; background:var(--bg-card);
+  border:1px solid var(--border); color:var(--text-secondary); font-size:13px; font-weight:600;
+  cursor:pointer; font-family:inherit;
+  &:hover:not(:disabled) { background:var(--bg-card-hover); }
+  &:disabled { opacity:.5; cursor:not-allowed; }
+}
+
+.wc-modal-submit {
+  height:36px; padding:0 18px; border-radius:9px;
+  background:linear-gradient(135deg,#635BFF,#7C3AED); color:#fff; border:none;
+  font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+  font-family:inherit; box-shadow:0 3px 12px -3px rgba(99,91,255,.5); transition:all .2s;
+  &:hover:not(:disabled) { box-shadow:0 6px 20px -4px rgba(99,91,255,.7); transform:translateY(-1px); }
+  &:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:none; }
+}
+// Red gradient variant for destructive submit actions (delete confirm)
+.wc-modal-submit-danger {
+  background:linear-gradient(135deg,#EF4444,#DC2626);
+  box-shadow:0 3px 12px -3px rgba(239,68,68,.4);
+  &:hover:not(:disabled) { box-shadow:0 6px 20px -4px rgba(239,68,68,.5); }
+}
+
+.wc-modal-spinner {
+  width:12px; height:12px; border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff; border-radius:50%; animation:wc-spin .7s linear infinite;
+}
+
+// Confirmation message body — work centre name bolded for clarity
+.wc-delete-msg {
+  font-size:13px; color:var(--text-secondary); line-height:1.6;
+  strong { color:var(--text-primary); font-weight:600; }
+}
+
+// ═══ DEACTIVATE CONFIRM BODY ════════════════════════════════
+// Summary panel shown before deactivating — lists capacity/shift details
+.wc-confirm-body {
+  display       : flex;
+  flex-direction: column;
+  gap           : 14px;
+}
+
+.wc-confirm-info {
+  display       : flex;
+  flex-direction: column;
+  gap           : 8px;
+  background    : var(--bg-input);
+  border        : 1px solid var(--border);
+  border-radius : 10px;
+  padding       : 12px 14px;
+}
+
+.wc-confirm-row {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : center;
+  font-size      : 12.5px;
+}
+
+.wc-confirm-label { color: var(--text-muted); font-weight: 500; }
+.wc-confirm-value { color: var(--text-primary); font-weight: 600; }
+
+// Amber warning box — informs the user of side-effects (e.g. pending orders)
+.wc-confirm-warn {
+  display      : flex;
+  align-items  : flex-start;
+  gap          : 8px;
+  padding      : 10px 13px;
+  background   : rgba(251,191,36,.08);
+  border       : 1px solid rgba(251,191,36,.25);
+  border-radius: 8px;
+  font-size    : 12px;
+  color        : var(--text-secondary);
+  strong       { color: var(--text-primary); font-weight: 600; }
+}
+
+.wc-confirm-error {
+  display      : flex;
+  align-items  : flex-start;
+  gap          : 8px;
+  padding      : 10px 13px;
+  background   : rgba(239,68,68,.1);
+  border       : 1px solid rgba(239,68,68,.3);
+  border-radius: 8px;
+  font-size    : 12px;
+  color        : #FCA5A5;
+}
+
+// ═══ LIGHT MODE OVERRIDES ════════════════════════════════════
+:host-context(body.light) .wc-card-maintenance {
+  background  : rgba(251,191,36,.06);
+  border-color: rgba(217,119,6,.5);
+}
+
+:host-context(body.light) .wc-modal        { background: #FFFFFF; box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+:host-context(body.light) .wc-modal-footer { background: #FFFFFF; }
+
+// Card type icon colors — pastels are invisible on white
+:host-context(body.light) .wc-icon-assembly  { color: #059669; }
+:host-context(body.light) .wc-icon-paint     { color: #D97706; }
+:host-context(body.light) .wc-icon-quality   { color: #DC2626; }
+:host-context(body.light) .wc-icon-warehouse { color: #7C3AED; }
+
+// Card action button text colors
+:host-context(body.light) .wc-act-green   { color: #059669; }
+:host-context(body.light) .wc-act-yellow  { color: #D97706; }
+:host-context(body.light) .wc-act-muted   { color: #64748B; }
+:host-context(body.light) .wc-act-danger  { color: #DC2626; }
+
+// Error / required / hint colors
+:host-context(body.light) .wc-state-err   { color: #DC2626; }
+:host-context(body.light) .wc-required    { color: #DC2626; }
+:host-context(body.light) .wc-hint-err    { color: #DC2626; }
+:host-context(body.light) .wc-modal-error  { color: #DC2626; }
+:host-context(body.light) .wc-confirm-error { color: #DC2626; }

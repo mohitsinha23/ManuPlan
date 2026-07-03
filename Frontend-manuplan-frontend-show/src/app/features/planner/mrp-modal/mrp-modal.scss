@@ -1,0 +1,390 @@
+// ── MRP Modal ─────────────────────────────────────────────────
+// Spring-like entry animation for the modal card — cubic-bezier gives a slight overshoot
+@keyframes mrp-in    { from{opacity:0;transform:translateY(20px) scale(.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+// Blinking pulse used on the info dot indicator
+@keyframes mrp-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+@keyframes mrp-spin  { to{transform:rotate(360deg)} }
+
+// ── OVERLAY ───────────────────────────────────────────────────
+// backdrop-filter blur gives a frosted-glass effect behind the modal
+.mrp-overlay {
+  position  : fixed;
+  inset     : 0;
+  background: rgba(4,6,14,.82);
+  display   : flex;
+  align-items    : center;
+  justify-content: center;
+  z-index   : 1000;
+  padding   : 24px;
+  backdrop-filter: blur(8px);
+}
+
+// ── MODAL CARD ────────────────────────────────────────────────
+// overflow: hidden ensures the ::before top-strip is clipped by the border-radius
+.mrp-modal {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border-accent);
+  border-radius: 18px;
+  width        : 100%;
+  max-width    : 500px;
+  animation    : mrp-in .4s cubic-bezier(.34,1.56,.64,1) both;
+  overflow     : hidden;
+  position     : relative;
+
+  // 2px rainbow accent strip across the top edge
+  &::before {
+    content      : '';
+    position     : absolute;
+    top          : 0;
+    left         : 0;
+    right        : 0;
+    height       : 2px;
+    background   : linear-gradient(90deg, #635BFF, #00D4FF, #00FFAA);
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+// ── HEADER ────────────────────────────────────────────────────
+// Subtle gradient background tint differentiates the header from the body
+.mrp-header {
+  padding        : 22px 24px 18px;
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  background     : linear-gradient(135deg, rgba(99,91,255,.1), rgba(0,212,255,.04));
+}
+
+.mrp-header-left {
+  display    : flex;
+  align-items: center;
+  gap        : 13px;
+}
+
+// Rounded icon badge for the modal type indicator
+.mrp-icon-wrap {
+  width        : 40px;
+  height       : 40px;
+  border-radius: 10px;
+  background   : rgba(99,91,255,.2);
+  border       : 1px solid rgba(99,91,255,.35);
+  display      : flex;
+  align-items  : center;
+  justify-content: center;
+  color        : var(--text-accent);
+  flex-shrink  : 0;
+}
+
+// Negative letter-spacing tightens the modal title slightly
+.mrp-title {
+  font-size    : 15px;
+  font-weight  : 700;
+  color        : var(--text-primary);
+  margin       : 0 0 3px;
+  letter-spacing: -.2px;
+}
+
+.mrp-sub {
+  font-size  : 11.5px;
+  color      : var(--text-muted);
+  font-weight: 500;
+}
+
+// Close button turns red on hover — reinforces that it cancels the action
+.mrp-close {
+  width        : 30px;
+  height       : 30px;
+  border-radius: 8px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-muted);
+  cursor       : pointer;
+  display      : flex;
+  align-items  : center;
+  justify-content: center;
+  transition   : all .2s;
+
+  &:hover:not(:disabled) {
+    background  : rgba(239,68,68,.12);
+    border-color: rgba(239,68,68,.3);
+    color       : #FCA5A5;
+  }
+
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+// ── DIVIDER ───────────────────────────────────────────────────
+// Fades in at both ends — softer than a solid line, keeps the layout airy
+.mrp-divider {
+  height    : 1px;
+  background: linear-gradient(90deg, transparent, rgba(99,91,255,.2), transparent);
+}
+
+// ── BODY ──────────────────────────────────────────────────────
+.mrp-body {
+  padding: 20px 24px;
+}
+
+// ── FIELD ─────────────────────────────────────────────────────
+.mrp-field {
+  margin-bottom: 16px;
+}
+
+.mrp-label {
+  font-size     : 11px;
+  font-weight   : 600;
+  color         : var(--text-secondary);
+  letter-spacing: .3px;
+  margin-bottom : 8px;
+  display       : flex;
+  align-items   : center;
+  gap           : 6px;
+}
+
+.mrp-required {
+  color    : #EF4444;
+  font-size: 12px;
+}
+
+// Select
+// Wrapper used to position the custom chevron icon over the native select
+.mrp-select-wrap {
+  position: relative;
+}
+
+// appearance: none removes the native dropdown arrow — replaced by .mrp-sel-chevron
+.mrp-select {
+  width          : 100%;
+  height         : 44px;
+  background     : var(--bg-input);
+  border         : 1px solid var(--border);
+  border-radius  : 10px;
+  padding        : 0 40px 0 13px;
+  font-size      : 13px;
+  color          : var(--text-primary);
+  font-family    : inherit;
+  outline        : none;
+  appearance     : none;
+  -webkit-appearance: none;
+  transition     : all .2s;
+  cursor         : pointer;
+  // color-scheme: dark tells the browser to style the option list with dark chrome
+  color-scheme   : dark;
+
+  &:hover:not(:disabled)  { border-color: var(--border-accent); background: var(--bg-card-hover); }
+  &:focus                 { border-color: rgba(99,91,255,.6); background: rgba(99,91,255,.07); box-shadow: 0 0 0 3px rgba(99,91,255,.12); }
+  &:disabled              { opacity: .5; cursor: not-allowed; }
+
+  option { background: #0D101E; color: #E2E8F0; }
+}
+
+:host-context(body.light) .mrp-select {
+  color-scheme: light;
+  option { background: #FFFFFF; color: #0F172A; }
+}
+
+// pointer-events: none lets clicks pass through to the select underneath
+.mrp-sel-chevron {
+  position      : absolute;
+  right         : 12px;
+  top           : 50%;
+  transform     : translateY(-50%);
+  color         : #635BFF;
+  pointer-events: none;
+}
+
+// Input
+// Two-column row for date range — start date / end date side by side
+.mrp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// Wrapper used to position the prefix icon inside the input
+.mrp-input-wrap {
+  position: relative;
+}
+
+// Icon or currency symbol sitting inside the left edge of the input
+.mrp-prefix {
+  position      : absolute;
+  left          : 13px;
+  top           : 50%;
+  transform     : translateY(-50%);
+  color         : #635BFF;
+  pointer-events: none;
+}
+
+.mrp-input {
+  width        : 100%;
+  height       : 44px;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 10px;
+  padding      : 0 13px;
+  font-size    : 13px;
+  color        : var(--text-primary);
+  font-family  : inherit;
+  outline      : none;
+  transition   : all .2s;
+
+  // Extra left padding when a prefix icon is present
+  &.mrp-input-prefix { padding-left: 38px; }
+  // color-scheme: dark controls how the native date picker chrome looks
+  &[type="date"]     { color-scheme: dark; }
+
+  &::placeholder       { color: var(--text-muted); }
+  &:hover:not(:disabled) { border-color: var(--border-accent); background: var(--bg-card-hover); }
+  &:focus              { border-color: rgba(99,91,255,.6); background: rgba(99,91,255,.07); box-shadow: 0 0 0 3px rgba(99,91,255,.12); }
+  &:disabled           { opacity: .5; cursor: not-allowed; }
+}
+
+:host-context(body.light) .mrp-input[type="date"] { color-scheme: light; }
+
+// Hint text beneath a field — explains what the field controls
+.mrp-hint {
+  font-size  : 11px;
+  color      : var(--text-muted);
+  margin-top : 5px;
+  display    : flex;
+  align-items: center;
+  gap        : 4px;
+}
+
+// Error
+.mrp-error {
+  background   : rgba(239,68,68,.1);
+  border       : 1px solid rgba(239,68,68,.25);
+  border-radius: 9px;
+  padding      : 10px 13px;
+  font-size    : 12px;
+  color        : #FCA5A5;
+  display      : flex;
+  align-items  : center;
+  gap          : 7px;
+  margin-bottom: 14px;
+}
+
+// Info
+// Informational panel — gradient border gives it a branded look without being alarming
+.mrp-info {
+  background   : linear-gradient(135deg, rgba(99,91,255,.07), rgba(0,212,255,.04));
+  border       : 1px solid rgba(99,91,255,.18);
+  border-radius: 10px;
+  padding      : 12px 14px;
+  display      : flex;
+  gap          : 11px;
+  align-items  : flex-start;
+  margin-top   : 4px;
+}
+
+// Animated dot — reuses mrp-pulse keyframe to draw the eye to the info block
+.mrp-info-dot {
+  width        : 6px;
+  height       : 6px;
+  border-radius: 50%;
+  background   : #635BFF;
+  box-shadow   : 0 0 8px rgba(99,91,255,.6);
+  flex-shrink  : 0;
+  margin-top   : 4px;
+  animation    : mrp-pulse 2s ease infinite;
+}
+
+.mrp-info-text {
+  font-size  : 11.5px;
+  color      : var(--text-muted);
+  line-height: 1.65;
+
+  // Key terms bolded in accent colour for quick scanning
+  strong {
+    color      : var(--text-accent);
+    font-weight: 600;
+  }
+}
+
+// ── FOOTER ────────────────────────────────────────────────────
+.mrp-footer {
+  padding    : 14px 24px 22px;
+  display    : flex;
+  align-items: center;
+  gap        : 10px;
+  border-top : 1px solid var(--border);
+}
+
+.mrp-footer-note {
+  flex       : 1;
+  font-size  : 11px;
+  color      : var(--text-muted);
+  display    : flex;
+  align-items: center;
+  gap        : 5px;
+}
+
+// margin-left: auto pushes cancel to the right beside the run button
+.mrp-btn-cancel {
+  margin-left  : auto;
+  height       : 40px;
+  padding      : 0 18px;
+  border-radius: 9px;
+  font-size    : 13px;
+  font-weight  : 500;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-muted);
+  cursor       : pointer;
+  font-family  : inherit;
+  transition   : all .2s;
+
+  &:hover:not(:disabled) {
+    background  : var(--bg-card-hover);
+    border-color: var(--border);
+    color       : var(--text-secondary);
+  }
+
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+// background-size: 200% + background-position shift creates the animated gradient sweep
+.mrp-btn-run {
+  height         : 40px;
+  padding        : 0 22px;
+  border-radius  : 9px;
+  font-size      : 13px;
+  font-weight    : 600;
+  background     : linear-gradient(135deg, #635BFF, #7C3AED 50%, #00D4FF);
+  background-size: 200% auto;
+  border         : none;
+  color          : #fff;
+  cursor         : pointer;
+  display        : flex;
+  align-items    : center;
+  gap            : 8px;
+  font-family    : inherit;
+  box-shadow     : 0 4px 20px -4px rgba(99,91,255,.5);
+  transition     : all .3s;
+
+  // Shifts background-position to reveal the right side of the gradient
+  &:hover:not(:disabled) {
+    background-position: right center;
+    box-shadow: 0 8px 28px -4px rgba(99,91,255,.7);
+    transform : translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: .7;
+    cursor : not-allowed;
+    transform: none;
+  }
+}
+
+// Spinner inside the run button while the MRP calculation is executing
+.mrp-spinner {
+  width        : 14px;
+  height       : 14px;
+  border       : 2px solid rgba(255,255,255,.3);
+  border-top   : 2px solid #fff;
+  border-radius: 50%;
+  animation    : mrp-spin .7s linear infinite;
+  flex-shrink  : 0;
+}

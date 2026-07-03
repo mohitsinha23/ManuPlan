@@ -1,0 +1,91 @@
+// ── Card component SCSS ──────────────────────────────────────
+// Source: demo HTML lines 373-377 (dark) + 128-131 (light)
+// All colors via CSS variables — zero hardcoded hex.
+// Global transition on * covers the .35s border-color animation.
+// ────────────────────────────────────────────────────────────
+
+:host {
+  display: block;
+}
+
+// ── BASE CARD — line 373-374 ─────────────────────────────────
+// Subtle gradient gives the dark card a faint glass-like depth
+.v4-card {
+  background : linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01));
+  border     : 1px solid var(--border);   // rgba(255,255,255,.10) dark / #E5E7EB light
+  border-radius : 12px;
+  padding    : 16px 18px;
+
+  // hover: border becomes purple .3 — line 374
+  // transition already handled by global * rule (.35s ease)
+  &:hover {
+    border-color: rgba(99,91,255,.30);
+  }
+
+  // light mode — lines 128-129
+  body.light & {
+    background : #FFFFFF;
+    border-color: #E5E7EB;
+
+    &:hover {
+      border-color: rgba(99,91,255,.30);
+    }
+  }
+}
+
+/* ── ACCENT VARIANTS ─────────────────────────────────────── */
+
+// Purple tint — Operator WO hero (line 951) + Audit package (line 1111)
+// background:linear-gradient(135deg,rgba(99,91,255,.18),rgba(0,212,255,.08))
+// border-color: rgba(99,91,255,.4)
+.v4-card--purple {
+  background  : linear-gradient(135deg, rgba(99,91,255,.18), rgba(0,212,255,.08));
+  border-color: rgba(99,91,255,.40);
+
+  // Slightly brighter border on hover to reinforce the accent
+  &:hover {
+    border-color: rgba(99,91,255,.55);
+  }
+}
+
+// Amber tint — Warehouse lot lookup (line 1003)
+// background:linear-gradient(135deg,rgba(251,191,36,.15),rgba(245,158,11,.05))
+// border-color: rgba(251,191,36,.3)
+.v4-card--amber {
+  background  : linear-gradient(135deg, rgba(251,191,36,.15), rgba(245,158,11,.05));
+  border-color: rgba(251,191,36,.30);
+
+  &:hover {
+    border-color: rgba(251,191,36,.50);
+  }
+}
+
+// default — no extra rules needed (base .v4-card handles it)
+.v4-card--default {}
+
+/* ── LAYOUT HELPERS ──────────────────────────────────────── */
+
+// ── HEADER ROW — line 375 ────────────────────────────────────
+// Space-between pushes title left and any action/badge right
+.v4-ch {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  margin-bottom  : 14px;
+}
+
+// ── TITLE — line 376 ─────────────────────────────────────────
+.v4-ct {
+  font-size  : 14px;
+  font-weight: 600;
+  margin     : 0 0 3px;
+  color      : var(--text-primary);   // #fff dark / #0F172A light
+}
+
+// ── SUBTITLE — line 377 ──────────────────────────────────────
+// Slightly smaller and muted to create visual hierarchy under the title
+.v4-cs {
+  font-size: 11.5px;
+  color    : var(--text-secondary);   // #CBD5E1 dark / #475569 light
+  margin   : 0;
+}

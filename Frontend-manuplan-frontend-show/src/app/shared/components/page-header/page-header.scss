@@ -1,0 +1,55 @@
+@use '../../../../styles/tokens' as *;
+
+/* ── PAGE HEADER ─────────────────────────────────────────── */
+
+// flex-wrap allows title and action buttons to stack on narrow viewports
+.app-page-header {
+  display        : flex;
+  align-items    : flex-start;
+  justify-content: space-between;
+  gap            : $space-lg;
+  margin-bottom  : 20px;
+  flex-wrap      : wrap;
+
+  // min-width:0 lets long titles truncate instead of pushing actions off-screen
+  &__text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  // Eyebrow sits above the title — small caps style creates a category/section label feel
+  &__eyebrow {
+    display       : block;
+    font-size     : 11px;
+    color         : var(--text-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight   : 600;
+    margin-bottom : 4px;
+  }
+
+  &__title {
+    font-size     : $fs-title;
+    font-weight   : 600;
+    color         : var(--text-primary);
+    // Negative tracking tightens large headings — common at display sizes
+    letter-spacing: -0.5px;
+    margin        : 0 0 4px 0;
+  }
+
+  // max-width prevents very long subtitles from spanning the full page width
+  &__subtitle {
+    font-size : $fs-body-sm;
+    color     : var(--text-secondary);
+    margin    : 0;
+    max-width : 600px;
+  }
+
+  // flex-shrink:0 keeps action buttons from being squashed by a long title
+  &__actions {
+    display    : flex;
+    align-items: center;
+    gap        : $space-sm;
+    flex-shrink: 0;
+  }
+}

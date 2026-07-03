@@ -1,0 +1,214 @@
+// Imports all shared inventory tokens; dashboard-specific extras follow
+@use '../inventory-shared' as *;
+
+.dash-shell { padding: 0; }
+
+// ── Header ────────────────────────────────────────────────────
+.dash-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 18px;
+}
+// Small uppercase eyebrow label above the main page title
+.dash-greet { font-size: 11px; color: var(--text-accent); letter-spacing: .6px; font-weight: 600; margin-bottom: 4px; }
+// Negative letter-spacing tightens large headings — intentional design choice
+.dash-title { font-size: 24px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); letter-spacing: -.5px; }
+.dash-sub   { font-size: 12.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-acts  { display: flex; gap: 8px; align-items: center; }
+
+// Animated "live" pill — ::before draws the pulsing green dot
+.dash-live-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 11px;
+  background: rgba(16,185,129,.18); border: 1px solid rgba(16,185,129,.40); border-radius: 99px;
+  font-size: 11px; color: #6EE7B7; font-weight: 600;
+
+  &::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: #10B981; box-shadow: 0 0 10px #10B981;
+    animation: dash-pulse 1.4s ease infinite;
+  }
+}
+// Opacity blink instead of size change — keeps the badge stable in the layout
+@keyframes dash-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+// ── KPI skeleton ──────────────────────────────────────────────
+// flex-wrap: wrap allows skeletons to reflow on narrow screens
+.loading-strip { flex-wrap: wrap; }
+// Shimmer gradient animation while real KPI data loads
+.kpi-skeleton {
+  flex: 1 1 180px; min-width: 160px; height: 96px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(99,91,255,.06) 25%, rgba(99,91,255,.14) 50%, rgba(99,91,255,.06) 75%);
+  // background-size: 200% lets the position shift create a sweeping shimmer effect
+  background-size: 200% 100%; animation: dash-shimmer 1.4s infinite;
+}
+@keyframes dash-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+// ── Card section header ───────────────────────────────────────
+// Bottom border visually separates the section title from card content below
+.dash-section-head {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .55rem;
+}
+.dash-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  letter-spacing: -.1px;
+}
+// Bare link button — no background, underline on hover
+.btn-link {
+  background: none; border: none;
+  color: var(--text-accent);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; padding: 0;
+  &:hover { text-decoration: underline; }
+}
+
+// ── Dashboard table (mirrors fin-tbl) ─────────────────────────
+.dash-tbl {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+
+  th {
+    padding: 8px 10px; text-align: left;
+    color: var(--text-accent);
+    font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 10px; color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr {
+    transition: background .15s;
+    &:hover { background: rgba(99,91,255,.05); }
+    // Zero-stock rows highlighted in red with a left inset border accent
+    &.zero-row {
+      background: rgba(239,68,68,.04);
+      box-shadow: inset 3px 0 0 0 rgba(239,68,68,.5);
+    }
+  }
+}
+
+.dash-cell-sub  { font-size: 11px; color: var(--text-muted); }
+.dash-loading   { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+// ── Movement qty sign ─────────────────────────────────────────
+// Inbound and outbound quantities use distinct colours so direction is immediately clear
+.qty-sign {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+
+  &.inbound  { color: #6EE7B7; }
+  &.outbound { color: #FCA5A5; }
+}
+
+// ── Qty chip (for low stock table) ────────────────────────────
+// Pill-shaped badge — colour encodes stock health at a glance
+.qty-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+
+  // Green = healthy stock, amber = low, red = zero/critical
+  &.qty-ok   { color: #6EE7B7; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.28); }
+  &.qty-low  { color: #FCD34D; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.28); }
+  &.qty-zero { color: #FCA5A5; background: rgba(239,68,68,.12);  border: 1px solid rgba(239,68,68,.30); }
+}
+
+// ── Alert progress bar (inside table cell) ────────────────────
+// Shows how close current stock is to the reorder threshold
+.alert-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+// Fixed width track — keeps the bar consistent across all rows
+.alert-progress-track {
+  width: 120px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+// Width set inline (dynamically) — transition animates on data load
+.alert-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #06B6D4);
+  transition: width .3s ease;
+}
+
+// ── Alert action buttons ──────────────────────────────────────
+// flex-wrap: nowrap prevents resolve/delete buttons from stacking in narrow cells
+.alert-actions { flex-wrap: nowrap; }
+
+// Base alert action button — two variants (resolve / delete)
+.alert-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .15s;
+  white-space: nowrap;
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+
+  // Green "Resolve" — marks the alert as addressed
+  &--resolve {
+    background: rgba(16,185,129,.12);
+    border-color: rgba(16,185,129,.30);
+    color: #6EE7B7;
+    &:hover:not(:disabled) { background: rgba(16,185,129,.22); border-color: rgba(16,185,129,.50); }
+  }
+
+  // Red "Delete" — permanently removes the alert record
+  &--delete {
+    background: rgba(239,68,68,.12);
+    border-color: rgba(239,68,68,.30);
+    color: #FCA5A5;
+    &:hover:not(:disabled) { background: rgba(239,68,68,.22); border-color: rgba(239,68,68,.50); }
+  }
+}
+
+// ── Quick links (Finance-style ghost pills) ───────────────────
+.dash-quick-links { margin-top: 14px; }
+
+// Ghost pill buttons linking to related inventory sub-pages
+.dash-quick-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .15s;
+
+  // Lifts and gains a purple tint on hover
+  &:hover {
+    background: rgba(99,91,255,.10);
+    border-color: rgba(99,91,255,.35);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+}

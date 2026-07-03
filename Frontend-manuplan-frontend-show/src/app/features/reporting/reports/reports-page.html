@@ -1,0 +1,399 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="rep-head">
+  <div>
+    <div class="rep-greet">{{ 'report.eyebrowReporting' | transloco }}</div>
+    <h1 class="rep-title">{{ 'report.reportsTitle' | transloco }}</h1>
+  </div>
+  <!-- Actions: export CSV / generate report -->
+  <div class="rep-acts">
+    <button class="rep-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'report.btnExportCsv' | transloco }}
+    </button>
+    <!-- Generate Report button is role-gated via canGenerate -->
+    @if (canGenerate) {
+      <button class="rep-btn-p" (click)="openGenerate()">
+        <tabler-icon [icon]="iconGenerate" [size]="14"></tabler-icon>{{ 'report.generateReport' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ────────────────────────────────────────────── -->
+<!-- STAT STRIP — Four scope counters: total, Production, Quality, Finance — drive the filter tabs below -->
+<div class="rep-stats">
+  <!-- Card: total reports across all scopes -->
+  <div class="rep-stat rep-stat-k1">
+    <div class="rep-stat-l">{{ 'report.statTotalReports' | transloco }}</div>
+    <div class="rep-stat-v">{{ totalCount() }}</div>
+    <div class="rep-stat-d">{{ 'report.statAllScopes' | transloco }}</div>
+  </div>
+  <!-- Card: production scope reports -->
+  <div class="rep-stat rep-stat-k3">
+    <div class="rep-stat-l">{{ 'report.scopeProduction' | transloco }}</div>
+    <div class="rep-stat-v">{{ productionCount() }}</div>
+    <div class="rep-stat-d">{{ 'report.statProductionDesc' | transloco }}</div>
+  </div>
+  <!-- Card: quality scope reports -->
+  <div class="rep-stat rep-stat-k2">
+    <div class="rep-stat-l">{{ 'report.scopeQuality' | transloco }}</div>
+    <div class="rep-stat-v">{{ qualityCount() }}</div>
+    <div class="rep-stat-d">{{ 'report.statQualityDesc' | transloco }}</div>
+  </div>
+  <!-- Card: finance scope reports -->
+  <div class="rep-stat rep-stat-k4">
+    <div class="rep-stat-l">{{ 'report.scopeFinance' | transloco }}</div>
+    <div class="rep-stat-v">{{ financeCount() }}</div>
+    <div class="rep-stat-d">{{ 'report.statFinanceDesc' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ────────────────────────────────────────────── -->
+<!-- FILTER BAR — Tab buttons filter by scope; search narrows within the active tab -->
+<div class="rep-filters">
+  <div class="rep-filter-tabs">
+    <!-- Loop: one tab button per report scope -->
+    @for (tab of ['All','Production','Quality','Inventory','Finance']; track tab) {
+      <button class="rep-tab" [class.rep-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">{{ tab }}</button>
+    }
+  </div>
+  <!-- Field: search reports by scope, ID, or generator -->
+  <div class="rep-search-wrap">
+    <i class="ti ti-search rep-search-icon"></i>
+    <input class="rep-search" [placeholder]="'report.searchReportsPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="rep-btn-icon" (click)="svc.loadReports()" [title]="'report.refresh' | transloco">
+    <tabler-icon [icon]="iconRefresh" [size]="15"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────────────── -->
+<!-- TABLE -->
+<div class="rep-table-wrap">
+
+  <!-- Show: only when loading -->
+  @if (svc.reportsLoading()) {
+    <div class="rep-state-row">{{ 'report.loadingReports' | transloco }}</div>
+  } @else if (svc.reportsError()) {
+    <!-- Show: when error -->
+    <div class="rep-state-row rep-state-err">{{ svc.reportsError() }}</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="rep-state-row rep-state-empty">
+      {{ 'report.noReportsFound' | transloco }} @if (canGenerate) { {{ 'report.emptyGenerateHint' | transloco }} }
+    </div>
+  } @else {
+    <!-- Table: reports list -->
+    <table class="rep-tbl">
+      <thead>
+        <tr>
+          <!-- Empty first column holds the expand/collapse chevron icon -->
+          <th style="width:32px"></th>
+          <th>{{ 'report.colReportId' | transloco }}</th>
+          <th>{{ 'report.colScope' | transloco }}</th>
+          <th>{{ 'report.colGeneratedBy' | transloco }}</th>
+          <th>{{ 'report.colGeneratedAt' | transloco }}</th>
+          <th>{{ 'report.colWhen' | transloco }}</th>
+          <th>{{ 'report.colStatus' | transloco }}</th>
+          @if (canDelete) { <th>{{ 'report.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loop: one row per report -->
+        <!-- Clicking a row toggles its inline detail expansion; rep-row-expanded styles the open state -->
+        @for (row of filteredRows(); track row.reportID) {
+
+          <tr class="rep-row" (click)="toggleRow(row.reportID)"
+              [class.rep-row-expanded]="isExpanded(row.reportID)">
+            <td>
+              <!-- Chevron direction indicates collapsed (right) vs expanded (down) -->
+              <tabler-icon
+                [icon]="isExpanded(row.reportID) ? iconChevDown : iconChevRight"
+                [size]="13" style="color:#A5B4FC;display:flex"></tabler-icon>
+            </td>
+            <td class="mono-text">RPT-{{ row.reportIDShort }}</td>
+            <td><app-pill [variant]="scopeVariant(row.scope)">{{ row.scope }}</app-pill></td>
+            <td>{{ row.generatedByName }}</td>
+            <td class="mono-text">{{ row.generatedAtFmt }}</td>
+            <td class="mono-text">{{ row.generatedAgo }}</td>
+            <td>
+              <!-- Status pill: "Partial" (warning) when report has data warnings, "OK" (success) otherwise -->
+              @if (hasWarnings(row)) {
+                <app-pill variant="warning">{{ 'report.statusPartial' | transloco }}</app-pill>
+              } @else {
+                <app-pill variant="success">{{ 'report.statusOk' | transloco }}</app-pill>
+              }
+            </td>
+            @if (canDelete) {
+              <td>
+                <!-- stopPropagation prevents row click (expand) from firing when Delete is clicked -->
+                <button class="rep-icon-btn rep-icon-danger"
+                        (click)="$event.stopPropagation(); confirmDelete(row)"
+                        [title]="'report.deleteReportTitle2' | transloco">
+                  <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon>
+                </button>
+              </td>
+            }
+          </tr>
+
+          <!-- Expanded detail row spans all columns; shows parameters + metric sections side by side -->
+          @if (isExpanded(row.reportID)) {
+            <tr class="rep-row-detail">
+              <td [attr.colspan]="canDelete ? 8 : 7">
+                <div class="rep-detail-grid">
+
+                  <!-- Parameters section -->
+                  <div class="rep-detail-section">
+                    <div class="rep-detail-h">{{ 'report.parameters' | transloco }}</div>
+                    @if (paramRows(row).length > 0) {
+                      <div class="rep-kv-list">
+                        <!-- Loop: one key-value row per parameter -->
+                        @for (p of paramRows(row); track p.label) {
+                          <div class="rep-kv">
+                            <span class="rep-kv-l">{{ p.label }}</span>
+                            <span class="rep-kv-v">{{ p.value }}</span>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <div class="rep-empty-block">No parameters</div>
+                    }
+                  </div>
+
+                  <!-- Metrics section -->
+                  <div class="rep-detail-section">
+                    <div class="rep-detail-h">{{ 'report.metrics' | transloco }}</div>
+                    @if (metricSections(row).length > 0) {
+                      <div class="rep-metric-stack">
+                        <!-- metricSections() groups metrics by domain (Production, Quality, etc.) -->
+                        @for (sec of metricSections(row); track sec.name) {
+                          <div class="rep-metric-section">
+                            <div class="rep-metric-h">{{ sec.name }}</div>
+                            <div class="rep-metric-grid">
+                              <!-- Loop: one metric tile per metric in the section -->
+                              @for (m of sec.rows; track m.label) {
+                                <!-- data-accent drives CSS color theming per metric tile -->
+                                <div class="rep-metric" [attr.data-accent]="m.accent">
+                                  <span class="rep-metric-l">{{ m.label }}</span>
+                                  <span class="rep-metric-v">{{ m.value }}</span>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                        @if (metricWarnings(row).length > 0) {
+                          <div class="rep-warnings">
+                            <div class="rep-warnings-h">Warnings</div>
+                            <!-- Loop: one row per warning message -->
+                            @for (w of metricWarnings(row); track w) {
+                              <div class="rep-warning-row">{{ w }}</div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <div class="rep-empty-block">No metrics</div>
+                    }
+                  </div>
+
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+
+<!-- ── Generate Report Modal ──────────────────────────────────── -->
+<!-- Modal: generate a new report -->
+<!-- ── GENERATE MODAL ─────────────────────────────────────────── -->
+<!-- Backdrop click closes the modal via onBackdropClick() -->
+@if (showModal()) {
+  <div class="rep-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="rep-modal">
+      <div class="rep-modal-head">
+        <div>
+          <div class="rep-modal-eyebrow">{{ 'report.modalEyebrow' | transloco }}</div>
+          <h3 class="rep-modal-title">{{ 'report.generateReport' | transloco }}</h3>
+        </div>
+        <button class="rep-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="rep-modal-body">
+
+        <!-- Show: when error -->
+        @if (modalError()) {
+          <div class="rep-err">
+            <tabler-icon [icon]="iconAlert" [size]="14"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+        <!-- Form: generate report -->
+        <div class="rep-form-grid">
+          <!-- Scope determines which data the report aggregates (Production, Quality, etc.) -->
+          <!-- Field: report scope -->
+          <div class="rep-fld">
+            <label>{{ 'report.lblScope' | transloco }} <span class="req">*</span></label>
+            <select [(ngModel)]="fScope" [disabled]="modalLoading()">
+              <!-- Loop: one option per available scope -->
+              @for (s of scopes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+            <div class="rep-fld-hint">{{ 'report.hintScope' | transloco }}</div>
+          </div>
+
+          <!-- Custom product picker dropdown with search — blank value = aggregate across all products -->
+          <!-- Field: product filter (optional) -->
+          <div class="rep-fld">
+            <label>{{ 'report.lblProductId' | transloco }}</label>
+            <div class="rep-product-picker">
+              <button type="button"
+                      class="rep-product-trigger"
+                      [class.is-open]="productPickerOpen()"
+                      [class.has-value]="!!selectedProductLabel()"
+                      [disabled]="modalLoading()"
+                      (click)="toggleProductPicker($event)">
+                <tabler-icon [icon]="iconBox" [size]="14" class="rep-product-trigger-icon" />
+                <span class="rep-product-trigger-label">
+                  @if (selectedProductLabel()) {
+                    {{ selectedProductLabel() }}
+                  } @else {
+                    All products
+                  }
+                </span>
+                @if (selectedProductLabel()) {
+                  <span class="rep-product-clear"
+                        role="button"
+                        title="Clear selection"
+                        (click)="clearProductSelection($event)">
+                    <tabler-icon [icon]="iconX" [size]="12" />
+                  </span>
+                }
+                <tabler-icon [icon]="iconChevDown" [size]="12"
+                             class="rep-product-trigger-chev"
+                             [class.rotated]="productPickerOpen()" />
+              </button>
+
+              <!-- Show: product search popover when picker is open -->
+              @if (productPickerOpen()) {
+                <div class="rep-product-popover" (click)="$event.stopPropagation()">
+                  <div class="rep-product-search-wrap">
+                    <tabler-icon [icon]="iconSearch" [size]="13" class="rep-product-search-icon" />
+                    <input class="rep-product-search"
+                           type="text"
+                           autofocus
+                           placeholder="Search by name, SKU…"
+                           [value]="productSearch()"
+                           (input)="productSearch.set($any($event.target).value)"
+                           (click)="$event.stopPropagation()" />
+                  </div>
+
+                  <div class="rep-product-list">
+                    <!-- Show: only when loading products -->
+                    @if (products.loading()) {
+                      <div class="rep-product-state">Loading products…</div>
+                    } @else if (filteredProducts().length === 0) {
+                      <div class="rep-product-state">No matching products</div>
+                    } @else {
+                      <button type="button"
+                              class="rep-product-option rep-product-option-all"
+                              [class.is-active]="!fProductId"
+                              (click)="clearProductSelection($event); productPickerOpen.set(false)">
+                        <span class="rep-product-option-title">All products</span>
+                        <span class="rep-product-option-meta">Aggregate across every product</span>
+                      </button>
+                      <!-- Loop: one option per filtered product -->
+                      @for (p of filteredProducts(); track p.productID) {
+                        <!-- is-active highlights the currently selected product in the list -->
+                        <button type="button"
+                                class="rep-product-option"
+                                [class.is-active]="fProductId === p.productID"
+                                (click)="selectProduct(p, $event)">
+                          <span class="rep-product-option-title">{{ p.title }}</span>
+                          <span class="rep-product-option-meta">
+                            <span class="rep-product-option-sku">{{ p.sku }}</span>
+                            <span class="rep-product-option-type rep-product-type-{{ p.typeVariant }}">{{ p.type }}</span>
+                          </span>
+                        </button>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="rep-fld-hint">Leave blank for all products.</div>
+          </div>
+
+          <!-- Date range scopes the report data — both fields required -->
+          <!-- Field: date from -->
+          <div class="rep-fld">
+            <label>{{ 'report.lblDateFrom' | transloco }} <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="fDateFrom" [disabled]="modalLoading()"/>
+          </div>
+
+          <!-- Field: date to -->
+          <div class="rep-fld">
+            <label>{{ 'report.lblDateTo' | transloco }} <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="fDateTo" [disabled]="modalLoading()"/>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Actions: cancel / generate -->
+      <div class="rep-modal-foot">
+        <button class="rep-btn-g" (click)="closeModal()" [disabled]="modalLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <button class="rep-btn-p" (click)="onSubmit()" [disabled]="modalLoading()">
+          @if (modalLoading()) {
+            {{ 'report.btnGenerating' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="14"></tabler-icon> {{ 'report.btnGenerate' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<!-- Modal: delete report confirmation -->
+<!-- ── DELETE CONFIRM ─────────────────────────────────────────── -->
+<!-- Small confirmation dialog — warns that deletion cannot be undone -->
+@if (showDeleteConfirm()) {
+  <div class="rep-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="rep-modal rep-modal-sm">
+      <div class="rep-modal-head">
+        <h3 class="rep-modal-title">{{ 'report.deleteReportTitle' | transloco }}</h3>
+        <button class="rep-modal-close" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+      <div class="rep-modal-body">
+        <p class="rep-confirm-msg">
+          {{ 'report.deleteReportMsgPre' | transloco }}
+          <strong class="mono-text">RPT-{{ deletingRow?.reportIDShort }}</strong>.
+          {{ 'report.deleteCannotUndo' | transloco }}
+        </p>
+      </div>
+      <!-- Actions: cancel / confirm delete -->
+      <div class="rep-modal-foot">
+        <button class="rep-btn-g" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <button class="rep-btn-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) { {{ 'report.btnDeleting' | transloco }} }
+          @else {
+            <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon> {{ 'report.btnDelete' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

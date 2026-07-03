@@ -1,0 +1,239 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'qual.eyebrow' | transloco }}</div>
+      <h1 class="page-title">{{ 'qual.plansTitle' | transloco }}</h1>
+      <!-- Shows filtered vs total count and how many plans are currently active -->
+      <p class="page-sub">
+        {{ filtered().length }} of {{ allRows().length }} plans
+        · {{ activeCount() }} active
+      </p>
+    </div>
+    <!-- Actions: refresh / create new plan -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'common.refresh' | transloco }}
+      </button>
+      <!-- New plan button only shown to users with create permission -->
+      @if (canCreate()) {
+        <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openCreate()">
+          <tabler-icon [icon]="icons.plus" [size]="14" />
+          {{ 'qual.newPlan' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ───────────────────────────────────────────────── -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <!-- Field: search by plan name or product -->
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <input class="search-input w-100"
+             [placeholder]="'qual.searchPlansPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <select class="filter-select"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event)">
+        <option value="All">{{ 'qual.filterAll' | transloco }}</option>
+        <option value="Active">{{ 'qual.statusActive' | transloco }}</option>
+        <option value="Inactive">{{ 'qual.statusInactive' | transloco }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────── -->
+  <app-card class="d-block">
+
+    <!-- Show: when error -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'qual.loadingPlans' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'qual.noPlansFound' | transloco }}</div>
+    } @else {
+      <!-- Table: inspection plans list -->
+      <div class="table-responsive">
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'qual.colPlanId' | transloco }}</th>
+              <th>{{ 'qual.colName' | transloco }}</th>
+              <th>{{ 'qual.colProduct' | transloco }}</th>
+              <!-- sampleSize = how many units to inspect; passThreshold = minimum % to pass -->
+              <th>{{ 'qual.colSampleSize' | transloco }}</th>
+              <th>{{ 'qual.colPassThreshold' | transloco }}</th>
+              <th>{{ 'common.status' | transloco }}</th>
+              <th>{{ 'qual.colCreated' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per inspection plan -->
+            @for (row of filtered(); track trackByPlan($index, row)) {
+              <tr>
+                <td><span class="mono-id">{{ row.shortId }}</span></td>
+                <td>
+                  <div style="font-size:13px;font-weight:500;color:var(--text-primary)">{{ row.name }}</div>
+                  <!-- Description shown as a sub-line only when present -->
+                  @if (row.description !== '—') {
+                    <div class="notes-cell">{{ row.description }}</div>
+                  }
+                </td>
+                <td>
+                  <!-- shortPid is the truncated display ID; full GUID shown as sub-text -->
+                  <div class="mono-text">{{ row.shortPid }}</div>
+                  <div class="text-muted-sm">{{ row.productID }}</div>
+                </td>
+                <td>
+                  <span class="mono-text">{{ row.sampleSize }}</span>
+                </td>
+                <td>
+                  <span class="mono-text">{{ row.passThreshold }}%</span>
+                </td>
+                <td>
+                  <!-- status-success = Active (green), status-danger = Inactive (red) -->
+                  <span class="status-pill"
+                        [class.status-success]="row.statusVariant === 'success'"
+                        [class.status-danger]="row.statusVariant === 'danger'">
+                    {{ row.status }}
+                  </span>
+                </td>
+                <td>{{ row.createdAt }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+</div>
+
+<!-- ── Create Plan Modal ──────────────────────────────────────── -->
+<!-- Modal: create inspection plan -->
+<app-modal
+  [show]="showCreate()"
+  [title]="'qual.createPlanTitle' | transloco"
+  [subtitle]="'qual.createPlanSubtitle' | transloco"
+  size="sm"
+  (closed)="closeCreate()">
+
+  <!-- Form: create inspection plan -->
+  <div class="plan-form">
+
+    <div class="form-field">
+      <!-- Dropdown when products are available; falls back to plain text input for the GUID -->
+      <!-- Field: product selection -->
+      <label class="form-lbl">{{ 'qual.fieldProduct' | transloco }} <span class="req">*</span></label>
+      @if (products().length > 0) {
+        <select class="form-ctrl"
+                [(ngModel)]="planForm().productID"
+                [disabled]="isCreating()">
+          <option value="" disabled>{{ 'qual.selectProduct' | transloco }}</option>
+          <!-- Loop: one option per available product -->
+          @for (p of products(); track p.productID) {
+            <option [value]="p.productID">{{ p.title }} ({{ p.sku }})</option>
+          }
+        </select>
+      } @else {
+        <input type="text" class="form-ctrl"
+               [(ngModel)]="planForm().productID"
+               [placeholder]="'qual.productIdPlaceholder' | transloco"
+               [disabled]="isCreating()" />
+      }
+    </div>
+
+    <!-- Stage represents the production phase where this inspection applies (e.g. Incoming, In-Process) -->
+    <!-- Field: inspection stage -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'qual.fieldStage' | transloco }} <span class="req">*</span></label>
+      <select class="form-ctrl"
+              [(ngModel)]="planForm().stage"
+              [disabled]="isCreating()">
+        <!-- Loop: one option per inspection stage -->
+        @for (s of stages; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Field: plan name -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'qual.fieldPlanName' | transloco }} <span class="req">*</span></label>
+      <input type="text" class="form-ctrl"
+             [(ngModel)]="planForm().name"
+             [placeholder]="'qual.planNamePlaceholder' | transloco"
+             [disabled]="isCreating()" />
+    </div>
+
+    <!-- Field: description (optional) -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'qual.fieldDescription' | transloco }} <span style="color:var(--text-muted);font-weight:400;font-size:10.5px">{{ 'qual.optional' | transloco }}</span></label>
+      <input type="text" class="form-ctrl"
+             [(ngModel)]="planForm().description"
+             [placeholder]="'qual.descriptionPlaceholder' | transloco"
+             [disabled]="isCreating()" />
+    </div>
+
+    <!-- sampleSize and passThreshold are side-by-side; both required for yield calculation -->
+    <div class="d-flex gap-3">
+      <!-- Field: sample size -->
+      <div class="form-field flex-grow-1">
+        <label class="form-lbl">{{ 'qual.fieldSampleSize' | transloco }} <span class="req">*</span></label>
+        <input type="number" min="1" class="form-ctrl"
+               [(ngModel)]="planForm().sampleSize"
+               [placeholder]="'qual.sampleSizePlaceholder' | transloco"
+               [disabled]="isCreating()" />
+        <div class="form-hint">{{ 'qual.sampleSizeHint' | transloco }}</div>
+      </div>
+      <!-- Field: pass threshold percentage -->
+      <div class="form-field flex-grow-1">
+        <label class="form-lbl">{{ 'qual.fieldPassThreshold' | transloco }} <span class="req">*</span></label>
+        <input type="number" min="1" max="100" class="form-ctrl"
+               [(ngModel)]="planForm().passThreshold"
+               placeholder="95"
+               [disabled]="isCreating()" />
+        <div class="form-hint">{{ 'qual.passThresholdHint' | transloco }}</div>
+      </div>
+    </div>
+
+    <!-- Show: when error -->
+    @if (createError()) {
+      <div class="form-error">
+        <tabler-icon [icon]="icons.alert" [size]="13" style="flex-shrink:0" />
+        {{ createError() }}
+      </div>
+    }
+
+  </div>
+
+  <!-- Actions: cancel / create plan -->
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost"
+            [disabled]="isCreating()" (click)="closeCreate()">{{ 'common.cancel' | transloco }}</button>
+    <!-- Submit disabled until isFormValid() passes all required-field checks -->
+    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2"
+            [disabled]="!isFormValid() || isCreating()" (click)="submitCreate()">
+      @if (isCreating()) {
+        <span class="btn-spinner"></span> {{ 'qual.creating' | transloco }}
+      } @else {
+        <tabler-icon [icon]="icons.plus" [size]="14" />
+        {{ 'qual.createPlan' | transloco }}
+      }
+    </button>
+  </div>
+
+</app-modal>

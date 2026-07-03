@@ -1,0 +1,6 @@
+@ManuPlan.ProductBOM_HostAddress = http://localhost:5276
+
+GET {{ManuPlan.ProductBOM_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

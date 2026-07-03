@@ -1,0 +1,280 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="csf-head">
+  <div>
+    <div class="csf-greet">{{ 'cost.greet' | transloco }}</div>
+    <h1 class="csf-title">{{ 'cost.reportsTitle' | transloco }}</h1>
+  </div>
+  <!-- Actions: refresh all reports -->
+  <div class="csf-acts">
+    <button class="csf-btn-g" (click)="runAllForRange()">
+      <tabler-icon [icon]="iconRefresh" [size]="14"></tabler-icon>{{ 'cost.btnRefresh' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── Date Range Filter ──────────────────────────────────────── -->
+<!-- DATE RANGE FILTER — all report tabs share this period; Apply re-fetches all active reports -->
+<div class="csf-range">
+  <div class="csf-range-label">
+    <tabler-icon [icon]="iconCalendar" [size]="14"></tabler-icon>
+    {{ 'cost.reportingPeriod' | transloco }}
+  </div>
+  <div class="csf-range-fields">
+    <!-- Field: from date -->
+    <div class="csf-field">
+      <label class="csf-label">{{ 'cost.lblFrom' | transloco }}</label>
+      <input type="date" class="csf-input"
+        [value]="rangeFrom()" (change)="rangeFrom.set($any($event.target).value)"/>
+    </div>
+    <!-- Field: to date -->
+    <div class="csf-field">
+      <label class="csf-label">{{ 'cost.lblTo' | transloco }}</label>
+      <input type="date" class="csf-input"
+        [value]="rangeTo()" (change)="rangeTo.set($any($event.target).value)"/>
+    </div>
+    <button class="csf-btn-p" (click)="runAllForRange()" style="margin-top:18px">
+      {{ 'cost.btnApply' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── Report Tabs ────────────────────────────────────────────── -->
+<!-- REPORT TABS — each tab fetches its own dataset lazily on first click -->
+<div class="csf-report-tabs">
+  <button class="csf-report-tab" [class.act]="activeTab() === 'summary'" (click)="setTab('summary')">
+    <tabler-icon [icon]="iconReport" [size]="14"></tabler-icon>{{ 'cost.tabCostSummary' | transloco }}
+  </button>
+  <button class="csf-report-tab" [class.act]="activeTab() === 'scrapRate'" (click)="setTab('scrapRate')">
+    <tabler-icon [icon]="iconScale" [size]="14"></tabler-icon>{{ 'cost.tabScrapRate' | transloco }}
+  </button>
+  <button class="csf-report-tab" [class.act]="activeTab() === 'variance'" (click)="setTab('variance')">
+    <tabler-icon [icon]="iconCalc" [size]="14"></tabler-icon>{{ 'cost.tabVariance' | transloco }}
+  </button>
+  <button class="csf-report-tab" [class.act]="activeTab() === 'gl'" (click)="setTab('gl')">
+    <tabler-icon [icon]="iconExport" [size]="14"></tabler-icon>{{ 'cost.tabGlExport' | transloco }}
+  </button>
+</div>
+
+<!-- ── Cost Summary Tab ──────────────────────────────────────── -->
+<!-- ── COST SUMMARY — breakdown tiles and proportional bar chart for the selected period -->
+<!-- Show: when cost summary tab is active -->
+@if (activeTab() === 'summary') {
+  <div class="csf-report-pane">
+    <!-- Show: only when loading -->
+    @if (summaryLoading()) {
+      <div class="csf-state-row">{{ 'cost.loadingCostSummary' | transloco }}</div>
+    } @else if (!summaryResult()) {
+      <div class="csf-state-row csf-state-empty">{{ 'cost.noDataPeriod' | transloco }}</div>
+    } @else {
+      <!-- Colour-coded tiles: blue=records, purple=material/labor/overhead, amber=scrap, green=grand total -->
+      <div class="csf-summary-grid">
+        <div class="csf-summary-tile csf-tile-blue">
+          <div class="csf-summary-label">{{ 'cost.lblRecords' | transloco }}</div>
+          <div class="csf-summary-value">{{ summaryResult()?.recordCount }}</div>
+        </div>
+        <div class="csf-summary-tile csf-tile-purple">
+          <div class="csf-summary-label">{{ 'cost.lblMaterial' | transloco }}</div>
+          <div class="csf-summary-value">{{ fmt(summaryResult()?.totalMaterialCost) }}</div>
+        </div>
+        <div class="csf-summary-tile csf-tile-purple">
+          <div class="csf-summary-label">{{ 'cost.lblLabor' | transloco }}</div>
+          <div class="csf-summary-value">{{ fmt(summaryResult()?.totalLaborCost) }}</div>
+        </div>
+        <div class="csf-summary-tile csf-tile-purple">
+          <div class="csf-summary-label">{{ 'cost.lblOverhead' | transloco }}</div>
+          <div class="csf-summary-value">{{ fmt(summaryResult()?.totalOverheadCost) }}</div>
+        </div>
+        <div class="csf-summary-tile csf-tile-amber">
+          <div class="csf-summary-label">{{ 'cost.lblScrap' | transloco }}</div>
+          <div class="csf-summary-value">{{ fmt(summaryResult()?.totalScrapCost) }}</div>
+        </div>
+        <div class="csf-summary-tile csf-tile-green">
+          <div class="csf-summary-label">{{ 'cost.lblGrandTotal' | transloco }}</div>
+          <div class="csf-summary-value">{{ fmt(summaryResult()?.totalCost) }}</div>
+        </div>
+      </div>
+
+      <!-- Proportional bar chart: each bar width = (category / total) * 100% -->
+      <div class="csf-summary-bars">
+        <div class="csf-bar-row">
+          <span class="csf-bar-label">{{ 'cost.lblMaterial' | transloco }}</span>
+          <div class="csf-bar-track">
+            <div class="csf-bar-fill csf-fill-blue"
+              [style.width.%]="(summaryResult()?.totalMaterialCost ?? 0) / ((summaryResult()?.totalCost || 1)) * 100"></div>
+          </div>
+          <span class="csf-bar-value">{{ fmt(summaryResult()?.totalMaterialCost) }}</span>
+        </div>
+        <div class="csf-bar-row">
+          <span class="csf-bar-label">{{ 'cost.lblLabor' | transloco }}</span>
+          <div class="csf-bar-track">
+            <div class="csf-bar-fill csf-fill-purple"
+              [style.width.%]="(summaryResult()?.totalLaborCost ?? 0) / ((summaryResult()?.totalCost || 1)) * 100"></div>
+          </div>
+          <span class="csf-bar-value">{{ fmt(summaryResult()?.totalLaborCost) }}</span>
+        </div>
+        <div class="csf-bar-row">
+          <span class="csf-bar-label">{{ 'cost.lblOverhead' | transloco }}</span>
+          <div class="csf-bar-track">
+            <div class="csf-bar-fill csf-fill-green"
+              [style.width.%]="(summaryResult()?.totalOverheadCost ?? 0) / ((summaryResult()?.totalCost || 1)) * 100"></div>
+          </div>
+          <span class="csf-bar-value">{{ fmt(summaryResult()?.totalOverheadCost) }}</span>
+        </div>
+        <div class="csf-bar-row">
+          <span class="csf-bar-label">{{ 'cost.lblScrap' | transloco }}</span>
+          <div class="csf-bar-track">
+            <div class="csf-bar-fill csf-fill-amber"
+              [style.width.%]="(summaryResult()?.totalScrapCost ?? 0) / ((summaryResult()?.totalCost || 1)) * 100"></div>
+          </div>
+          <span class="csf-bar-value">{{ fmt(summaryResult()?.totalScrapCost) }}</span>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<!-- ── Scrap Rate Tab ─────────────────────────────────────────── -->
+<!-- ── SCRAP RATE — three big-stat cards showing scrap as a percentage of production cost -->
+<!-- Show: when scrap rate tab is active -->
+@if (activeTab() === 'scrapRate') {
+  <div class="csf-report-pane">
+    <!-- Show: only when loading -->
+    @if (scrapRateLoading()) {
+      <div class="csf-state-row">{{ 'cost.loadingScrapRate' | transloco }}</div>
+    } @else if (!scrapRateResult()) {
+      <div class="csf-state-row csf-state-empty">{{ 'cost.clickApplyScrapRate' | transloco }}</div>
+    } @else {
+      <!-- Card: scrap rate percentage -->
+      <div class="csf-bigstat-grid">
+        <div class="csf-bigstat csf-bigstat-amber">
+          <div class="csf-bigstat-label">{{ 'cost.bigScrapRate' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmtPct(scrapRateResult()?.scrapRatePercent) }}</div>
+          <div class="csf-bigstat-sub">{{ 'cost.bigScrapOverTotal' | transloco }}</div>
+        </div>
+        <!-- Card: total production cost -->
+        <div class="csf-bigstat csf-bigstat-blue">
+          <div class="csf-bigstat-label">{{ 'cost.bigTotalProductionCost' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmt(scrapRateResult()?.totalProductionCost) }}</div>
+          <div class="csf-bigstat-sub">{{ 'cost.bigAcrossAllWos' | transloco }}</div>
+        </div>
+        <!-- Card: total scrap cost -->
+        <div class="csf-bigstat csf-bigstat-pink">
+          <div class="csf-bigstat-label">{{ 'cost.bigTotalScrapCost' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmt(scrapRateResult()?.totalScrapCost) }}</div>
+          <div class="csf-bigstat-sub">{{ 'cost.bigComponentOfProd' | transloco }}</div>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<!-- ── Variance Tab ───────────────────────────────────────────── -->
+<!-- ── VARIANCE — select a work order and enter its standard cost to compute actual vs. expected -->
+<!-- Show: when variance tab is active -->
+@if (activeTab() === 'variance') {
+  <div class="csf-report-pane">
+    <!-- Form: compute variance for a work order -->
+    <div class="csf-variance-form">
+      <!-- Field: work order selection -->
+      <div class="csf-field" style="flex:2">
+        <label class="csf-label">{{ 'cost.lblWorkOrder' | transloco }} <span class="csf-required">*</span></label>
+        <select class="csf-select" [(ngModel)]="varianceWOID">
+          <option value="" disabled>{{ 'cost.selectWorkOrder' | transloco }}</option>
+          <!-- Loop: one option per available work order -->
+          @for (w of availableWOs; track w.woid) {
+            <option [value]="w.woid">{{ workOrderLabel(w) }}</option>
+          }
+        </select>
+      </div>
+      <!-- Field: standard cost for comparison -->
+      <div class="csf-field" style="flex:1">
+        <label class="csf-label">{{ 'cost.lblStandardCost' | transloco }}</label>
+        <input type="number" min="0" step="0.01" class="csf-input"
+          [(ngModel)]="varianceStdCost"/>
+      </div>
+      <button class="csf-btn-p" (click)="runVariance()" [disabled]="!varianceWOID || varianceLoading()" style="margin-top:18px">
+        @if (varianceLoading()) {
+          <span class="csf-modal-spinner"></span>{{ 'cost.computing' | transloco }}
+        } @else {
+          <tabler-icon [icon]="iconCalc" [size]="13"></tabler-icon>{{ 'cost.btnCompute' | transloco }}
+        }
+      </button>
+    </div>
+
+    <!-- Variance card colour: pink = over budget (neg), green = under budget (pos), amber = neutral -->
+    <!-- Show: when variance result is available -->
+    @if (varianceResult()) {
+      <div class="csf-bigstat-grid">
+        <!-- Card: standard cost -->
+        <div class="csf-bigstat csf-bigstat-blue">
+          <div class="csf-bigstat-label">{{ 'cost.bigStandardCost' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmt(varianceResult()?.standardCost) }}</div>
+        </div>
+        <!-- Card: actual cost -->
+        <div class="csf-bigstat csf-bigstat-purple">
+          <div class="csf-bigstat-label">{{ 'cost.bigActualCost' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmt(varianceResult()?.actualCost) }}</div>
+        </div>
+        <!-- Card: variance amount -->
+        <div class="csf-bigstat" [class.csf-bigstat-pink]="varianceTone() === 'neg'"
+          [class.csf-bigstat-green]="varianceTone() === 'pos'"
+          [class.csf-bigstat-amber]="varianceTone() === 'neutral'">
+          <div class="csf-bigstat-label">{{ 'cost.bigVariance' | transloco }}</div>
+          <div class="csf-bigstat-value">{{ fmt(varianceResult()?.variance) }}</div>
+          <div class="csf-bigstat-sub">{{ fmtPct(varianceResult()?.variancePercent, 2) }} {{ 'cost.ofStandard' | transloco }}</div>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<!-- ── GL Export Tab ──────────────────────────────────────────── -->
+<!-- ── GL EXPORT — journal lines suitable for importing into an ERP or accounting system -->
+<!-- Show: when GL export tab is active -->
+@if (activeTab() === 'gl') {
+  <div class="csf-report-pane">
+    <div class="csf-pane-head">
+      <h3 class="csf-pane-title">{{ 'cost.glExportTitle' | transloco }} — {{ glLines().length }} {{ 'cost.lines' | transloco }}</h3>
+      <!-- CSV download is disabled until lines are loaded -->
+      <button class="csf-btn-g" (click)="exportGl()" [disabled]="!glLines().length">
+        <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'cost.btnDownloadCsv' | transloco }}
+      </button>
+    </div>
+
+    <!-- Show: only when loading GL lines -->
+    @if (glLoading()) {
+      <div class="csf-state-row">{{ 'cost.loadingGlLines' | transloco }}</div>
+    } @else if (!glLines().length) {
+      <div class="csf-state-row csf-state-empty">{{ 'cost.noGlLines' | transloco }}</div>
+    } @else {
+      <!-- Table: GL journal lines -->
+      <div class="csf-table-wrap">
+        <table class="csf-tbl">
+          <thead>
+            <tr>
+              <th>{{ 'cost.colWorkOrder' | transloco }}</th>
+              <th>{{ 'cost.colGlAccount' | transloco }}</th>
+              <th>{{ 'cost.colCostType' | transloco }}</th>
+              <th style="text-align:right">{{ 'cost.colAmount' | transloco }}</th>
+              <th>{{ 'cost.colPostedAt' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per GL line -->
+            <!-- $index used as track key — GL lines have no stable unique ID in this context -->
+            @for (line of glLines(); track $index) {
+              <tr class="csf-row">
+                <td><span class="csf-mono">WO-{{ shortWO(line.woid) }}</span></td>
+                <td><span class="csf-mono csf-gl">{{ line.glAccount }}</span></td>
+                <td><span class="csf-type-pill">{{ line.costType }}</span></td>
+                <td class="csf-num csf-num-total">{{ fmt(line.amount) }}</td>
+                <td class="csf-td-muted">{{ line.postedAt | date: 'MMM d, y · HH:mm' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}

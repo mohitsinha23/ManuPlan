@@ -1,0 +1,109 @@
+// ============================================================
+// MANUPLAN — THEME PALETTE (Build Spec v1.0 §3.6)
+// Single `.light` class on document.body flips the surface palette.
+// Brand colors stay identical between modes.
+// ============================================================
+
+// ── THEME TRANSITION (8th required animation) ───────────────
+// Applied globally so every element smoothly crossfades when the theme class is toggled.
+*, *::before, *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color     0.35s ease,
+    color            0.35s ease,
+    box-shadow       0.35s ease;
+}
+
+// ── BOOTSTRAP 5 OVERRIDES (dark default) ────────────────────
+// Overrides Bootstrap's :root variables so BS components pick up ManuPlan's color system.
+:root {
+  --bs-primary:            #635BFF;
+  --bs-primary-rgb:        99, 91, 255;
+  --bs-body-font-family:   'Inter', sans-serif;
+  --bs-body-font-size:     13px;
+  --bs-body-color:         #FFFFFF;
+  --bs-body-bg:            #070912;
+  --bs-border-color:       rgba(255, 255, 255, 0.10);
+  --bs-border-radius:      8px;
+  --bs-border-radius-sm:   6px;
+  --bs-border-radius-lg:   12px;
+  --bs-secondary-color:    #CBD5E1;
+  --bs-tertiary-color:     #94A3B8;
+  --bs-secondary-bg:       rgba(255, 255, 255, 0.05);
+  --bs-tertiary-bg:        rgba(255, 255, 255, 0.03);
+  --bs-emphasis-color:     #FFFFFF;
+  --bs-link-color:         #A5B4FC;
+  --bs-link-hover-color:   #C7D2FE;
+  --bs-table-color:        #FFFFFF;
+  --bs-table-bg:           transparent;
+  --bs-table-border-color: rgba(255, 255, 255, 0.10);
+  --bs-table-hover-bg:     rgba(99, 91, 255, 0.06);
+  --bs-form-control-bg:    rgba(255, 255, 255, 0.04);
+  --bs-form-control-color: #FFFFFF;
+}
+
+// ── DARK MODE (default) ─────────────────────────────────────
+// CSS custom properties used everywhere in components — change here, changes everywhere.
+:root {
+  --bg-page:        #070912;
+  --bg-card:        rgba(255, 255, 255, 0.05);
+  --bg-card-hover:  rgba(255, 255, 255, 0.08);
+  --bg-input:       rgba(255, 255, 255, 0.04);
+  --bg-topbar:      rgba(7, 9, 18, 0.70);  // semi-transparent so page content bleeds through frosted glass
+  --bg-sidebar:     linear-gradient(180deg, #0D101E, #070912);
+  --bg-hover:       rgba(99, 91, 255, 0.08);
+  --bg-panel:       #111827;
+
+  --border:         rgba(255, 255, 255, 0.10);
+  --border-accent:  rgba(99, 91, 255, 0.30);
+
+  --text-primary:   #FFFFFF;
+  --text-secondary: #CBD5E1;
+  --text-tertiary:  #94A3B8;
+  --text-muted:     #64748B;   // placeholders, timestamps, disabled states
+  --text-accent:    #A5B4FC;   // nav section labels, KPI subtitles, icon highlights
+
+  --accent:         #635BFF;
+  --brand-primary:  #635BFF;
+  --brand-purple:   #7C3AED;
+  --brand-cyan:     #00D4FF;
+  --brand-green:    #00FFAA;
+  --status-success: #10B981;
+  --status-warning: #FBBF24;
+  --status-danger:  #EF4444;
+}
+
+// ── LIGHT MODE ──────────────────────────────────────────────
+// Overrides surface and text tokens when body.light is active — brand colors unchanged.
+body.light {
+  --bs-body-color:         #0F172A;
+  --bs-body-bg:            #FAFAFA;
+  --bs-border-color:       #E5E7EB;
+  --bs-secondary-color:    #334155;
+  --bs-secondary-bg:       #FFFFFF;
+  --bs-tertiary-bg:        #F9FAFB;
+  --bs-emphasis-color:     #0F172A;
+  --bs-table-color:        #0F172A;
+  --bs-table-border-color: #E5E7EB;
+  --bs-table-hover-bg:     rgba(99, 91, 255, 0.04);
+  --bs-form-control-bg:    #FFFFFF;
+  --bs-form-control-color: #0F172A;
+
+  --bg-page:        #FAFAFA;
+  --bg-card:        #FFFFFF;
+  --bg-card-hover:  #F9FAFB;
+  --bg-input:       #FFFFFF;
+  --bg-topbar:      rgba(255, 255, 255, 0.85); // frosted white — matches light shell background
+  --bg-sidebar:     linear-gradient(180deg, #FFFFFF, #FAFAFA);
+  --bg-hover:       rgba(99, 91, 255, 0.06);
+  --bg-panel:       #FFFFFF;
+
+  --border:         #E5E7EB;
+  --border-accent:  rgba(99, 91, 255, 0.40);
+
+  --text-primary:   #0F172A;
+  --text-secondary: #334155;
+  --text-tertiary:  #64748B;
+  --text-muted:     #94A3B8;
+  --text-accent:    #635BFF;  // uses full brand purple in light mode for better contrast
+}

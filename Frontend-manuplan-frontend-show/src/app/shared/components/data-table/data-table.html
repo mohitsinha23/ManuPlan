@@ -1,0 +1,68 @@
+<!-- ── Data Table Component ──────────────────────────────────── -->
+<!-- Table: generic reusable data table -->
+<table class="v4-tbl">
+
+  <!-- ── Column Headers ──────────────────────────────────── -->
+  <!-- Loop: one <th> per column definition -->
+  <thead>
+    <tr>
+      @for (col of columns; track col.key) {
+        <th [style.text-align]="col.align ?? 'left'">{{ col.label }}</th>
+      }
+    </tr>
+  </thead>
+
+  <!-- ── Table Body ──────────────────────────────────── -->
+  <tbody>
+
+    <!-- Show: only while data is loading -->
+    @if (loading) {
+      <!-- Loop: 5 skeleton placeholder rows -->
+      @for (i of [1,2,3,4,5]; track i) {
+        <tr class="v4-tbl-skeleton">
+          @for (col of columns; track col.key) {
+            <td><div class="v4-tbl-skel-cell"></div></td>
+          }
+        </tr>
+      }
+    }
+
+    <!-- Show: only when there are no data rows to display -->
+    @else if (rows.length === 0) {
+      <tr>
+        <td [attr.colspan]="columns.length" class="v4-tbl-empty">
+          {{ emptyMessage }}
+        </td>
+      </tr>
+    }
+
+    <!-- Loop: one row per data item -->
+    @else {
+      @for (row of rows; track $index) {
+        <tr>
+          @for (col of columns; track col.key) {
+            <td [style.text-align]="col.align ?? 'left'">
+
+              <!--
+                Custom template: parent binds a TemplateRef to row['_tpl_<key>'] for rich cells.
+                mono flag applies .v4-mono (monospace font) — used for IDs and timestamps.
+              -->
+              @if (row['_tpl_' + col.key]) {
+                <ng-container
+                  [ngTemplateOutlet]="$any(row['_tpl_' + col.key])"
+                  [ngTemplateOutletContext]="{ $implicit: row }">
+                </ng-container>
+              } @else if (col.mono) {
+                <span class="v4-mono">{{ getCellValue(row, col.key) }}</span>
+              } @else {
+                {{ getCellValue(row, col.key) }}
+              }
+
+            </td>
+          }
+        </tr>
+      }
+    }
+
+  </tbody>
+</table>

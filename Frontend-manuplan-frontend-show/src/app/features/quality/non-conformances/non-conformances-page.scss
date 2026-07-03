@@ -1,0 +1,7 @@
+@use '../quality-shared' as *;
+
+// Red row highlight + left border accent for Critical non-conformance records
+.critical-row {
+  background: rgba(239,68,68,.04);
+  border-left: 2px solid rgba(239,68,68,.4);
+}

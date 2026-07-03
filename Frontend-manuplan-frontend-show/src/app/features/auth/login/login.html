@@ -1,0 +1,282 @@
+<div class="login-page">
+
+  <!-- ── Top-right controls: theme + language ──────────────────────────────────── -->
+  <div class="login-controls d-flex align-items-center gap-2">
+
+    <!-- Theme toggle — active class highlights the currently selected mode -->
+    <div class="lc-toggle d-flex align-items-center gap-1">
+      <button class="lc-opt d-flex align-items-center justify-content-center"
+              [class.active]="themes.mode() === 'light'"
+              (click)="setLight()" aria-label="Light mode">
+        <tabler-icon [icon]="icons.sun" [size]="14" />
+      </button>
+      <button class="lc-opt d-flex align-items-center justify-content-center"
+              [class.active]="themes.mode() === 'dark'"
+              (click)="setDark()" aria-label="Dark mode">
+        <tabler-icon [icon]="icons.moon" [size]="14" />
+      </button>
+    </div>
+
+    <!-- Language selector — chevron rotates when the dropdown is open -->
+    <div class="lc-lang position-relative">
+      <button class="lc-lang-btn d-flex align-items-center gap-1"
+              (click)="toggleLangDropdown($event)">
+        <tabler-icon [icon]="icons.language" [size]="14" />
+        <span class="lc-lang-native">{{ currentLang()?.native }}</span>
+        <tabler-icon [icon]="icons.chevronDown" [size]="12"
+                     [class.rotated]="langOpen()" />
+      </button>
+
+      <!-- Show: when language dropdown is open -->
+      <!-- Language dropdown — only rendered when langOpen() is true -->
+      @if (langOpen()) {
+        <!-- stopPropagation prevents the backdrop-click from closing the dropdown immediately -->
+        <div class="lc-dropdown" (click)="$event.stopPropagation()">
+          <div class="lc-search-wrap">
+            <!-- Field: language search -->
+            <!-- autofocus gives keyboard users an immediate search experience -->
+            <input class="lc-search"
+                   [value]="langSearch()"
+                   (input)="langSearch.set($any($event.target).value)"
+                   placeholder="Search language…"
+                   autofocus />
+          </div>
+          <div class="lc-list">
+            <!-- Loop: one button per matching language -->
+            <!-- filteredLangs() is a computed signal derived from langSearch() -->
+            @for (l of filteredLangs(); track l.code) {
+              <button class="lc-option d-flex align-items-center justify-content-between"
+                      [class.active]="lang.activeLang() === l.code"
+                      (click)="selectLang(l.code, $event)">
+                <span class="lc-native">{{ l.native }}</span>
+                <span class="lc-name">{{ l.name }}</span>
+              </button>
+            }
+            <!-- Empty state shown when the search query matches no language -->
+            @if (filteredLangs().length === 0) {
+              <p class="lc-empty">No match</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+  </div>
+
+  <div class="login-grid">
+
+    <!-- ── Left Panel (hero / branding) ──────────────────────────────────── -->
+    <!-- Static marketing panel — branding, feature highlights, and platform stats -->
+    <div class="login-left d-flex flex-column justify-content-between">
+
+      <div class="login-brand d-flex align-items-center gap-3">
+        <div class="login-mark"></div>
+        <span class="login-name">ManuPlan</span>
+      </div>
+
+      <div class="login-hero">
+        <span class="login-tag">{{ 'auth.login.tagline' | transloco }}</span>
+        <h1 class="login-h1">
+          {{ 'auth.login.headline1' | transloco }}<br/>
+          <span>{{ 'auth.login.headline2' | transloco }}</span>
+        </h1>
+        <p class="login-p">{{ 'auth.login.heroDesc' | transloco }}</p>
+      </div>
+
+      <!-- Feature highlights — f1/f2/f3 classes set distinct icon background colours -->
+      <div class="features d-flex flex-column gap-3">
+        <div class="feat d-flex align-items-start gap-3">
+          <div class="feat-icon f1 d-flex align-items-center justify-content-center flex-shrink-0">
+            <tabler-icon [icon]="icons.sparkles" [size]="16" />
+          </div>
+          <div class="feat-content">
+            <p class="feat-t">{{ 'auth.login.feat1Title' | transloco }}</p>
+            <p class="feat-d">{{ 'auth.login.feat1Desc' | transloco }}</p>
+          </div>
+        </div>
+        <div class="feat d-flex align-items-start gap-3">
+          <div class="feat-icon f2 d-flex align-items-center justify-content-center flex-shrink-0">
+            <tabler-icon [icon]="icons.mail" [size]="16" />
+          </div>
+          <div class="feat-content">
+            <p class="feat-t">{{ 'auth.login.feat2Title' | transloco }}</p>
+            <p class="feat-d">{{ 'auth.login.feat2Desc' | transloco }}</p>
+          </div>
+        </div>
+        <div class="feat d-flex align-items-start gap-3">
+          <div class="feat-icon f3 d-flex align-items-center justify-content-center flex-shrink-0">
+            <tabler-icon [icon]="icons.key" [size]="16" />
+          </div>
+          <div class="feat-content">
+            <p class="feat-t">{{ 'auth.login.feat3Title' | transloco }}</p>
+            <p class="feat-d">{{ 'auth.login.feat3Desc' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform trust stats shown at the bottom of the hero panel -->
+      <div class="login-stats d-flex gap-4">
+        <div class="stat">
+          <div class="stat-v">99.9%</div>
+          <div class="stat-l">{{ 'auth.login.statUptime' | transloco }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-v">12+</div>
+          <div class="stat-l">{{ 'auth.login.statPlants' | transloco }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-v">2.4M+</div>
+          <div class="stat-l">{{ 'auth.login.statWos' | transloco }}</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Right Panel (form) ──────────────────────────────────── -->
+    <!-- Two-step form: step() === 'login' shows credentials, step() === 'otp' shows OTP entry -->
+    <div class="login-right d-flex flex-column justify-content-center align-items-center">
+
+      <!-- Aurora orbs (right-side only) — purely decorative background elements -->
+      <div class="login-aurora" aria-hidden="true">
+        <i class="aurora-orb a1"></i>
+        <i class="aurora-orb a2"></i>
+        <i class="aurora-orb a3"></i>
+      </div>
+      <div class="login-grid-bg" aria-hidden="true"></div>
+
+      <div class="login-card">
+
+        <!-- ── Login Form ──────────────────────────────────── -->
+        <!-- Show: only when on credentials step -->
+        @if (step() === 'login') {
+
+          <div class="form-header mb-4 reveal d1">
+            <h2>{{ 'auth.login.title' | transloco }}</h2>
+            <p>{{ 'auth.login.subtitle' | transloco }}</p>
+          </div>
+
+          <!-- Field: email -->
+          <div class="input-grp mb-3 reveal d2">
+            <label class="input-l">{{ 'auth.login.emailLabel' | transloco }}</label>
+            <div class="input-wrap position-relative">
+              <tabler-icon class="input-icon position-absolute" [icon]="icons.mail" [size]="16" />
+              <input class="input form-control w-100" type="email"
+                     [placeholder]="'auth.login.emailPlaceholder' | transloco"
+                     [ngModel]="email()"
+                     (ngModelChange)="email.set($event)" />
+            </div>
+          </div>
+
+          <!-- Field: password -->
+          <div class="input-grp mb-3 reveal d3">
+            <label class="input-l">{{ 'auth.login.passwordLabel' | transloco }}</label>
+            <div class="input-wrap position-relative">
+              <tabler-icon class="input-icon position-absolute" [icon]="icons.lock" [size]="16" />
+              <!-- Input type switches between 'password' and 'text' based on showPassword() -->
+              <input class="input form-control w-100"
+                     [type]="showPassword() ? 'text' : 'password'"
+                     placeholder="••••••••••"
+                     [ngModel]="password()"
+                     (ngModelChange)="password.set($event)" />
+              <!-- Eye toggle button swaps the icon and reveals/hides the password -->
+              <button class="input-eye position-absolute d-flex align-items-center" type="button"
+                      (click)="togglePassword()" aria-label="Show/hide password">
+                <!-- Show: eye-off icon when password is visible -->
+                @if (showPassword()) {
+                  <tabler-icon [icon]="icons.eyeOff" [size]="16" />
+                } @else {
+                  <tabler-icon [icon]="icons.eye" [size]="16" />
+                }
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember-me checkbox + forgot-password link in the same row -->
+          <div class="form-row d-flex align-items-center justify-content-between mb-4 reveal d4">
+            <label class="check d-flex align-items-center gap-2">
+              <input type="checkbox"
+                     [checked]="rememberMe()"
+                     (change)="rememberMe.set(!rememberMe())" />
+              <span class="check-box d-flex align-items-center justify-content-center"></span>
+              {{ 'auth.login.rememberMe' | transloco }}
+            </label>
+            <a class="link" routerLink="/forgot-password">{{ 'auth.login.forgotPassword' | transloco }}</a>
+          </div>
+
+          <!-- Show: when credentials are rejected -->
+          <!-- Inline error message shown when credentials are rejected -->
+          @if (errorMsg()) {
+            <div class="error-msg mb-3">{{ errorMsg() }}</div>
+          }
+
+          <!-- Actions: submit login -->
+          <!-- Submit button — disabled during the API call; label swaps to a loading string -->
+          <div class="reveal d5">
+            <button class="submit-btn w-100 d-flex align-items-center justify-content-center gap-2"
+                    type="button"
+                    [disabled]="isLoading()"
+                    (click)="onSubmit()">
+              @if (isLoading()) { {{ 'auth.login.signingIn' | transloco }} } @else { {{ 'auth.login.submitBtn' | transloco }} }
+              <tabler-icon [icon]="icons.arrow" [size]="16" />
+            </button>
+          </div>
+
+          <!-- Security compliance badges shown below the submit button -->
+          <div class="secure-footer d-flex align-items-center justify-content-center gap-2 reveal d6">
+            <tabler-icon [icon]="icons.lock" [size]="11" />
+            <span>256-bit TLS · SOC 2 Type II · SSO ready</span>
+          </div>
+
+        }
+
+        <!-- ── OTP Screen ──────────────────────────────────── -->
+        <!-- Show: after credentials step when MFA is required -->
+        @if (step() === 'otp') {
+
+          <div class="form-header mb-4 reveal d1">
+            <h2>Verify OTP</h2>
+            <p></p>
+          </div>
+
+          <!-- Field: OTP code -->
+          <div class="input-grp mb-3 reveal d2">
+            <label class="input-l">6-Digit OTP</label>
+            <div class="input-wrap position-relative">
+              <tabler-icon class="input-icon position-absolute" [icon]="icons.key" [size]="16" />
+              <!-- maxlength="6" prevents the user from typing more than 6 characters -->
+              <input class="input form-control w-100"
+                     type="text" maxlength="6"
+                     placeholder="_ _ _ _ _ _"
+                     [ngModel]="otpCode()"
+                     (ngModelChange)="otpCode.set($event)" />
+            </div>
+          </div>
+
+          <!-- Actions: verify OTP -->
+          <!-- Submit button — label swaps to 'Verifying…' while the OTP API call is in flight -->
+          <div class="reveal d3">
+            <button class="submit-btn w-100 d-flex align-items-center justify-content-center gap-2"
+                    type="button"
+                    [disabled]="isLoading()"
+                    (click)="onVerifyOtp()">
+              @if (isLoading()) { Verifying... } @else { Verify OTP }
+              <tabler-icon [icon]="icons.arrow" [size]="16" />
+            </button>
+          </div>
+
+          <!-- Back link resets the flow to the credentials step without a page reload -->
+          <button class="sso-btn w-100 mt-3 d-flex align-items-center justify-content-center reveal d4"
+                  type="button"
+                  (click)="step.set('login')">
+            ← Back to Login
+          </button>
+
+        }
+
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- Global toast outlet — renders toast notifications on top of the page -->
+<app-toast-container />

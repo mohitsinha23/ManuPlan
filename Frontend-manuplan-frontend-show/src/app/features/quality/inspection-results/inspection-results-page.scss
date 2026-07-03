@@ -1,0 +1,13 @@
+@use '../quality-shared' as *;
+
+// Stacks form fields vertically inside the inspection result modal
+.result-form { display: flex; flex-direction: column; gap: 4px; }
+
+// Live yield preview panel shown while the operator fills in quantities
+.yield-preview {
+  background   : var(--bg-card-hover);
+  border       : 1px solid var(--border);
+  border-radius: 7px;
+  padding      : 8px 10px;
+  margin-bottom: 14px;
+}

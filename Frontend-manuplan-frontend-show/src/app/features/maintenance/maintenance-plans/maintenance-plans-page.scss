@@ -1,0 +1,11 @@
+@use '../maintenance-shared' as *;
+
+// Clamps long notes/description text to a single line with ellipsis
+.notes-cell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .78rem;
+  color: var(--text-muted);
+}

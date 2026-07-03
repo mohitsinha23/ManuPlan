@@ -1,0 +1,399 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, title, export and new MPS line actions -->
+<div class="mps-head">
+  <div>
+    <div class="mps-greet">{{ 'mps.section' | transloco }}</div>
+    <h1 class="mps-title">{{ 'mps.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="mps-acts">
+    <button class="mps-btn-g" (click)="onExport()">
+      <i class="ti ti-download" style="font-size:14px"></i>{{ 'mps.export' | transloco }}
+    </button>
+    <button class="mps-btn-p" (click)="openCreate()">
+      <i class="ti ti-plus" style="font-size:14px"></i>{{ 'mps.newLine' | transloco }}
+    </button>
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — live counts of Active, Draft, and Closed MPS lines -->
+<div class="mps-stats">
+  <div class="mps-stat mps-stat-k1">
+    <div class="mps-stat-l">{{ 'mps.statActive' | transloco }}</div>
+    <div class="mps-stat-v">{{ mps.data()?.activeCount ?? 0 }}</div>
+    <div class="mps-stat-d">{{ 'mps.statActiveSub' | transloco }}</div>
+  </div>
+  <div class="mps-stat mps-stat-k3">
+    <div class="mps-stat-l">{{ 'mps.statDraft' | transloco }}</div>
+    <div class="mps-stat-v">{{ mps.data()?.draftCount ?? 0 }}</div>
+    <div class="mps-stat-d">{{ 'mps.statDraftSub' | transloco }}</div>
+  </div>
+  <div class="mps-stat mps-stat-k4">
+    <div class="mps-stat-l">{{ 'mps.statClosed' | transloco }}</div>
+    <div class="mps-stat-v">{{ mps.data()?.closedCount ?? 0 }}</div>
+    <div class="mps-stat-d">{{ 'mps.statClosedSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────── -->
+<!-- FILTER BAR — status tabs + search input + refresh button -->
+<div class="mps-filters">
+  <div class="mps-filter-tabs">
+    <!-- @for renders one tab button per status; active tab gets mps-tab-act class -->
+    @for (tab of ['All','Active','Draft','Closed']; track tab) {
+      <button class="mps-tab" [class.mps-tab-act]="activeFilter() === tab" (click)="setFilter(tab)">
+        {{ tab }}
+      </button>
+    }
+  </div>
+  <div class="mps-search-wrap">
+    <i class="ti ti-search mps-search-icon"></i>
+    <input class="mps-search" [placeholder]="'mps.searchPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="mps-btn-icon" (click)="mps.loadPage()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── MPS Table ───────────────────────────────────────── -->
+<!-- TABLE — loading / error / empty / data states handled by @if chain -->
+<!-- Table: MPS lines list -->
+<div class="mps-table-wrap">
+
+  @if (mps.loading()) {
+    <div class="mps-state-row">{{ 'mps.loading' | transloco }}</div>
+
+  } @else if (mps.error()) {
+    <div class="mps-state-row mps-state-err">{{ mps.error() }}</div>
+
+  } @else if (filteredRows().length === 0) {
+    <div class="mps-state-row mps-state-empty">{{ 'mps.noData' | transloco }}</div>
+
+  } @else {
+
+    <table class="mps-tbl">
+      <thead>
+        <tr>
+          <th>{{ 'mps.colMpsId' | transloco }}</th>
+          <th>{{ 'mps.colProduct' | transloco }}</th>
+          <th>{{ 'mps.colPeriod' | transloco }}</th>
+          <th>{{ 'mps.colDemand' | transloco }}</th>
+          <th>{{ 'mps.colStatus' | transloco }}</th>
+          <th>{{ 'mps.colCreated' | transloco }}</th>
+          <th>{{ 'mps.colActions' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- @for iterates filtered MPS rows; track by mpsid for efficient DOM updates -->
+        @for (row of filteredRows(); track row.mpsid) {
+          <tr class="mps-row">
+
+            <!-- MPS ID -->
+            <td>
+              <span class="mps-mono">MPS-{{ row.mpsidShort }}</span>
+            </td>
+
+            <!-- Product -->
+            <td class="mps-td-product">{{ row.product }}</td>
+
+            <!-- Period -->
+            <td>
+              <span class="mps-period">{{ row.periodRange }}</span>
+            </td>
+
+            <!-- Demand — sparkline chart + total + per-week breakdown -->
+            <td>
+              <div class="mps-demand-cell">
+                <!-- 4 sparkline bars scaled to the highest week value -->
+                <div class="mps-spark">
+                  <div class="mps-spark-bar mps-spark-w1"
+                    [style.height.px]="sparkHeight(row.demand.week1, row.demand)"
+                    [title]="'Week 1: ' + row.demand.week1 + ' units'">
+                  </div>
+                  <div class="mps-spark-bar mps-spark-w2"
+                    [style.height.px]="sparkHeight(row.demand.week2, row.demand)"
+                    [title]="'Week 2: ' + row.demand.week2 + ' units'">
+                  </div>
+                  <div class="mps-spark-bar mps-spark-w3"
+                    [style.height.px]="sparkHeight(row.demand.week3, row.demand)"
+                    [title]="'Week 3: ' + row.demand.week3 + ' units'">
+                  </div>
+                  <div class="mps-spark-bar mps-spark-w4"
+                    [style.height.px]="sparkHeight(row.demand.week4, row.demand)"
+                    [title]="'Week 4: ' + row.demand.week4 + ' units'">
+                  </div>
+                </div>
+                <!-- Total + week breakdown on hover -->
+                <div class="mps-demand-info">
+                  <span class="mps-demand-total">{{ row.demand.total }} units</span>
+                  <span class="mps-demand-weeks">
+                    {{ row.demand.week1 }} · {{ row.demand.week2 }} · {{ row.demand.week3 }} · {{ row.demand.week4 }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Status badge — Active gets a pulsing dot, others are plain -->
+            <td>
+              @if (row.status === 'Active') {
+                <span class="mps-badge mps-badge-active">
+                  <span class="mps-badge-dot"></span>Active
+                </span>
+              } @else if (row.status === 'Draft') {
+                <span class="mps-badge mps-badge-draft">Draft</span>
+              } @else {
+                <span class="mps-badge mps-badge-closed">Closed</span>
+              }
+            </td>
+
+            <!-- Created -->
+            <td class="mps-td-muted">{{ row.createdAt }}</td>
+
+            <!-- Actions — Closed rows show a dash; others get a kebab dropdown -->
+            <td>
+              @if (row.status === 'Closed') {
+                <span class="mps-td-muted" style="font-style:italic;font-size:11px">—</span>
+              } @else {
+                <!-- stopPropagation prevents row click from firing when menu is used -->
+                <div class="mps-menu-wrap" (click)="$event.stopPropagation()">
+                  <button class="mps-kebab-btn" (click)="toggleMenu(row.mpsid, $event)">
+                    <tabler-icon [icon]="iconDots" [size]="15"></tabler-icon>
+                  </button>
+                  <!-- Dropdown — positioned dynamically; flips up near the bottom of the viewport -->
+                  @if (openMenuId() === row.mpsid) {
+                    <div class="mps-menu-drop"
+                         [class.mps-menu-drop--up]="menuFlipUp()"
+                         [style.top.px]="menuTop()"
+                         [style.right.px]="menuRight()"
+                         (click)="$event.stopPropagation()">
+
+                      <!-- Edit -->
+                      <button class="mps-menu-item"
+                        (click)="openEdit(row); openMenuId.set(null)">
+                        <i class="ti ti-edit" style="font-size:13px"></i>
+                        {{ 'mps.edit' | transloco }}
+                      </button>
+
+                      <!-- Activate — only available for Draft lines -->
+                      @if (row.status === 'Draft') {
+                        <button class="mps-menu-item mps-menu-item-green"
+                          [disabled]="isTransitioning(row.mpsid)"
+                          (click)="activate(row); openMenuId.set(null)">
+                          <!-- Spinner shown while status transition is in progress -->
+                          @if (isTransitioning(row.mpsid)) {
+                            <span class="mps-act-spinner"></span>
+                          } @else {
+                            <i class="ti ti-circle-check" style="font-size:13px"></i>
+                          }
+                          {{ 'mps.activate' | transloco }}
+                        </button>
+                      }
+
+                      <div class="mps-menu-divider"></div>
+
+                      <!-- Close — Active lines show a confirmation dialog first -->
+                      <button class="mps-menu-item mps-menu-item-danger"
+                        [disabled]="isTransitioning(row.mpsid)"
+                        (click)="row.status === 'Active' ? requestClose(row) : close(row); openMenuId.set(null)">
+                        @if (isTransitioning(row.mpsid)) {
+                          <span class="mps-act-spinner"></span>
+                        } @else {
+                          <i class="ti ti-lock" style="font-size:13px"></i>
+                        }
+                        {{ 'mps.close' | transloco }}
+                      </button>
+
+                    </div>
+                  }
+                </div>
+              }
+            </td>
+
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Close Confirmation Dialog ──────────────────────── -->
+<!-- CLOSE CONFIRMATION DIALOG — shown when closing an Active MPS line -->
+<!-- Show: when confirmingCloseRow is set -->
+@if (confirmingCloseRow()) {
+  <!-- Backdrop click cancels the dialog -->
+  <div class="mps-overlay" (click)="cancelClose()">
+    <div class="mps-close-dialog" (click)="$event.stopPropagation()">
+
+      <h3 class="mps-close-dlg-title">
+        Close <span class="mps-close-dlg-id">MPS-{{ confirmingCloseRow()!.mpsidShort }}</span>?
+      </h3>
+      <p class="mps-close-dlg-body">This action will permanently close this line and cannot be undone.</p>
+
+      <div class="mps-close-dlg-acts">
+        <button class="mps-close-dlg-cancel" (click)="cancelClose()">
+          {{ 'mps.cancel' | transloco }}
+        </button>
+        <!-- Confirm button disabled while the API call is in flight -->
+        <button class="mps-close-dlg-confirm"
+          [disabled]="isTransitioning(confirmingCloseRow()!.mpsid)"
+          (click)="close(confirmingCloseRow()!)">
+          @if (isTransitioning(confirmingCloseRow()!.mpsid)) {
+            <span class="mps-act-spinner"></span>
+          }
+          {{ 'mps.close' | transloco }} line
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Create / Edit Modal ────────────────────────────── -->
+<!-- CREATE / EDIT MODAL — shared for both create and edit; modalMode() drives the title and submit label -->
+<!-- Show: when showModal is true -->
+<!-- Modal: create or edit MPS line -->
+@if (showModal()) {
+  <div class="mps-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="mps-modal">
+
+      <!-- Top accent strip -->
+      <div class="mps-modal-accent"></div>
+
+      <!-- Header -->
+      <div class="mps-modal-head">
+        <div class="mps-modal-head-left">
+          <div class="mps-modal-icon">
+            <i class="ti ti-calendar-time" style="font-size:18px;color:#A5B4FC"></i>
+          </div>
+          <div>
+            <!-- Title switches between "Create" and "Edit" based on modalMode() -->
+            <h2 class="mps-modal-title">
+              {{ modalMode() === 'create' ? ('mps.modal.createTitle' | transloco) : ('mps.modal.editTitle' | transloco) }}
+            </h2>
+            <p class="mps-modal-sub">
+              {{ modalMode() === 'create' ? ('mps.modal.createSub' | transloco) : ('mps.modal.editSub' | transloco) }}
+            </p>
+          </div>
+        </div>
+        <button class="mps-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <i class="ti ti-x" style="font-size:15px"></i>
+          <tabler-icon [icon]="iconX"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="mps-modal-divider"></div>
+
+      <!-- Body -->
+      <div class="mps-modal-body">
+
+        <!-- Product — dropdown in create mode; read-only in edit (product cannot change) -->
+        <div class="mps-field">
+          <label class="mps-label">
+            <i class="ti ti-package" style="font-size:13px;color:#635BFF"></i>
+            {{ 'mps.modal.finishedProduct' | transloco }} <span class="mps-required">*</span>
+          </label>
+          @if (modalMode() === 'create') 
+          {
+            <select class="mps-select" [(ngModel)]="fProductID" [disabled]="modalLoading()">
+              <option value="" disabled>{{ 'mps.modal.selectProduct' | transloco }}</option>
+              @for (p of mps.products(); track p.productID) 
+              {
+                <option [value]="p.productID">{{ p.title }}</option>
+              }
+            </select>
+          } 
+          @else {
+            <!-- Read-only in edit mode — product cannot change -->
+            <div class="mps-input mps-input-readonly">{{ editRow?.product }}</div>
+          }
+        </div>
+
+        <!-- Period Start + End — Planner sets both manually -->
+        <div class="mps-field-row">
+          <div class="mps-field">
+            <label class="mps-label">
+              <i class="ti ti-calendar" style="font-size:13px;color:#635BFF"></i>
+              {{ 'mps.modal.periodStart' | transloco }} <span class="mps-required">*</span>
+            </label>
+            <input type="date" class="mps-input" [(ngModel)]="fPeriodStart" [disabled]="modalLoading()"/>
+          </div>
+          <div class="mps-field">
+            <label class="mps-label">
+              <i class="ti ti-calendar-due" style="font-size:13px;color:#635BFF"></i>
+              {{ 'mps.modal.periodEnd' | transloco }} <span class="mps-required">*</span>
+            </label>
+            <input type="date" class="mps-input" [(ngModel)]="fPeriodEnd" [min]="fPeriodStart"[disabled]="modalLoading()"/>
+          </div>
+        </div>
+
+        <!-- Weekly demand inputs — one number field per week -->
+        <div class="mps-field">
+          <label class="mps-label">
+            <i class="ti ti-chart-bar" style="font-size:13px;color:#635BFF"></i>
+            {{ 'mps.modal.weeklyDemand' | transloco }} <span class="mps-required">*</span>
+          </label>
+          <div class="mps-weeks">
+            <div class="mps-week">
+              <span class="mps-week-label">WEEK 1</span>
+              <input type="number" class="mps-week-input" min="0" [(ngModel)]="fWeek1" [disabled]="modalLoading()"/>
+            </div>
+            <div class="mps-week">
+              <span class="mps-week-label">WEEK 2</span>
+              <input type="number" class="mps-week-input" min="0" [(ngModel)]="fWeek2" [disabled]="modalLoading()"/>
+            </div>
+            <div class="mps-week">
+              <span class="mps-week-label">WEEK 3</span>
+              <input type="number" class="mps-week-input" min="0" [(ngModel)]="fWeek3" [disabled]="modalLoading()"/>
+            </div>
+            <div class="mps-week">
+              <span class="mps-week-label">WEEK 4</span>
+              <input type="number" class="mps-week-input" min="0" [(ngModel)]="fWeek4" [disabled]="modalLoading()"/>
+            </div>
+          </div>
+          <!-- Live total preview — updates reactively as week fields change -->
+          <div class="mps-total-preview">
+            <span class="mps-total-label">{{ 'mps.modal.totalDemand' | transloco }}</span>
+            <span class="mps-total-value" [class.mps-total-zero]="fTotal === 0">
+              {{ fTotal }} {{ 'mps.modal.unitsAcross4Weeks' | transloco }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Error — shown when API returns a validation or server error -->
+        @if (modalError()) {
+          <div class="mps-modal-error">
+            <i class="ti ti-alert-circle" style="font-size:13px"></i>
+            {{ modalError() }}
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer — submit disabled until total demand > 0 and both dates are set -->
+      <div class="mps-modal-footer">
+        <div class="mps-modal-note">
+          <i class="ti ti-lock" style="font-size:12px"></i>
+          {{ 'mps.modal.accessNote' | transloco }}
+        </div>
+        <button class="mps-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="mps-modal-submit" (click)="onSubmit()" [disabled]="modalLoading() || fTotal === 0 || !fPeriodStart || !fPeriodEnd">
+          @if (modalLoading()) 
+          {
+            <span class="mps-modal-spinner"></span>{{ 'common.saving' | transloco }}
+          } 
+          @else 
+          {
+            <i class="ti ti-check" style="font-size:13px"></i>
+            {{ modalMode() === 'create' ? ('mps.modal.createBtn' | transloco) : ('common.save' | transloco) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

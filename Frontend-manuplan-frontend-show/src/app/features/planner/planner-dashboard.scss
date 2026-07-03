@@ -1,0 +1,400 @@
+// ── Planner Dashboard SCSS ────────────────────────────────────────────
+
+// ═══ PAGE HEADER ═════════════════════════════════════════════
+.pd-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  margin-bottom  : 20px;
+}
+
+// Small uppercase eyebrow label above the main page title
+.pd-greet {
+  font-size     : 11px;
+  color         : var(--text-accent);
+  letter-spacing: .6px;
+  margin-bottom : 4px;
+  font-weight   : 600;
+  text-transform: uppercase;
+}
+
+// Negative letter-spacing tightens large headings — intentional design choice
+.pd-title {
+  font-size     : 24px;
+  font-weight   : 600;
+  margin        : 0 0 5px;
+  color         : var(--text-primary);
+  letter-spacing: -.5px;
+}
+
+.pd-sub {
+  font-size  : 12.5px;
+  color      : var(--text-secondary);
+  display    : flex;
+  align-items: center;
+  gap        : 10px;
+  margin-top : 4px;
+}
+
+// Animated "live" pill — ::before draws the pulsing green dot
+.pd-live {
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  padding      : 4px 11px;
+  background   : rgba(16,185,129,.18);
+  border       : 1px solid rgba(16,185,129,.4);
+  border-radius: 99px;
+  font-size    : 11px;
+  color        : var(--status-success);
+  font-weight  : 600;
+
+  &::before {
+    content      : '';
+    width        : 6px;
+    height       : 6px;
+    border-radius: 50%;
+    background   : #10B981;
+    box-shadow   : 0 0 10px #10B981;
+    animation    : pulse 1.4s ease infinite;
+  }
+}
+
+// ═══ HEADER BUTTONS ══════════════════════════════════════════
+.pd-acts { display: flex; gap: 9px; }
+
+// Shared base shape for both ghost and primary header buttons
+.pd-btn-g, .pd-btn-p {
+  height       : 38px;
+  padding      : 0 14px;
+  border-radius: 10px;
+  font-size    : 13px;
+  font-weight  : 600;
+  border       : none;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  font-family  : inherit;
+}
+
+// Ghost button — uses card background to stay subtle
+.pd-btn-g {
+  background: var(--bg-card);
+  color     : var(--text-primary);
+  border    : 1px solid var(--border);
+  &:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-2px); }
+}
+
+// Primary CTA — animated gradient shifts on a loop via grad-shift keyframe
+.pd-btn-p {
+  background     : linear-gradient(135deg, #635BFF 0%, #7C3AED 50%, #00D4FF 100%);
+  background-size: 200% auto;
+  color          : #fff;
+  animation      : grad-shift 4s ease infinite;
+  box-shadow     : 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover { box-shadow: 0 10px 28px -4px rgba(99,91,255,.7); transform: translateY(-2px); }
+}
+
+// ═══ KPI STRIP ═══════════════════════════════════════════════
+// 3-column equal grid — matches the three top-level planning KPIs
+.pd-kpis {
+  display              : grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap                  : 12px;
+  margin-bottom        : 16px;
+}
+
+.pd-kpi-wrap {
+  cursor       : pointer;
+  border-radius: 12px;
+  transition   : transform .2s;
+  &:hover { transform: translateY(-2px); }
+}
+
+// ═══ MAIN GRID ═══════════════════════════════════════════════
+.pd-grid {
+  display              : grid;
+  grid-template-columns: 1fr;
+  gap                  : 12px;
+  margin-bottom        : 12px;
+}
+
+.pd-bars { margin-top: 14px; }
+
+// ═══ MRP CARD ROWS ═══════════════════════════════════════════
+// Divider lines between key-value pairs inside the MRP summary card
+.pd-mrp-row {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : center;
+  padding        : 10px 0;
+  border-bottom  : 1px solid var(--border);
+}
+.pd-mrp-l { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.pd-mrp-v { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+// ═══ LAST RUN CARD ═══════════════════════════════════════════
+.pd-run-status  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+// border-radius: 99px creates a fully pill-shaped badge regardless of text length
+.pd-run-badge   { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+.pd-run-ok      { background: rgba(16,185,129,.12); color: var(--status-success); border: 1px solid rgba(16,185,129,.3); }
+.pd-run-time    { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+.pd-run-green   { color: var(--status-success); font-weight: 700; }
+
+// "View All" link-style button with animated arrow via ::after
+.pd-view-all-btn {
+  height        : auto;
+  padding       : 4px 10px;
+  border-radius : 7px;
+  font-size     : 10.5px;
+  font-weight   : 600;
+  letter-spacing: .2px;
+  border        : 1px solid rgba(99,91,255,.4);
+  background    : linear-gradient(135deg, rgba(99,91,255,.15), rgba(124,58,237,.1));
+  color         : var(--text-accent);
+  cursor        : pointer;
+  font-family   : inherit;
+  display       : inline-flex;
+  align-items   : center;
+  gap           : 6px;
+  transition    : all .2s;
+  box-shadow    : 0 2px 8px -2px rgba(99,91,255,.25);
+
+  // Arrow slides right on hover — CSS-only micro-interaction
+  &::after {
+    content    : '→';
+    font-size  : 13px;
+    line-height: 1;
+    transition : transform .2s;
+  }
+
+  &:hover {
+    background  : linear-gradient(135deg, rgba(99,91,255,.28), rgba(124,58,237,.2));
+    border-color: rgba(99,91,255,.7);
+    box-shadow  : 0 4px 14px -2px rgba(99,91,255,.45);
+    transform   : translateY(-1px);
+    &::after { transform: translateX(3px); }
+  }
+}
+
+:host > app-card:last-child { margin-bottom: 0; }
+
+// ═══ TABLE — COLUMN WIDTH FIXES ══════════════════════════════
+// Clamp long product names so the table column doesn't blow out
+.pd-td-product {
+  max-width    : 180px;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+  white-space  : nowrap;
+}
+
+// Readiness column needs extra room for badge + button side-by-side
+.pd-th-readiness,
+.pd-td-readiness {
+  min-width: 200px;
+}
+
+// ═══ READINESS CELL — BADGE + BUTTON INLINE ══════════════════
+// flex-wrap: nowrap prevents badge and release button from stacking
+.pd-rd-cell {
+  display    : flex;
+  align-items: center;
+  gap        : 8px;
+  flex-wrap  : nowrap;
+}
+
+// ═══ RELEASE BUTTON ══════════════════════════════════════════
+// Compact inline button — flex-shrink: 0 keeps it from collapsing in tight cells
+.pd-btn-release {
+  height       : 22px;
+  padding      : 0 9px;
+  border-radius: 7px;
+  background   : linear-gradient(135deg, #635BFF, #7C3AED);
+  color        : #fff;
+  border       : none;
+  font-size    : 10.5px;
+  font-weight  : 600;
+  cursor       : pointer;
+  font-family  : inherit;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  white-space  : nowrap;
+  flex-shrink  : 0;
+  box-shadow   : 0 2px 8px -2px rgba(99,91,255,.5);
+  transition   : all .2s;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 4px 14px -2px rgba(99,91,255,.7);
+    transform : translateY(-1px);
+  }
+
+  // Releasing state — muted ghost style to indicate pending async operation
+  &.pd-btn-releasing,
+  &:disabled {
+    background: rgba(99,91,255,.2);
+    color     : var(--text-accent);
+    border    : 1px solid rgba(99,91,255,.3);
+    box-shadow: none;
+    cursor    : not-allowed;
+    transform : none;
+  }
+}
+
+// Small spinner shown inside the release button while awaiting API response
+.pd-release-spinner {
+  width        : 10px;
+  height       : 10px;
+  border       : 2px solid rgba(165,180,252,.3);
+  border-top-color: var(--text-accent);
+  border-radius: 50%;
+  animation    : pd-spin .7s linear infinite;
+  flex-shrink  : 0;
+}
+
+@keyframes pd-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ═══ BOM EXPANSION ═══════════════════════════════════════════
+// Expanded parent row gets a left accent bar via inset box-shadow
+.pd-row-wo {
+  cursor    : pointer;
+  transition: background .15s, box-shadow .15s;
+  &:hover {
+    background: var(--bg-hover);
+    box-shadow: inset 3px 0 0 #635BFF;
+  }
+  &.pd-row-expanded {
+    background   : var(--bg-hover);
+    box-shadow   : inset 3px 0 0 #635BFF;
+    border-bottom: none;
+    td { border-bottom: none; }
+  }
+}
+
+// Subtle tinted row that acts as a section header for BOM child rows
+.pd-row-bom-header td {
+  padding      : 6px 10px 4px;
+  background   : rgba(99,91,255,.06);
+  border-bottom: none;
+}
+
+.pd-bom-label {
+  display       : flex;
+  align-items   : center;
+  gap           : 5px;
+  font-size     : 10.5px;
+  font-weight   : 600;
+  color         : var(--text-accent);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+// Child BOM component rows are visually indented via bg-page colour
+.pd-row-bom td {
+  padding      : 8px 10px;
+  background   : var(--bg-page);
+  font-size    : 11.5px;
+  color        : var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+// Light mode gets a slightly warmer page background for BOM rows
+:host-context(body.light) .pd-row-bom td { background: #F8FAFC; }
+
+.pd-row-bom-th td {
+  padding   : 5px 10px;
+  background: var(--bg-page);
+}
+:host-context(body.light) .pd-row-bom-th td { background: #F1F5F9; }
+
+.pd-bom-th {
+  font-size     : 10px;
+  font-weight   : 700;
+  color         : var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.pd-bom-name { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.pd-bom-id   { display: block; font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+// ═══ MATERIAL DOT (OPTION C) ═════════════════════════════════
+// Dot + text inline — white-space: nowrap prevents wrapping on small columns
+.pd-mat {
+  display    : inline-flex;
+  align-items: center;
+  gap        : 6px;
+  font-size  : 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pd-mat-dot {
+  width        : 7px;
+  height       : 7px;
+  border-radius: 50%;
+  flex-shrink  : 0;
+}
+
+// Each colour variant sets the dot's glow and text colour to match status semantics
+.pd-mat-green { color: var(--status-success); .pd-mat-dot { background: #10B981; box-shadow: 0 0 6px rgba(16,185,129,.5); } }
+.pd-mat-red   { color: var(--status-danger);  .pd-mat-dot { background: #EF4444; box-shadow: 0 0 6px rgba(239,68,68,.5); } }
+.pd-mat-yellow{ color: var(--status-warning); .pd-mat-dot { background: #FBBF24; box-shadow: 0 0 6px rgba(251,191,36,.5); } }
+.pd-mat-grey  { color: var(--text-muted);     .pd-mat-dot { background: #475569; box-shadow: none; } }
+
+// Yellow text is too pale on a white background — darken it for light mode
+:host-context(body.light) .pd-mat-yellow { color: #D97706; }
+
+// ═══ EMPTY / LOADING ═════════════════════════════════════════
+.pd-empty,
+.pd-tbl-center { text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 12px; }
+.pd-tbl-empty  { font-style: italic; }
+
+// ═══ READINESS BADGES ════════════════════════════════════════
+.pd-readiness {
+  font-size    : 10.5px;
+  font-weight  : 600;
+  padding      : 3px 10px;
+  border-radius: 99px;
+  white-space  : nowrap;
+}
+
+// "Ready" badge pulses with a soft glow to draw attention
+.pd-readiness-ready {
+  background: rgba(16,185,129,.18);
+  color     : var(--status-success);
+  border    : 1px solid rgba(16,185,129,.4);
+  box-shadow: 0 0 8px rgba(16,185,129,.2);
+  animation : pd-glow-pulse 2s ease infinite;
+}
+
+.pd-readiness-partial {
+  background: rgba(251,191,36,.15);
+  color     : var(--status-warning);
+  border    : 1px solid rgba(251,191,36,.3);
+}
+
+.pd-readiness-waiting {
+  background: rgba(251,191,36,.12);
+  color     : var(--status-warning);
+  border    : 1px solid rgba(251,191,36,.3);
+}
+
+// Amber on white needs darkening to stay readable
+:host-context(body.light) .pd-readiness-partial,
+:host-context(body.light) .pd-readiness-waiting { color: #D97706; }
+
+// Released orders are dimmed — they no longer need action
+.pd-readiness-released {
+  background: rgba(99,91,255,.12);
+  color     : var(--text-accent);
+  border    : 1px solid rgba(99,91,255,.25);
+  opacity   : .7;
+}
+
+@keyframes pd-glow-pulse {
+  0%,100% { box-shadow: 0 0 6px rgba(16,185,129,.2); }
+  50%     { box-shadow: 0 0 14px rgba(16,185,129,.4); }
+}

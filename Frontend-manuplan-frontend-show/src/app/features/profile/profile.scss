@@ -1,0 +1,155 @@
+// Profile page — user's own identity & account
+.profile-page { padding: 0; }
+
+// ── Hero strip ──
+.profile-hero { margin-bottom: 24px; }
+
+// Avatar container — gradient background shows when no photo is uploaded
+.hero-avatar-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(99,91,255,.4);
+  // Soft purple glow frames the avatar
+  box-shadow: 0 0 24px rgba(99,91,255,.25);
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #635BFF, #7C3AED);
+}
+
+.hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  // object-fit: cover prevents the photo from stretching inside the circle
+  object-fit: cover;
+  display: block;
+}
+
+// Initials fallback — shown when the user has no profile photo
+.hero-avatar {
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.hero-name {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: var(--text-primary);
+  margin: 0 0 6px;
+}
+
+.hero-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+
+  // Monospace font for role/ID values keeps them visually distinct
+  .font-mono { color: var(--text-muted); }
+}
+
+// ── Form fields ──
+.field-grp {
+  margin-bottom: 16px;
+
+  &:last-child { margin-bottom: 0; }
+}
+
+// All-caps micro-label above each field — consistent with settings pattern
+.field-l {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+// Read-only field styled like an input but not interactive
+.field-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  min-height: 40px;
+  justify-content: center;
+}
+
+// Small italic note under read-only fields explaining why they can't be edited
+.readonly-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.field-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
+// !important overrides Bootstrap's .form-control rules on the input element
+.input {
+  height: 38px;
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  color: var(--text-primary) !important;
+  outline: none;
+  transition: all .2s;
+  font-family: inherit !important;
+  width: 100%;
+
+  &::placeholder { color: var(--text-muted); }
+
+  &:focus {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 3px rgba(99,91,255,.15) !important;
+  }
+}
+
+// ── Account info grid ──
+// Two-column key/value grid for displaying account metadata
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 32px;
+  margin: 0;
+}
+
+.account-item {
+  // dt is the field label, dd is the value — reset browser indent on dd
+  dt {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  dd {
+    font-size: 13px;
+    color: var(--text-primary);
+    margin: 0;
+    // Long UUIDs or email addresses need to wrap rather than overflow
+    word-break: break-all;
+  }
+}
+
+// Stack to single column on narrow viewports
+@media (max-width: 640px) {
+  .account-grid { grid-template-columns: 1fr; }
+}

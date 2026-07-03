@@ -1,0 +1,278 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────────── -->
+  <!-- Header — subtitle shows filtered count vs. total to reflect active filter state -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'inv.eyebrow' | transloco }}</div>
+      <h1 class="page-title">{{ 'inv.movementsTitle' | transloco }}</h1>
+      <p class="page-sub">
+        {{ filtered().length }} {{ 'inv.pagerOf' | transloco }} {{ allRows().length }} {{ 'inv.movementsShownSuffix' | transloco }}
+      </p>
+    </div>
+    <!-- Actions: clear filters / refresh / record PO receipt -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="resetFilters()">
+        {{ 'inv.btnClearFilters' | transloco }}
+      </button>
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'inv.btnRefresh' | transloco }}
+      </button>
+      <!-- PO Receipt button — role-gated; opens modal to record incoming goods from a supplier -->
+      @if (canRecordReceipt()) {
+        <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openPoModal()">
+          <tabler-icon [icon]="icons.plus" [size]="14" />
+          {{ 'inv.btnRecordPoReceipt' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ───────────────────────────────────────────────────────── -->
+  <!-- Filters — search + reason-type dropdown; both reset currentPage to 1 on change -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by product ID or reference number -->
+      <input class="search-input w-100"
+             [placeholder]="'inv.searchProductOrReference' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event); currentPage.set(1)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'inv.filterType' | transloco }}</span>
+      <!-- Loop: one option per movement reason code -->
+      <!-- reasonFilters is an array of movement reason codes; reasonLabels maps them to display names -->
+      <select class="filter-select"
+              [ngModel]="reasonFilter()"
+              (ngModelChange)="reasonFilter.set($event); currentPage.set(1)">
+        @for (r of reasonFilters; track r) {
+          <option [value]="r">{{ reasonLabels[r] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────────────── -->
+  <!-- Table: movement history — loading/error/empty guards before paginated rows -->
+  <app-card class="d-block">
+
+    <!-- Show: when API returns an error -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading or when no movements match filters -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'inv.loadingMovements' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'inv.emptyMovements' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'inv.colMovementId' | transloco }}</th>
+              <th>{{ 'inv.colProduct' | transloco }}</th>
+              <th>{{ 'inv.colType' | transloco }}</th>
+              <th>{{ 'inv.colQty' | transloco }}</th>
+              <th>{{ 'inv.colLocation' | transloco }}</th>
+              <th>{{ 'inv.colLotBatch' | transloco }}</th>
+              <th>{{ 'inv.colTimestamp' | transloco }}</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per movement on the current page -->
+            @for (row of paged(); track trackByMv($index, row)) {
+              <tr>
+                <td>
+                  <span class="mono-id">{{ row.shortId }}</span>
+                </td>
+                <td>
+                  <div class="mono-text">{{ row.shortPid }}</div>
+                  <div class="text-muted-sm">{{ row.productID }}</div>
+                </td>
+                <td>
+                  <!-- reason-pill colour variant is computed by reasonVariantClass (receipt, issue, adjustment, etc.) -->
+                  <span class="reason-pill" [ngClass]="reasonVariantClass(row.reasonVariant)">
+                    {{ row.reasonLabel }}
+                  </span>
+                </td>
+                <td>
+                  <!-- qty-inbound = green positive, qty-outbound = red negative -->
+                  <span [class]="row.isInbound ? 'qty-inbound' : 'qty-outbound'">
+                    {{ row.qtySign }}
+                  </span>
+                </td>
+                <td>
+                  <span class="text-secondary" style="font-size:12px">{{ row.locationName }}</span>
+                </td>
+                <td>
+                  <!-- Field: lot/batch number for traceability -->
+                  <span class="mono-text" style="font-size:11px">{{ row.lotBatch }}</span>
+                </td>
+                <td>
+                  <div>{{ row.timestamp }}</div>
+                  <div class="text-muted-sm">{{ row.relativeTime }}</div>
+                </td>
+                <td>
+                  <!-- canReleaseRow checks role + row.isOnHold; releasingId tracks the in-flight request -->
+                  @if (canReleaseRow(row)) {
+                    <button class="btn btn-sm btn-primary"
+                            [disabled]="releasingId() === row.movementID"
+                            (click)="releaseHold(row)">
+                      @if (releasingId() === row.movementID) {
+                        <span class="btn-spinner"></span> Releasing…
+                      } @else {
+                        Release Hold
+                      }
+                    </button>
+                  } @else if (row.isReversed) {
+                    <!-- Reversed badge shown when a movement has been cancelled/undone -->
+                    <span class="reason-pill r-info">Reversed</span>
+                  } @else {
+                    <span class="text-muted-sm">{{ row.statusLabel }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── Pagination ─────────────────────────────────────────────────── -->
+      <!-- Show: only when there is more than one page -->
+      @if (totalPages() > 1) {
+        <!-- Actions: previous / next page -->
+        <div class="pager d-flex justify-content-between align-items-center mt-3">
+          <span class="pager-info">{{ 'inv.pagerPage' | transloco }} {{ currentPage() }} {{ 'inv.pagerOf' | transloco }} {{ totalPages() }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === 1" (click)="prevPage()">{{ 'inv.btnPrevious' | transloco }}</button>
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === totalPages()" (click)="nextPage()">{{ 'inv.btnNext' | transloco }}</button>
+          </div>
+        </div>
+      }
+    }
+  </app-card>
+
+</div>
+
+<!-- ── PO Receipt Modal ───────────────────────────────────────────────── -->
+<!-- Modal: PO receipt — record incoming goods from a supplier -->
+<app-modal
+  [show]="showPoModal()"
+  [title]="'inv.modalPoReceiptTitle' | transloco"
+  [subtitle]="'inv.modalPoReceiptSubtitle' | transloco"
+  size="sm"
+  (closed)="closePoModal()">
+
+  <!-- Form: record PO receipt -->
+  <div class="po-form">
+
+    <!-- Info banner explains what this form does before the user fills it in -->
+    <div class="form-hint" style="background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.2);border-radius:6px;padding:8px 10px;margin-bottom:12px">
+      {{ 'inv.poReceiptInfoBanner' | transloco }}
+    </div>
+
+    <!-- Field: product name — raw materials only -->
+    <!-- Product Name Dropdown — only raw materials are eligible for PO receipt -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.lblProductName' | transloco }} <span class="req">*</span></label>
+      <!-- Dropdown disabled until rawMaterials() has loaded from the API -->
+      <select class="form-ctrl"
+              [(ngModel)]="poForm().productID"
+              [disabled]="isSubmitting() || !productDropdownLoaded()">
+        <option value="">{{ 'inv.optSelectRawMaterial' | transloco }}</option>
+        <!-- Loop: one option per available raw material -->
+        @for (product of rawMaterials(); track product.productID) {
+          <option [value]="product.productID">
+            {{ product.title }} ({{ product.sku }})
+          </option>
+        }
+      </select>
+      <div class="form-hint">{{ 'inv.hintRawMaterialsOnly' | transloco }}</div>
+    </div>
+
+    <!-- Location (Read-only) — PO receipts always go to the Raw Material Store -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.colLocation' | transloco }} <span class="req">*</span></label>
+      <input type="text"
+             class="form-ctrl"
+             value="Raw Material Store"
+             disabled
+             readonly />
+      <div class="form-hint">{{ 'inv.hintAutoAssigned' | transloco }}</div>
+    </div>
+
+    <!-- Field: quantity received -->
+    <!-- Quantity -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.lblQuantityReceived' | transloco }} <span class="req">*</span></label>
+      <input type="number"
+             min="1"
+             class="form-ctrl"
+             [(ngModel)]="poForm().quantity"
+             [placeholder]="'inv.phQuantity' | transloco"
+             [disabled]="isSubmitting()" />
+    </div>
+
+    <!-- Field: lot/batch number -->
+    <!-- Lot Batch — required for traceability; used to link stock to a specific delivery -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.lblLotBatchNumber' | transloco }} <span class="req">*</span></label>
+      <input type="text"
+             class="form-ctrl"
+             [(ngModel)]="poForm().lotBatch"
+             [placeholder]="'inv.phLotBatch' | transloco"
+             [disabled]="isSubmitting()" />
+      <div class="form-hint">{{ 'inv.hintTraceability' | transloco }}</div>
+    </div>
+
+    <!-- Supplier Name — optional reference field; not used in stock calculations -->
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.lblSupplierName' | transloco }} <span style="color:var(--text-muted);font-weight:400;font-size:10.5px">{{ 'inv.optionalSuffix' | transloco }}</span></label>
+      <input type="text"
+             class="form-ctrl"
+             [(ngModel)]="poForm().supplierName"
+             [placeholder]="'inv.phSupplier' | transloco"
+             [disabled]="isSubmitting()" />
+    </div>
+
+    <!-- Show: when the submit API returns a validation error -->
+    <!-- Error -->
+    @if (poError()) {
+      <div class="form-error">
+        <tabler-icon [icon]="icons.alert" [size]="13" style="flex-shrink:0;margin-top:1px" />
+        {{ poError() }}
+      </div>
+    }
+
+  </div>
+
+  <!-- Actions: cancel / submit PO receipt -->
+  <div modal-footer>
+    <button type="button"
+            class="btn btn-ghost"
+            [disabled]="isSubmitting()"
+            (click)="closePoModal()">
+      {{ 'inv.btnCancel' | transloco }}
+    </button>
+    <!-- Submit disabled until isPoFormValid() passes required field checks -->
+    <button type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            [disabled]="!isPoFormValid() || isSubmitting()"
+            (click)="submitPoReceipt()">
+      @if (isSubmitting()) {
+        <span class="btn-spinner"></span> {{ 'inv.btnRecording' | transloco }}
+      } @else {
+        <tabler-icon [icon]="icons.pkg" [size]="14" />
+        {{ 'inv.btnRecordReceipt' | transloco }}
+      }
+    </button>
+  </div>
+
+</app-modal>

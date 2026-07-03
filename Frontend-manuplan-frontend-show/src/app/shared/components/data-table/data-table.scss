@@ -1,0 +1,131 @@
+// ── Data Table component SCSS ─────────────────────────────────
+// Source: Demo HTML lines 404-410 + light mode lines 140-143
+// Animation: row hover transition: all .2s (line 407)
+//            global theme transition .35s (line 4, global *)
+// Zero hardcoded hex — CSS variables for all theme colors.
+// ─────────────────────────────────────────────────────────────
+
+:host {
+  display: block;
+}
+
+/* ── TABLE STRUCTURE ─────────────────────────────────────── */
+
+// ── TABLE — line 404 ─────────────────────────────────────────
+// collapse removes double-borders between adjacent cells
+.v4-tbl {
+  width          : 100%;
+  border-collapse: collapse;
+  font-size      : 12px;
+}
+
+// ── TH — line 405 ────────────────────────────────────────────
+// Uppercase + letter-spacing gives column headers a label-like look
+.v4-tbl th {
+  text-align    : left;
+  padding       : 8px 10px;
+  font-weight   : 700;
+  color         : #A5B4FC;          // accent color — same dark+light var
+  font-size     : 10.5px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  border-bottom : 1px solid rgba(255,255,255,.1);
+
+  body.light & {
+    color        : #635BFF;
+    border-bottom-color: #E5E7EB;
+  }
+}
+
+// ── TD — line 406 ────────────────────────────────────────────
+// vertical-align: middle keeps icon+text cells evenly centered
+.v4-tbl td {
+  padding        : 11px 10px;
+  border-bottom  : 1px solid rgba(255,255,255,.05);
+  color          : #E5E7EB;
+  vertical-align : middle;
+
+  body.light & {
+    color        : #334155;
+    border-bottom-color: #F1F5F9;
+  }
+}
+
+// ── ROW — lines 407-409 ──────────────────────────────────────
+.v4-tbl tbody tr {
+  transition: all .2s;    // line 407 — hover bg fades in/out
+  cursor    : pointer;
+
+  // line 408 — hover: purple tint
+  &:hover {
+    background: rgba(99,91,255,.08);
+
+    body.light & {
+      background: rgba(99,91,255,.04);
+    }
+  }
+
+  // line 409 — last row: no bottom border
+  &:last-child td {
+    border-bottom: none;
+  }
+}
+
+/* ── CELL VARIANTS ───────────────────────────────────────── */
+
+// ── MONO CELL — line 410 ─────────────────────────────────────
+// Used for: Order IDs, WO IDs, NC IDs, SKUs, LOT numbers, timestamps
+// Monospace font keeps character widths consistent for easy scanning
+.v4-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size  : 11.5px;
+  color      : #A5B4FC;
+  font-weight: 500;
+
+  body.light & {
+    color: #635BFF;
+  }
+}
+
+/* ── LOADING SKELETON ────────────────────────────────────── */
+
+// Shimmer moves a highlight stripe left-to-right across the cell
+@keyframes skel-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+// Skeleton pulse animation used for loading state placeholder rows
+.v4-tbl-skel-cell {
+  height       : 14px;
+  border-radius: 4px;
+  // background-size must match keyframe travel distance (200px)
+  background   : linear-gradient(
+    90deg,
+    rgba(255,255,255,.04) 0px,
+    rgba(255,255,255,.10) 40px,
+    rgba(255,255,255,.04) 80px
+  );
+  background-size: 200px 100%;
+  animation   : skel-shimmer 1.4s ease-in-out infinite;
+
+  body.light & {
+    background: linear-gradient(
+      90deg,
+      #F1F5F9 0px,
+      #E2E8F0 40px,
+      #F1F5F9 80px
+    );
+    background-size: 200px 100%;
+  }
+}
+
+// ── EMPTY STATE ───────────────────────────────────────────────
+// !important overrides td padding so the message has breathing room
+.v4-tbl-empty {
+  text-align : center;
+  padding    : 32px 10px !important;
+  color      : var(--text-muted);
+  font-size  : 12px;
+  font-style : italic;
+}

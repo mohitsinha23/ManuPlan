@@ -1,0 +1,207 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">Inventory Configuration</div>
+      <h1 class="page-title">Lot Thresholds</h1>
+      <p class="page-sub">Set minimum stock levels for raw materials at Raw Material Store</p>
+    </div>
+    <!-- Actions: refresh / create new threshold -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2"
+              (click)="fetch()"
+              [disabled]="isLoading()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" [class.spin]="isLoading()" />
+        {{ isLoading() ? 'Loading…' : 'Refresh' }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openCreateModal()">
+        <tabler-icon [icon]="icons.plus" [size]="14" />
+        New Threshold
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Error Banner ──────────────────────────────────────────────────── -->
+  <!-- Show: when API returns an error -->
+  @if (errorMsg()) {
+    <div class="error-banner d-flex align-items-center gap-2 mb-3">
+      <tabler-icon [icon]="icons.x" [size]="14" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── Table ─────────────────────────────────────────────────────────── -->
+  <!-- Table: lot thresholds list -->
+  <app-card>
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading-state">Loading thresholds…</div>
+
+    <!-- Show: when no thresholds have been configured yet -->
+    } @else if (thresholds().length === 0) {
+      <div class="empty-state">
+        <tabler-icon [icon]="icons.plus" [size]="32" class="empty-icon" />
+        <p>No thresholds configured yet.</p>
+        <button class="btn btn-primary" (click)="openCreateModal()">Create First Threshold</button>
+      </div>
+
+    } @else {
+      <div class="table-responsive">
+        <table class="threshold-table">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th>Lot Batch</th>
+              <th>Threshold Qty</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per threshold -->
+            @for (t of thresholds(); track t.thresholdID) {
+              <tr [class.inactive]="!t.isActive">
+                <td>
+                  <span class="product-name">{{ productName(t.productID) }}</span>
+                </td>
+                <td>{{ t.lotBatch }}</td>
+                <td class="qty-cell">{{ t.thresholdQuantity }}</td>
+                <td>
+                  <!-- status-success = Active (green), status-inactive = greyed out -->
+                  <span class="status-pill"
+                        [class.status-success]="t.isActive"
+                        [class.status-inactive]="!t.isActive">
+                    {{ t.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="date-cell">{{ t.createdAt | date:'short' }}</td>
+                <td class="actions-cell">
+                  <!-- Actions: edit / delete threshold -->
+                  <button class="btn-icon" title="Edit" (click)="openEditModal(t)">
+                    <tabler-icon [icon]="icons.edit" [size]="16" />
+                  </button>
+                  <button class="btn-icon btn-danger" title="Delete" (click)="deleteThreshold(t.thresholdID)">
+                    <tabler-icon [icon]="icons.trash" [size]="16" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+  <!-- ── Create / Edit Threshold Modal ─────────────────────────────────── -->
+  <!-- Modal: create or edit threshold -->
+  <app-modal [show]="showModal()" (closed)="closeModal()">
+
+    <div class="modal-header">
+      <h2>{{ isEditing() ? 'Edit Threshold' : 'New Threshold' }}</h2>
+    </div>
+
+    <!-- Form: create or edit threshold -->
+    <form [formGroup]="formGroup" class="modal-body">
+
+      <!-- Location is always Raw Material Store — displayed but not editable -->
+      <div class="form-group">
+        <label>Location</label>
+        <div class="form-static-value">Raw Material Store</div>
+      </div>
+
+      <!-- Show: edit mode — product and lot locked because they form the unique key -->
+      @if (isEditing()) {
+
+        <!-- Edit mode: product + lot are locked (they form the unique key) -->
+        <div class="form-group">
+          <label>Material</label>
+          <div class="form-static-value">{{ productName(formGroup.get('productID')?.value ?? '') }}</div>
+        </div>
+        <div class="form-group">
+          <label>Lot Batch</label>
+          <div class="form-static-value">{{ formGroup.get('lotBatch')?.value }}</div>
+        </div>
+
+      } @else {
+
+        <!-- Show: create mode — material dropdown populated from Raw Material Store inventory -->
+        <!-- Create mode: material dropdown populated from Raw Material Store inventory -->
+        <div class="form-group">
+          <label for="productID">Material *</label>
+          <!-- Show: only when loading materials -->
+          @if (isLoadingForm()) {
+            <div class="form-static-value muted">Loading materials…</div>
+          <!-- Show: when no raw materials are found in the store -->
+          } @else if (availableProducts().length === 0) {
+            <div class="form-static-value muted">No raw materials found in Raw Material Store</div>
+          } @else {
+            <!-- Field: material selection dropdown -->
+            <select id="productID"
+                    class="form-control"
+                    formControlName="productID"
+                    (change)="onProductChange($any($event.target).value)">
+              <option value="">— Select material —</option>
+              <!-- Loop: one option per available raw material -->
+              @for (mat of availableProducts(); track mat.productID) {
+                <option [value]="mat.productID">{{ mat.title }} ({{ mat.sku }})</option>
+              }
+            </select>
+          }
+        </div>
+
+        <!-- Lot batch auto-populated when a material is selected -->
+        <div class="form-group">
+          <label for="lotBatch">Lot Batch *</label>
+          <!-- Show: prompt to pick a material first -->
+          @if (!selectedProductId()) {
+            <div class="form-control form-control-placeholder">Select a material first</div>
+          <!-- Show: when no lots exist for the selected material -->
+          } @else if (availableLots().length === 0) {
+            <div class="form-static-value muted">No lots found for this material</div>
+          } @else {
+            <!-- Field: lot batch selection dropdown -->
+            <!-- Loop: one option per available lot -->
+            <select id="lotBatch"
+                    class="form-control"
+                    formControlName="lotBatch">
+              <option value="">— Select lot —</option>
+              @for (lot of availableLots(); track lot) {
+                <option [value]="lot">{{ lot }}</option>
+              }
+            </select>
+          }
+        </div>
+
+      }
+
+      <!-- Threshold quantity — the only field always editable -->
+      <div class="form-group">
+        <label for="thresholdQuantity">Threshold Quantity *</label>
+        <!-- Field: minimum stock level that triggers an alert -->
+        <input id="thresholdQuantity"
+               type="number"
+               class="form-control"
+               formControlName="thresholdQuantity"
+               min="1"
+               step="0.01"
+               placeholder="e.g. 50" />
+        <small class="form-text">Alert fires when stock drops to or below this quantity</small>
+      </div>
+
+    </form>
+
+    <!-- Actions: cancel / save threshold -->
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closeModal()" [disabled]="isSaving()">Cancel</button>
+      <button class="btn btn-primary"
+              (click)="saveThreshold()"
+              [disabled]="formGroup.invalid || isSaving()">
+        {{ isSaving() ? 'Saving…' : (isEditing() ? 'Update Threshold' : 'Save Threshold') }}
+      </button>
+    </div>
+
+  </app-modal>
+
+</div>

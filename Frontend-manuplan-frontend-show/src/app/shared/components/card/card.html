@@ -1,0 +1,31 @@
+<!-- ── Card Component ──────────────────────────────────── -->
+<!-- .v4-card wrapper — accent class drives bg variant -->
+<div class="v4-card" [class]="'v4-card--' + accent">
+
+  <!-- Show: only when a title input is provided -->
+  @if (title) {
+    <div class="v4-ch">
+
+      <!-- ── Card Header ──────────────────────────────────── -->
+      <!-- Left: title + subtitle -->
+      <div>
+        <!-- Show: only when title input is bound -->
+        @if (title) {
+          <h3 class="v4-ct">{{ title }}</h3>
+        }
+        <!-- Show: only when subtitle input is bound -->
+        @if (subtitle) {
+          <p class="v4-cs">{{ subtitle }}</p>
+        }
+      </div>
+
+      <!-- Right: [actions] slot — parent can project a pill, icon, or button here -->
+      <ng-content select="[actions]" />
+
+    </div>
+  }
+
+  <!-- Default slot — card body content projected from the parent -->
+  <ng-content />
+
+</div>

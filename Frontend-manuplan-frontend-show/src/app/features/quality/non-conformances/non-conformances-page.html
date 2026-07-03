@@ -1,0 +1,259 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'qual.eyebrow' | transloco }}</div>
+      <h1 class="page-title">{{ 'qual.ncsTitle' | transloco }}</h1>
+      <!-- Critical open count highlighted in red — these need immediate attention -->
+      <p class="page-sub">
+        {{ allRows().length }} {{ 'qual.total' | transloco }}
+        @if (openCritical() > 0) {
+          · <span style="color:#FCA5A5;font-weight:600">{{ openCritical() }} {{ 'qual.criticalOpen' | transloco }}</span>
+        }
+      </p>
+    </div>
+    <!-- Actions: raise NC / refresh -->
+    <div class="d-flex gap-2">
+      <!-- Raise NC button is role-gated -->
+      @if (canCreate()) {
+        <button class="btn btn-primary" (click)="openCreate()">
+          <tabler-icon [icon]="icons.plus" [size]="14" />
+          {{ 'qual.raiseNC' | transloco }}
+        </button>
+      }
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'common.refresh' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Filters ───────────────────────────────────────────────── -->
+  <!-- Two independent filters: severity (Critical/Major/Minor) and status lifecycle -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <!-- Field: search non-conformances -->
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <input class="search-input w-100"
+             [placeholder]="'qual.searchNCsPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <!-- NCR severity: Critical (safety/compliance), Major (significant defect), Minor (cosmetic) -->
+      <span class="filter-label">{{ 'qual.severity' | transloco }}</span>
+      <select class="filter-select"
+              [ngModel]="sevFilter()"
+              (ngModelChange)="sevFilter.set($event)">
+        <option value="All">{{ 'qual.filterAll' | transloco }}</option>
+        <option value="Critical">{{ 'qual.sevCritical' | transloco }}</option>
+        <option value="Major">{{ 'qual.sevMajor' | transloco }}</option>
+        <option value="Minor">{{ 'qual.sevMinor' | transloco }}</option>
+      </select>
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <!-- NC status flow: Open → UnderReview → Resolved → Closed -->
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <select class="filter-select"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event)">
+        <option value="All">{{ 'qual.filterAll' | transloco }}</option>
+        <option value="Open">{{ 'qual.statusOpen' | transloco }}</option>
+        <option value="UnderReview">{{ 'qual.statusUnderReview' | transloco }}</option>
+        <option value="Resolved">{{ 'qual.statusResolved' | transloco }}</option>
+        <option value="Closed">{{ 'qual.statusClosed' | transloco }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────── -->
+  <app-card class="d-block">
+
+    <!-- Show: when error -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'qual.loadingNCs' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'qual.noNCsMatch' | transloco }}</div>
+    } @else {
+      <!-- Table: non-conformances list -->
+      <div class="table-responsive">
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'qual.colNCId' | transloco }}</th>
+              <th>{{ 'qual.colWorkOrder' | transloco }}</th>
+              <th>{{ 'qual.colDescription' | transloco }}</th>
+              <th>{{ 'qual.severity' | transloco }}</th>
+              <th>{{ 'common.status' | transloco }}</th>
+              <th>{{ 'qual.colDetected' | transloco }}</th>
+              <!-- Actions column only rendered for users who can close NCs -->
+              @if (canCreate()) { <th>{{ 'common.actions' | transloco }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per non-conformance -->
+            <!-- critical-row CSS highlights open Critical NCs with a red row background -->
+            @for (row of filtered(); track trackByNC($index, row)) {
+              <tr [class.critical-row]="row.severity.toLowerCase() === 'critical' && row.status.toLowerCase() === 'open'">
+                <td><span class="mono-id">{{ row.shortId }}</span></td>
+                <td><span class="mono-text">{{ row.shortWoid }}</span></td>
+                <td>
+                  <span class="notes-cell" style="max-width:240px">{{ row.description }}</span>
+                </td>
+                <td>
+                  <!-- sev-badge variant: sev-critical (red), sev-major (orange), sev-minor (yellow) -->
+                  <span class="sev-badge" [ngClass]="severityClass(row.severityVariant)">
+                    {{ row.severity }}
+                  </span>
+                </td>
+                <td>
+                  <!-- 'UnderReview' is normalized to display-friendly "Under Review" -->
+                  <span class="status-pill"
+                        [class.status-success]="row.statusVariant === 'success'"
+                        [class.status-danger]="row.statusVariant === 'danger'"
+                        [class.status-warning]="row.statusVariant === 'warning'"
+                        [class.status-info]="row.statusVariant === 'info'">
+                    {{ row.status === 'UnderReview' ? 'Under Review' : row.status }}
+                  </span>
+                </td>
+                <td>{{ row.raisedAt }}</td>
+                @if (canCreate()) {
+                  <td>
+                    <!-- canClose() checks if the NC is in a closeable state (not already Closed) -->
+                    @if (canClose(row)) {
+                      <button class="btn-action btn-action-complete"
+                              [disabled]="isClosing(row.ncID)"
+                              (click)="closeNC(row)">
+                        @if (isClosing(row.ncID)) {
+                          <span class="btn-action-spinner"></span>
+                        } @else {
+                          <tabler-icon [icon]="icons.close" [size]="12" />
+                        }
+                        {{ isClosing(row.ncID) ? '…' : ('common.close' | transloco) }}
+                      </button>
+                    } @else {
+                      <span class="no-action">—</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+</div>
+
+<!-- ── Raise NC Modal ─────────────────────────────────────────── -->
+<!-- Modal: raise a new non-conformance -->
+<app-modal [show]="showCreate()"
+           [title]="'qual.raiseNCTitle' | transloco"
+           size="sm"
+           (closed)="closeCreate()">
+
+  <!-- Form: raise non-conformance -->
+  <div class="form-group">
+    <!-- NC must be linked to an existing work order to trace it back to production -->
+    <!-- Field: related work order -->
+    <label class="form-label">{{ 'qual.fieldWorkOrder' | transloco }} <span style="color:#f87171">*</span></label>
+    <select class="form-control"
+            [ngModel]="form().relatedWOID"
+            (ngModelChange)="patchForm({ relatedWOID: $event })">
+      <option value="" disabled>{{ 'qual.selectWorkOrder' | transloco }}</option>
+      <!-- Loop: one option per work order -->
+      @for (wo of workOrders(); track wo.woid) {
+        <option [value]="wo.woid">{{ wo.shortId }} · {{ wo.status }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="form-group">
+    <!-- Severity determines escalation path and SLA for resolution -->
+    <!-- Field: NC severity -->
+    <label class="form-label">{{ 'qual.severity' | transloco }} <span style="color:#f87171">*</span></label>
+    <select class="form-control"
+            [ngModel]="form().severity"
+            (ngModelChange)="patchForm({ severity: $event })">
+      <!-- Loop: one option per severity level -->
+      @for (s of severities; track s) {
+        <option [value]="s">{{ s }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Field: NC description -->
+  <div class="form-group">
+    <label class="form-label">{{ 'qual.colDescription' | transloco }} <span style="color:#f87171">*</span></label>
+    <textarea class="form-control"
+              rows="4"
+              [placeholder]="'qual.describeNCPlaceholder' | transloco"
+              [ngModel]="form().description"
+              (ngModelChange)="patchForm({ description: $event })"></textarea>
+  </div>
+
+  <!-- Show: when error -->
+  @if (formError()) {
+    <div class="error-banner mt-2">{{ formError() }}</div>
+  }
+
+  <!-- Actions: cancel / raise NC -->
+  <div modal-footer>
+    <button class="btn btn-ghost" (click)="closeCreate()" [disabled]="isSaving()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+    <!-- Spinner replaces icon during save; button disabled to prevent double-submit -->
+    <button class="btn btn-primary" (click)="submitCreate()" [disabled]="isSaving()">
+      @if (isSaving()) { <span class="btn-spinner"></span> } @else { <tabler-icon [icon]="icons.plus" [size]="13" /> }
+      {{ isSaving() ? ('qual.raising' | transloco) : ('qual.raiseNC' | transloco) }}
+    </button>
+  </div>
+
+</app-modal>
+
+<!-- ── Close NC Modal ─────────────────────────────────────────── -->
+<!-- Modal: close NC with disposition -->
+<!-- Disposition captures how the NC was resolved before it is marked Closed -->
+@if (showCloseModal()) {
+  <app-modal
+    [show]="showCloseModal()"
+    [title]="'qual.closeNCTitle' | transloco"
+    [subtitle]="('qual.selectDispositionFor' | transloco) + ' ' + (closeRow?.shortId ?? '')"
+    size="sm"
+    (closed)="cancelCloseModal()">
+
+    <!-- Form: select close disposition -->
+    <div class="form-group">
+      <!-- Field: disposition (how the NC was resolved) -->
+      <label class="form-label">{{ 'qual.disposition' | transloco }} <span class="required">*</span></label>
+      <select class="form-select"
+              [ngModel]="selectedDisposition()"
+              (ngModelChange)="selectedDisposition.set($event)">
+        <!-- Loop: one option per disposition type -->
+        @for (d of dispositions; track d.value) {
+          <option [value]="d.value">{{ d.label }}</option>
+        }
+      </select>
+      <small class="form-hint">{{ 'qual.dispositionHint' | transloco }}</small>
+    </div>
+
+    <!-- Actions: cancel / confirm close -->
+    <div modal-footer>
+      <button class="btn btn-ghost" (click)="cancelCloseModal()">{{ 'common.cancel' | transloco }}</button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2"
+              (click)="confirmCloseNC()">
+        <tabler-icon [icon]="icons.close" [size]="14" />
+        {{ 'qual.confirmClose' | transloco }}
+      </button>
+    </div>
+  </app-modal>
+}

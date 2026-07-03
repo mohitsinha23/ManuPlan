@@ -1,0 +1,350 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────────── -->
+  <!-- Header — subtitle shows total count records and flags discrepancy count in yellow -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'inv.eyebrow' | transloco }}</div>
+      <h1 class="page-title">{{ 'inv.cycleCountsTitle' | transloco }}</h1>
+      <p class="page-sub">
+        {{ allRows().length }} {{ 'inv.countsRecordedSuffix' | transloco }}
+        <!-- Discrepancy warning only rendered when at least one count has a variance -->
+        @if (discrepancyCount() > 0) {
+          · <span style="color:#FCD34D">{{ discrepancyCount() }} {{ 'inv.withDiscrepancySuffix' | transloco }}</span>
+        }
+      </p>
+    </div>
+    <!-- Actions: refresh / record new cycle count -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'inv.btnRefresh' | transloco }}
+      </button>
+      <!-- Show: only when role has create permission -->
+      <!-- New Count button — role-gated via canCreate() -->
+      @if (canCreate()) {
+        <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openCreate()">
+          <tabler-icon [icon]="icons.plus" [size]="14" />
+          {{ 'inv.btnNewCount' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ───────────────────────────────────────────────────────── -->
+  <!-- Filters — search + status dropdown; status options map to backend enum values -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by product ID or location -->
+      <input class="search-input w-100"
+             [placeholder]="'inv.searchProductOrLocation' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'inv.colStatus' | transloco }}</span>
+      <!-- Status filter values must match the backend enum: Pending, Confirmed, Adjusted, Disputed -->
+      <select class="filter-select"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event)">
+        <option value="All">{{ 'inv.statusAll' | transloco }}</option>
+        <option value="Pending">{{ 'inv.statusPending' | transloco }}</option>
+        <option value="Confirmed">{{ 'inv.statusCompleted' | transloco }}</option>
+        <option value="Adjusted">{{ 'inv.statusApproved' | transloco }}</option>
+        <option value="Disputed">Disputed</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────────────── -->
+  <!-- Table: cycle counts — discrepancy-row highlights rows where physicalQty != systemQty -->
+  <app-card class="d-block">
+
+    <!-- Show: when API returns an error -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading or when no counts match filters -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'inv.loadingCycleCounts' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'inv.emptyCycleCounts' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'inv.colCountId' | transloco }}</th>
+              <th>{{ 'inv.colProduct' | transloco }}</th>
+              <th>{{ 'inv.colLocation' | transloco }}</th>
+              <th>{{ 'inv.colSystemQty' | transloco }}</th>
+              <th>{{ 'inv.colPhysicalQty' | transloco }}</th>
+              <!-- Variance column: var-ok = grey (no diff), var-low/var-high = coloured (discrepancy) -->
+              <th>{{ 'inv.colVariance' | transloco }}</th>
+              <th>{{ 'inv.colStatus' | transloco }}</th>
+              <th>{{ 'inv.colCountedAt' | transloco }}</th>
+              <th>Resolution</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per filtered cycle count -->
+            @for (row of filtered(); track trackByCount($index, row)) {
+              <!-- discrepancy-row adds a visual highlight when variance is not zero -->
+              <tr [class.discrepancy-row]="row.varianceClass !== 'var-ok'">
+                <td><span class="mono-id">{{ row.shortId }}</span></td>
+                <td>
+                  <div class="mono-text">{{ row.shortPid }}</div>
+                  <div class="text-muted-sm">{{ row.productID }}</div>
+                </td>
+                <td>
+                  <span style="font-size:12px;color:var(--text-secondary)">{{ row.locationID }}</span>
+                </td>
+                <td>
+                  <span class="mono-text">{{ row.systemQty }}</span>
+                </td>
+                <td>
+                  <span class="mono-text">{{ row.physicalQty }}</span>
+                </td>
+                <td>
+                  <!-- varianceClass: var-ok = no diff, var-low = under, var-high = over -->
+                  <span [class]="row.varianceClass">{{ varianceLabel(row) }}</span>
+                </td>
+                <td>
+                  <!-- status-pill colour: success=Confirmed/Adjusted, warning=Pending, info=Disputed -->
+                  <span class="status-pill"
+                        [class.status-success]="row.statusVariant === 'success'"
+                        [class.status-warning]="row.statusVariant === 'warning'"
+                        [class.status-info]="row.statusVariant === 'info'">
+                    {{ row.status }}
+                  </span>
+                </td>
+                <td>
+                  <div>{{ row.countedAt }}</div>
+                  <div class="text-muted-sm">{{ row.countedBy }}</div>
+                </td>
+                <td>
+                  <!-- Show: resolution detail when count has been actioned by a supervisor -->
+                  <!-- Resolution detail: shown when count has been actioned by a supervisor -->
+                  @if (row.isResolved) {
+                    <div class="mono-text">{{ row.status }}</div>
+                    <div class="text-muted-sm">by {{ row.resolvedBy }} · {{ row.resolvedAt }}</div>
+                    @if (row.resolutionReason) {
+                      <div class="text-muted-sm" style="max-width:280px;white-space:normal" [title]="row.resolutionReason">
+                        "{{ row.resolutionReason }}"
+                      </div>
+                    }
+                  } @else {
+                    <span class="text-muted-sm">—</span>
+                  }
+                </td>
+                <td>
+                  <!-- Show: resolve button only for supervisors on unresolved discrepancies -->
+                  <!-- Resolve button only shown to supervisors (canResolve) on unresolved discrepancies -->
+                  @if (canResolve() && !row.isResolved && row.varianceClass !== 'var-ok') {
+                    <button class="btn btn-primary btn-sm" (click)="openResolve(row)">Resolve</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+</div>
+
+<!-- ── New Count Modal ───────────────────────────────────────────────── -->
+<!-- Modal: record new cycle count -->
+<app-modal
+  [show]="showCreate()"
+  [title]="'inv.modalRecordCountTitle' | transloco"
+  [subtitle]="'inv.modalRecordCountSubtitle' | transloco"
+  size="sm"
+  (closed)="closeCreate()">
+
+  <!-- Form: record cycle count -->
+  <div class="count-form">
+
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.colProductId' | transloco }} <span class="req">*</span></label>
+      <!-- Field: product ID being counted -->
+      <input type="text"
+             class="form-ctrl"
+             [(ngModel)]="countForm().productID"
+             [placeholder]="'inv.phProductId' | transloco"
+             [disabled]="isCreating()" />
+    </div>
+
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.colLocation' | transloco }} <span class="req">*</span></label>
+      <!-- Show a dropdown when locations are loaded; fall back to a free-text input otherwise -->
+      @if (locations().length > 0) {
+        <!-- Loop: one option per available location -->
+        <select class="form-ctrl"
+                [(ngModel)]="countForm().locationID"
+                [disabled]="isCreating()">
+          <option value="" disabled>{{ 'inv.optSelectLocation' | transloco }}</option>
+          @for (loc of locations(); track loc.locationID) {
+            <option [value]="loc.locationID">{{ loc.name }}</option>
+          }
+        </select>
+      } @else {
+        <!-- Field: location ID (free-text fallback when list not loaded) -->
+        <input type="text"
+               class="form-ctrl"
+               [(ngModel)]="countForm().locationID"
+               [placeholder]="'inv.phLocationId' | transloco"
+               [disabled]="isCreating()" />
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-lbl">{{ 'inv.lblPhysicalQtyCounted' | transloco }} <span class="req">*</span></label>
+      <!-- Field: physical quantity actually counted on the floor -->
+      <input type="number"
+             min="0"
+             class="form-ctrl"
+             [(ngModel)]="countForm().physicalQty"
+             [placeholder]="'inv.phPhysicalQty' | transloco"
+             [disabled]="isCreating()" />
+      <!-- Hint reminds operator: variance = physicalQty - systemQty, computed server-side -->
+      <div class="form-hint">
+        {{ 'inv.hintVarianceAuto' | transloco }}
+      </div>
+    </div>
+
+    <!-- Show: when the create API returns a validation error -->
+    @if (createError()) {
+      <div class="form-error">
+        <tabler-icon [icon]="icons.alert" [size]="13" style="flex-shrink:0" />
+        {{ createError() }}
+      </div>
+    }
+
+  </div>
+
+  <!-- Actions: cancel / submit count -->
+  <div modal-footer>
+    <button type="button"
+            class="btn btn-ghost"
+            [disabled]="isCreating()"
+            (click)="closeCreate()">
+      {{ 'inv.btnCancel' | transloco }}
+    </button>
+    <button type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            [disabled]="!isFormValid() || isCreating()"
+            (click)="submitCreate()">
+      @if (isCreating()) {
+        <span class="btn-spinner"></span> {{ 'inv.btnSubmitting' | transloco }}
+      } @else {
+        <tabler-icon [icon]="icons.count" [size]="14" />
+        {{ 'inv.btnSubmitCount' | transloco }}
+      }
+    </button>
+  </div>
+
+</app-modal>
+
+<!-- ── Resolve Modal ─────────────────────────────────────────────────── -->
+<!-- Modal: resolve cycle count discrepancy (supervisor only) -->
+<app-modal
+  [show]="showResolve()"
+  title="Resolve cycle count discrepancy"
+  subtitle="Pick an outcome and explain the reason."
+  size="sm"
+  (closed)="closeResolve()">
+
+  <!-- Form: resolve discrepancy -->
+  <div class="count-form">
+
+    <div class="form-field">
+      <label class="form-lbl">Action <span class="req">*</span></label>
+      <!-- Radio group: Confirmed = accept as-is, Adjusted = write inventory correction, Disputed = recount -->
+      <div class="d-flex flex-column gap-2">
+        <label class="d-flex align-items-start gap-2" style="cursor:pointer">
+          <input type="radio" name="resolveAction" value="Confirmed"
+                 [checked]="resolveForm().action === 'Confirmed'"
+                 (change)="setResolveAction('Confirmed')"
+                 [disabled]="isResolving()" />
+          <span>
+            <strong>Confirm</strong>
+            <div class="text-muted-sm">Variance accepted as-is. Inventory will NOT change.</div>
+          </span>
+        </label>
+        <label class="d-flex align-items-start gap-2" style="cursor:pointer">
+          <input type="radio" name="resolveAction" value="Adjusted"
+                 [checked]="resolveForm().action === 'Adjusted'"
+                 (change)="setResolveAction('Adjusted')"
+                 [disabled]="isResolving()" />
+          <span>
+            <strong>Adjust</strong>
+            <div class="text-muted-sm">Count is correct — update inventory to match. Writes an Adjustment movement.</div>
+          </span>
+        </label>
+        <label class="d-flex align-items-start gap-2" style="cursor:pointer">
+          <input type="radio" name="resolveAction" value="Disputed"
+                 [checked]="resolveForm().action === 'Disputed'"
+                 (change)="setResolveAction('Disputed')"
+                 [disabled]="isResolving()" />
+          <span>
+            <strong>Dispute</strong>
+            <div class="text-muted-sm">Count looks wrong. Send back for recount. No inventory change.</div>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label class="form-lbl">Reason <span class="req">*</span></label>
+      <!-- Field: resolution reason (min 5 chars, max 500) -->
+      <!-- Min 5 chars enforced; char counter helps supervisor stay within the 500-char limit -->
+      <textarea class="form-ctrl"
+                rows="3"
+                minlength="5"
+                maxlength="500"
+                placeholder="Why is this the right outcome? (min 5 chars)"
+                [ngModel]="resolveForm().reason"
+                (ngModelChange)="setResolveReason($event)"
+                [disabled]="isResolving()"></textarea>
+      <div class="form-hint">{{ resolveForm().reason.length }}/500</div>
+    </div>
+
+    <!-- Show: when the resolve API returns a validation error -->
+    @if (resolveError()) {
+      <div class="form-error">
+        <tabler-icon [icon]="icons.alert" [size]="13" style="flex-shrink:0" />
+        {{ resolveError() }}
+      </div>
+    }
+
+  </div>
+
+  <!-- Actions: cancel / submit resolution -->
+  <div modal-footer>
+    <button type="button"
+            class="btn btn-ghost"
+            [disabled]="isResolving()"
+            (click)="closeResolve()">
+      Cancel
+    </button>
+    <!-- Submit disabled until both an action is selected and a reason is entered -->
+    <button type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            [disabled]="!isResolveValid() || isResolving()"
+            (click)="submitResolve()">
+      @if (isResolving()) {
+        <span class="btn-spinner"></span> Submitting…
+      } @else {
+        Submit resolution
+      }
+    </button>
+  </div>
+
+</app-modal>

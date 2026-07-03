@@ -1,0 +1,23 @@
+// Reuse all .csf-* classes from cost-centers page; only add extras here.
+@use '../cost-centers/cost-centers-page.scss';
+
+// Monospace for all numeric/currency display values in tables
+.csf-num         { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+// Amber warning value — signals costs above expected thresholds
+.csf-num-warn    { color: #FCD34D; }
+// Variance positive = over budget; total displayed in green when healthy
+.csf-num-total   { color: #6EE7B7; font-weight: 600; }
+.csf-td-muted    { color: var(--text-muted); }
+// Small sub-line beneath a primary cell value — product name, date, etc.
+.csf-cell-sub    { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+// Summary pill at the bottom of a cost breakdown showing the running total
+.csf-total-pill {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-radius: 10px;
+  background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.25);
+}
+// Uppercase label on the left side of the total pill
+.csf-total-label { font-size: 11px; color: var(--text-secondary); font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+// Total value in green monospace — clearly the positive outcome figure
+.csf-total-value { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600; color: #6EE7B7; }

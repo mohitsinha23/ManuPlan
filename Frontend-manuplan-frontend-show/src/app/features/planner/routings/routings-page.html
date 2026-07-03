@@ -1,0 +1,460 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, export, and new routing button (role-gated) -->
+<div class="rt-head">
+  <div>
+    <div class="rt-greet">{{ 'routings.section' | transloco }}</div>
+    <h1 class="rt-title">{{ 'routings.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="rt-acts">
+    <button class="rt-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'routings.export' | transloco }}
+    </button>
+    <!-- New routing button only visible to users with edit permission -->
+    @if (canEdit) {
+      <button class="rt-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'routings.newRouting' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — routing counts by lifecycle status -->
+<div class="rt-stats">
+  <div class="rt-stat rt-stat-k1">
+    <div class="rt-stat-l">{{ 'routings.statTotal' | transloco }}</div>
+    <div class="rt-stat-v">{{ svc.data()?.totalCount ?? 0 }}</div>
+    <div class="rt-stat-d">{{ 'routings.statTotalSub' | transloco }}</div>
+  </div>
+  <div class="rt-stat rt-stat-k3">
+    <div class="rt-stat-l">{{ 'routings.statActive' | transloco }}</div>
+    <div class="rt-stat-v">{{ svc.data()?.activeCount ?? 0 }}</div>
+    <div class="rt-stat-d">{{ 'routings.statActiveSub' | transloco }}</div>
+  </div>
+  <div class="rt-stat rt-stat-k4">
+    <div class="rt-stat-l">{{ 'routings.statInactive' | transloco }}</div>
+    <div class="rt-stat-v">{{ svc.data()?.inactiveCount ?? 0 }}</div>
+    <div class="rt-stat-d">{{ 'routings.statInactiveSub' | transloco }}</div>
+  </div>
+  <div class="rt-stat rt-stat-k2">
+    <div class="rt-stat-l">{{ 'routings.statObsolete' | transloco }}</div>
+    <div class="rt-stat-v">{{ svc.data()?.obsoleteCount ?? 0 }}</div>
+    <div class="rt-stat-d">{{ 'routings.statObsoleteSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────── -->
+<!-- FILTER BAR — status tabs, search, and refresh -->
+<div class="rt-filters">
+  <div class="rt-filter-tabs">
+    <!-- @for renders one tab per status; active tab gets rt-tab-act -->
+    @for (tab of ['All','Active','Inactive','Obsolete']; track tab) {
+      <button class="rt-tab" [class.rt-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">{{ tab }}</button>
+    }
+  </div>
+  <div class="rt-search-wrap">
+    <i class="ti ti-search rt-search-icon"></i>
+    <input class="rt-search" [placeholder]="'routings.searchPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="rt-btn-icon" (click)="svc.loadPage()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Routings Table ─────────────────────────────────── -->
+<!-- TABLE — loading / error / empty / data states handled by @if chain -->
+<!-- Table: routings list -->
+<div class="rt-table-wrap">
+
+  @if (svc.loading()) {
+    <div class="rt-state-row">{{ 'routings.loading' | transloco }}</div>
+
+  } @else if (svc.error()) {
+    <div class="rt-state-row rt-state-err">{{ svc.error() }}</div>
+
+  } @else if (filteredRows().length === 0) {
+    <div class="rt-state-row rt-state-empty">{{ 'routings.noData' | transloco }}</div>
+
+  } @else {
+    <table class="rt-tbl">
+      <thead>
+        <tr>
+          <th style="width:32px"></th>
+          <th>{{ 'routings.colRoutingId' | transloco }}</th>
+          <th>{{ 'routings.colProduct' | transloco }}</th>
+          <th>{{ 'routings.colVersion' | transloco }}</th>
+          <th>{{ 'routings.colOperations' | transloco }}</th>
+          <th>{{ 'routings.colTotalTime' | transloco }}</th>
+          <th>{{ 'routings.colStatus' | transloco }}</th>
+          <th>{{ 'routings.colCreated' | transloco }}</th>
+          <!-- Actions column only rendered for users with edit permission -->
+          @if (canEdit) { <th>{{ 'routings.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- @for iterates routing rows; clicking a row expands the operation steps below -->
+        @for (row of filteredRows(); track row.routingID) {
+
+          <!-- Main row — click toggles operation steps expansion -->
+          <tr class="rt-row" (click)="toggleRow(row.routingID)"
+              [class.rt-row-expanded]="isExpanded(row.routingID)">
+            <td>
+              <tabler-icon
+                [icon]="isExpanded(row.routingID) ? iconChevDown : iconChevRight"
+                [size]="13" style="color:#A5B4FC;display:flex">
+              </tabler-icon>
+            </td>
+            <td><span class="rt-mono">RTG-{{ row.routingIDShort }}</span></td>
+
+            <!-- Product name + SKU stacked -->
+            <td class="rt-td-product">
+              <span class="rt-product-name">{{ row.productTitle }}</span>
+              <span class="rt-product-sku">{{ row.productSKU }}</span>
+            </td>
+
+            <td><span class="rt-version">{{ row.version }}</span></td>
+
+            <!-- Operation count — singular/plural label -->
+            <td>
+              <span class="rt-op-count">{{ row.opCount }}</span>
+              <span class="rt-op-label"> {{ row.opCount === 1 ? 'operation' : 'operations' }}</span>
+            </td>
+
+            <!-- Total routing time — sum of all operation std times -->
+            <td>
+              <span class="rt-time">{{ row.totalTimeLabel }}</span>
+            </td>
+
+            <td>
+              <app-pill [variant]="statusVariant(row.status)">{{ row.status }}</app-pill>
+            </td>
+
+            <td class="rt-td-muted">{{ row.createdAt }}</td>
+
+            <!-- Actions — available actions differ by status (Active / Inactive / Obsolete) -->
+            @if (canEdit) {
+              <td>
+                <!-- stopPropagation prevents row expand/collapse when buttons are clicked -->
+                <div class="rt-row-acts" (click)="$event.stopPropagation()">
+
+                  @if (row.status === 'Active') {
+                    <button class="rt-act" (click)="openEdit(row)"
+                      [disabled]="isTransitioning(row.routingID)">
+                      <i class="ti ti-edit" style="font-size:12px"></i>{{ 'routings.edit' | transloco }}
+                    </button>
+                    <button class="rt-act rt-act-muted"
+                      [disabled]="isTransitioning(row.routingID)"
+                      (click)="deactivate(row)">
+                      <!-- Spinner shown while status transition API call is in flight -->
+                      @if (isTransitioning(row.routingID)) {
+                        <span class="rt-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-lock" style="font-size:12px"></i>
+                      }
+                      {{ 'routings.deactivate' | transloco }}
+                    </button>
+                  }
+
+                  @if (row.status === 'Inactive') {
+                    <button class="rt-act rt-act-green"
+                      [disabled]="isTransitioning(row.routingID)"
+                      (click)="activate(row)">
+                      @if (isTransitioning(row.routingID)) {
+                        <span class="rt-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-circle-check" style="font-size:12px"></i>
+                      }
+                      {{ 'routings.activate' | transloco }}
+                    </button>
+                    <button class="rt-act rt-act-muted"
+                      [disabled]="isTransitioning(row.routingID)"
+                      (click)="obsolete(row)">
+                      @if (isTransitioning(row.routingID)) {
+                        <span class="rt-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-archive" style="font-size:12px"></i>
+                      }
+                      {{ 'routings.obsolete' | transloco }}
+                    </button>
+                  }
+
+                  <!-- Obsolete routings have no further actions -->
+                  @if (row.status === 'Obsolete') {
+                    <span class="rt-td-muted" style="font-style:italic;font-size:11px">—</span>
+                  }
+
+                  <!-- Delete — admin only, not allowed on Active routings -->
+                  @if (isAdmin && row.status !== 'Active') {
+                    <button class="rt-act rt-act-danger"
+                      [disabled]="isTransitioning(row.routingID)"
+                      (click)="confirmDelete(row)">
+                      <tabler-icon [icon]="iconTrash" [size]="12"></tabler-icon>{{ 'routings.delete' | transloco }}
+                    </button>
+                  }
+
+                </div>
+              </td>
+            }
+          </tr>
+
+          <!-- Operations expansion — shows ordered production steps when row is expanded -->
+          @if (isExpanded(row.routingID)) {
+
+            <!-- Operations section header -->
+            <tr class="rt-ops-header">
+              <td colspan="9">
+                <div class="rt-ops-label">
+                  <tabler-icon [icon]="iconRoute" [size]="11"></tabler-icon>
+                  Operations — {{ row.productTitle }} · {{ row.version }}
+                </div>
+              </td>
+            </tr>
+
+            @if (row.operations.length === 0) {
+              <tr class="rt-op-row">
+                <td colspan="9" class="rt-state-row rt-state-empty">{{ 'routings.noOperations' | transloco }}</td>
+              </tr>
+            } @else {
+
+              <!-- Column sub-header for operation fields -->
+              <tr class="rt-op-row rt-op-th">
+                <td></td>
+                <td class="rt-lh">{{ 'routings.colStep' | transloco }}</td>
+                <td class="rt-lh" colspan="2">{{ 'routings.colWorkCenter' | transloco }}</td>
+                <td class="rt-lh">{{ 'routings.colType' | transloco }}</td>
+                <td class="rt-lh">{{ 'routings.colStdTime' | transloco }}</td>
+                <td class="rt-lh">{{ 'routings.colSetupTime' | transloco }}</td>
+                <td colspan="2"></td>
+              </tr>
+
+              <!-- Routing operations — each row is one production step ordered by opSeq -->
+              @for (op of row.operations; track op.opSeq) {
+                <tr class="rt-op-row">
+                  <td></td>
+                  <!-- opSeq is the step sequence number (10, 20, 30...) -->
+                  <td>
+                    <span class="rt-op-seq">{{ op.opSeq }}</span>
+                  </td>
+                  <td colspan="2">
+                    <span class="rt-wc-name">{{ op.workCenterName }}</span>
+                    <span class="rt-wc-id rt-mono">{{ op.workCenterID.slice(-8).toUpperCase() }}</span>
+                  </td>
+                  <td class="rt-td-muted">{{ op.workCenterType }}</td>
+                  <td>
+                    <span class="rt-time-val">{{ op.stdTimeLabel }}</span>
+                  </td>
+                  <td class="rt-td-muted">{{ op.setupTimeLabel }}</td>
+                  <td colspan="2"></td>
+                </tr>
+              }
+            }
+          }
+
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Create / Edit Modal ────────────────────────────── -->
+<!-- CREATE / EDIT MODAL — shared modal; modalMode() drives title and submit label -->
+<!-- Show: when showModal is true -->
+<!-- Modal: create or edit routing -->
+@if (showModal()) {
+  <div class="rt-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="rt-modal">
+
+      <div class="rt-modal-accent"></div>
+
+      <div class="rt-modal-head">
+        <div class="rt-modal-head-left">
+          <div class="rt-modal-icon">
+            <tabler-icon [icon]="iconRoute" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <!-- Title switches between "Create" and "Edit" based on modalMode() -->
+            <h2 class="rt-modal-title">
+              {{ modalMode() === 'create' ? ('routings.modal.createTitle' | transloco) : ('routings.modal.editTitle' | transloco) }}
+            </h2>
+            <p class="rt-modal-sub">
+              {{ modalMode() === 'create' ? ('routings.modal.createSub' | transloco) : ('routings.modal.editSub' | transloco) }}
+            </p>
+          </div>
+        </div>
+        <button class="rt-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="rt-modal-divider"></div>
+
+      <div class="rt-modal-body">
+
+        <!-- Product — dropdown in create mode; read-only in edit -->
+        <div class="rt-field">
+          <label class="rt-label">
+            {{ 'routings.modal.finishedProduct' | transloco }} <span class="rt-required">*</span>
+          </label>
+          @if (modalMode() === 'create') {
+            <select class="rt-select" [(ngModel)]="fProductID" [disabled]="modalLoading()">
+              <option value="" disabled>{{ 'routings.modal.selectProduct' | transloco }}</option>
+              @for (p of finishedProducts; track p.productID) {
+                <option [value]="p.productID">{{ p.title }} ({{ p.sku }})</option>
+              }
+            </select>
+          } @else {
+            <div class="rt-input rt-input-readonly">{{ editRow?.productTitle }} ({{ editRow?.productSKU }})</div>
+          }
+        </div>
+
+        <div class="rt-field">
+          <label class="rt-label">{{ 'routings.modal.version' | transloco }} <span class="rt-required">*</span></label>
+          <input class="rt-input" placeholder="e.g. v1.0"
+            [(ngModel)]="fVersion" [disabled]="modalLoading()"/>
+        </div>
+
+        <!-- Operations section — dynamically add/remove production steps -->
+        <div class="rt-ops-section">
+          <div class="rt-ops-head">
+            <div>
+              <span class="rt-label">{{ 'routings.modal.operations' | transloco }} <span class="rt-required">*</span></span>
+              <!-- Live total time preview — sum of all operation std times -->
+              @if (fOps.length > 0) {
+                <span class="rt-ops-total"> · Total: {{ formTotalTime }}</span>
+              }
+            </div>
+            <button class="rt-add-op" (click)="addOp()" [disabled]="modalLoading()">
+              <i class="ti ti-plus" style="font-size:12px"></i>{{ 'routings.modal.addOperation' | transloco }}
+            </button>
+          </div>
+
+          <!-- Column headers for the operation form rows -->
+          <div class="rt-ops-cols">
+            <span class="rt-lh-sm" style="width:50px">{{ 'routings.modal.colStep' | transloco }}</span>
+            <span class="rt-lh-sm">{{ 'routings.modal.colWorkCenter' | transloco }}</span>
+            <span class="rt-lh-sm" style="width:100px">{{ 'routings.modal.colStdTime' | transloco }}</span>
+            <span class="rt-lh-sm" style="width:100px">{{ 'routings.modal.colSetupTime' | transloco }}</span>
+            <span style="width:28px"></span>
+          </div>
+
+          <!-- One form row per operation; $index used for direct array mutation -->
+          @for (op of fOps; track $index; let idx = $index) {
+            <div class="rt-op-form">
+              <!-- Step number display — auto-derived from position in array -->
+              <div class="rt-op-seq-badge">{{ idx + 1 }}</div>
+
+              <!-- Work center selection for this operation step -->
+              <select class="rt-select rt-op-wc"
+                [(ngModel)]="fOps[idx].workCenterID"
+                [disabled]="modalLoading()">
+                <option value="" disabled>{{ 'routings.modal.selectWorkCenter' | transloco }}</option>
+                @for (wc of workCenters; track wc.workCenterID) {
+                  <option [value]="wc.workCenterID">{{ wc.name }} ({{ wc.type }})</option>
+                }
+              </select>
+
+              <!-- Std time in hours -->
+              <input type="number" class="rt-input rt-op-time"
+                [value]="op.stdTime" min="0.01" step="0.25"
+                (input)="updateOp(idx, 'stdTime', +$any($event.target).value)"
+                [disabled]="modalLoading()" placeholder="1.0"/>
+
+              <!-- Setup time in hours -->
+              <input type="number" class="rt-input rt-op-time"
+                [value]="op.setupTime" min="0" step="0.25"
+                (input)="updateOp(idx, 'setupTime', +$any($event.target).value)"
+                [disabled]="modalLoading()" placeholder="0"/>
+
+              <!-- Remove — disabled when only one operation remains -->
+              <button class="rt-remove-op"
+                (click)="removeOp(idx)"
+                [disabled]="modalLoading() || fOps.length <= 1"
+                title="Remove operation">
+                <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Error — shown when API returns a validation or server error -->
+        @if (modalError()) {
+          <div class="rt-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer — submit disabled until product, version, and at least one operation are set -->
+      <div class="rt-modal-footer">
+        <div class="rt-modal-note">
+          <i class="ti ti-lock" style="font-size:12px"></i>
+          {{ 'routings.modal.accessNote' | transloco }}
+        </div>
+        <button class="rt-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="rt-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || !fProductID || !fVersion.trim() || fOps.length === 0">
+          @if (modalLoading()) {
+            <span class="rt-modal-spinner"></span>{{ 'common.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ modalMode() === 'create' ? ('routings.modal.createBtn' | transloco) : ('common.save' | transloco) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────── -->
+<!-- DELETE CONFIRM — admin-only; only shown for Inactive and Obsolete routings -->
+<!-- Show: when showDeleteConfirm is true -->
+<!-- Modal: delete routing confirmation -->
+@if (showDeleteConfirm()) {
+  <div class="rt-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="rt-modal rt-modal-sm">
+      <div class="rt-modal-accent rt-modal-accent-danger"></div>
+      <div class="rt-modal-head">
+        <div class="rt-modal-head-left">
+          <div class="rt-modal-icon rt-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="rt-modal-title">{{ 'routings.deleteModal.title' | transloco }}</h2>
+            <p class="rt-modal-sub">{{ 'routings.deleteModal.cannotUndo' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="rt-modal-divider"></div>
+      <div class="rt-modal-body">
+        <p class="rt-delete-msg">
+          {{ 'routings.deleteModal.message' | transloco }}
+          <strong>{{ deletingRow?.version }}</strong> for
+          <strong>{{ deletingRow?.productTitle }}</strong>?
+        </p>
+      </div>
+      <div class="rt-modal-footer">
+        <button class="rt-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="rt-modal-submit rt-modal-submit-danger" (click)="doDelete()"
+          [disabled]="deleteLoading()">
+          @if (deleteLoading()) {
+            <span class="rt-modal-spinner"></span>{{ 'routings.deleteModal.deleting' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+            {{ 'routings.deleteModal.confirmBtn' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,200 @@
+<div class="fin-dash">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <!-- HEADER — shows today's date, greeting, user role, and top-level action buttons -->
+  <div class="fin-head">
+    <div>
+      <div class="fin-greet">{{ today }}</div>
+      <h1 class="fin-title">{{ greeting() }}, {{ firstName }}</h1>
+      <div class="fin-sub">
+        <!-- LIVE badge indicates data is pulled fresh on load, not cached -->
+        <span class="fin-live-badge">LIVE</span>
+        <span>ManuPlan · {{ auth.user()?.role }} · Costing &amp; Financial Reconciliation</span>
+      </div>
+    </div>
+    <!-- Actions: export snapshot / go to reports -->
+    <div class="fin-acts">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="onExport()">
+        <tabler-icon [icon]="icons.download" [size]="15" />{{ 'cost.btnExportSnapshot' | transloco }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="goCostingReports()">
+        <tabler-icon [icon]="icons.generate" [size]="15" />{{ 'cost.btnGoToReports' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── KPI Strip ─────────────────────────────────────────────── -->
+  <!-- KPI STRIP — four summary cards derived from production cost and scrap signals -->
+  <div class="row g-3 mb-3">
+    <!-- Card: total spend -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'cost.kpiTotalSpend' | transloco"
+        [value]="fmt(totalSpend())"
+        accent="k1"
+        [icon]="icons.coin"
+        [delta]="costCount() + ' ' + ('cost.kpiCostRecords' | transloco)"
+        deltaDir="neutral" />
+    </div>
+    <!-- Card: average cost per work order -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'cost.kpiAvgPerWo' | transloco"
+        [value]="fmt(avgSpend())"
+        accent="k3"
+        [icon]="icons.scale"
+        [delta]="'cost.kpiMeanAcrossRecords' | transloco"
+        deltaDir="neutral" />
+    </div>
+    <!-- deltaDir="down" colours the scrap delta red — higher scrap rate is a negative signal -->
+    <!-- Card: scrap rate -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'cost.kpiScrapRate' | transloco"
+        [value]="fmtPct(scrapShare())"
+        accent="k2"
+        [icon]="icons.scrap"
+        [delta]="fmt(scrapTotal()) + ' ' + ('cost.kpiScrapCost' | transloco)"
+        deltaDir="down" />
+    </div>
+    <!-- Card: active cost centers -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'cost.kpiActiveCostCenters' | transloco"
+        [value]="activeCostCenters()"
+        accent="k4"
+        [icon]="icons.centers"
+        [delta]="totalCostCenters() + ' ' + ('cost.kpiTotal' | transloco)"
+        deltaDir="up" />
+    </div>
+  </div>
+
+  <!-- ── Cost Summary Card ──────────────────────────────────── -->
+  <!-- COST SUMMARY CARD — last 30-day breakdown; links to full report page -->
+  <app-card
+    [title]="'cost.cardCostBreakdown' | transloco"
+    [subtitle]="'cost.cardCostBreakdownSub' | transloco"
+    class="d-block mb-3">
+    <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goCostingReports()">
+      {{ 'cost.btnFullReport' | transloco }} <tabler-icon [icon]="icons.arrow" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading cost summary -->
+    @if (summaryLoading()) {
+      <div class="fin-loading">{{ 'cost.loadingCostSummary' | transloco }}</div>
+    } @else if (!summary()) {
+      <div class="fin-loading">{{ 'cost.noData30d' | transloco }}</div>
+    } @else {
+      <!-- Mini tiles: each colour maps to a cost category for quick visual scanning -->
+      <div class="fin-summary-grid">
+        <div class="fin-mini fin-mini-blue">
+          <div class="fin-mini-label">{{ 'cost.lblMaterial' | transloco }}</div>
+          <div class="fin-mini-value">{{ fmt(summary()?.totalMaterialCost) }}</div>
+        </div>
+        <div class="fin-mini fin-mini-purple">
+          <div class="fin-mini-label">{{ 'cost.lblLabor' | transloco }}</div>
+          <div class="fin-mini-value">{{ fmt(summary()?.totalLaborCost) }}</div>
+        </div>
+        <div class="fin-mini fin-mini-green">
+          <div class="fin-mini-label">{{ 'cost.lblOverhead' | transloco }}</div>
+          <div class="fin-mini-value">{{ fmt(summary()?.totalOverheadCost) }}</div>
+        </div>
+        <div class="fin-mini fin-mini-amber">
+          <div class="fin-mini-label">{{ 'cost.lblScrap' | transloco }}</div>
+          <div class="fin-mini-value">{{ fmt(summary()?.totalScrapCost) }}</div>
+        </div>
+        <div class="fin-mini fin-mini-pink">
+          <div class="fin-mini-label">{{ 'cost.lblRecords' | transloco }}</div>
+          <div class="fin-mini-value">{{ summary()?.recordCount }}</div>
+        </div>
+        <div class="fin-mini fin-mini-total">
+          <div class="fin-mini-label">{{ 'cost.lblGrandTotal' | transloco }}</div>
+          <div class="fin-mini-value">{{ fmt(summary()?.totalCost) }}</div>
+        </div>
+      </div>
+    }
+  </app-card>
+
+  <!-- ── Recent Activity ───────────────────────────────────────── -->
+  <!-- RECENT ACTIVITY — two side-by-side cards for latest production costs and scrap events -->
+  <div class="row g-3">
+
+    <!-- Card: recent production costs -->
+    <div class="col-12 col-md-6">
+      <app-card
+        [title]="'cost.cardRecentProdCosts' | transloco"
+        [subtitle]="'cost.cardRecentProdCostsSub' | transloco"
+        class="d-block h-100">
+        <button actions class="btn btn-ghost btn-sm" (click)="goProductionCosts()">{{ 'cost.btnViewAll' | transloco }}</button>
+
+        <!-- Show: only when loading production costs -->
+        @if (svc.pcLoading()) {
+          <div class="fin-loading">{{ 'cost.loading' | transloco }}</div>
+        } @else if (recentCosts().length === 0) {
+          <div class="fin-loading">{{ 'cost.emptyProdCosts' | transloco }}</div>
+        } @else {
+          <!-- Table: recent production costs -->
+          <!-- fin-amount-warn on scrap column highlights high-scrap rows at a glance -->
+          <table class="fin-tbl">
+            <thead>
+              <tr><th>{{ 'cost.colWo' | transloco }}</th><th>{{ 'cost.colTotal' | transloco }}</th><th>{{ 'cost.colScrap' | transloco }}</th><th>{{ 'cost.colDate' | transloco }}</th></tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per recent production cost -->
+              @for (row of recentCosts(); track row.costID) {
+                <tr>
+                  <td>
+                    <div class="fin-cell-name">{{ row.woProductTitle }}</div>
+                    <div class="fin-cell-sub fin-mono">WO-{{ row.woidShort }}</div>
+                  </td>
+                  <td class="fin-mono fin-amount">{{ fmt(row.totalCost) }}</td>
+                  <td class="fin-mono fin-amount-warn">{{ fmt(row.scrapCost) }}</td>
+                  <td class="fin-cell-sub">{{ row.calculatedAt }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- Card: recent scrap records -->
+    <div class="col-12 col-md-6">
+      <app-card
+        [title]="'cost.cardRecentScrap' | transloco"
+        [subtitle]="'cost.cardRecentScrapSub' | transloco"
+        class="d-block h-100">
+        <button actions class="btn btn-ghost btn-sm" (click)="goScrapRecords()">{{ 'cost.btnViewAll' | transloco }}</button>
+
+        <!-- Show: only when loading scrap records -->
+        @if (svc.srLoading()) {
+          <div class="fin-loading">{{ 'cost.loading' | transloco }}</div>
+        } @else if (recentScrap().length === 0) {
+          <div class="fin-loading">{{ 'cost.emptyScrapShort' | transloco }}</div>
+        } @else {
+          <!-- Table: recent scrap records -->
+          <!-- costImpact shown in amber (fin-amount-warn) — high impact = potential quality issue -->
+          <table class="fin-tbl">
+            <thead>
+              <tr><th>{{ 'cost.colProduct' | transloco }}</th><th>{{ 'cost.colQty' | transloco }}</th><th>{{ 'cost.colImpact' | transloco }}</th><th>{{ 'cost.colDate' | transloco }}</th></tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per recent scrap record -->
+              @for (row of recentScrap(); track row.scrapID) {
+                <tr>
+                  <td>
+                    <div class="fin-cell-name">{{ row.productTitle }}</div>
+                    <div class="fin-cell-sub fin-mono">WO-{{ row.woidShort }}</div>
+                  </td>
+                  <td class="fin-mono">{{ svc.fmtNumber(row.qty, 2) }}</td>
+                  <td class="fin-mono fin-amount-warn">{{ fmt(row.costImpact) }}</td>
+                  <td class="fin-cell-sub">{{ row.recordedAt }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+  </div>
+</div>

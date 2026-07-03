@@ -1,0 +1,151 @@
+<div class="profile-page">
+
+  <!-- ── Identity Hero ──────────────────────────────────── -->
+  <!-- Identity hero with Gravatar -->
+  <div class="profile-hero d-flex align-items-center gap-3 mb-4">
+    <div class="hero-avatar-wrap">
+      <!-- Show: Gravatar image when URL is available -->
+      <!-- Shows Gravatar image if available; falls back to initials on load error -->
+      @if (avatarUrl()) {
+        <img class="hero-avatar-img"
+             [src]="avatarUrl()"
+             [alt]="auth.user()?.name"
+             (error)="avatarUrl.set('')" />
+      } @else {
+        <div class="hero-avatar d-flex align-items-center justify-content-center">
+          {{ initials() }}
+        </div>
+      }
+    </div>
+    <div>
+      <h1 class="hero-name">{{ auth.user()?.name }}</h1>
+      <p class="hero-meta d-flex align-items-center gap-2">
+        <app-pill variant="info">{{ auth.user()?.role }}</app-pill>
+        <span class="font-mono">{{ auth.user()?.email }}</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-3">
+
+    <!-- ── Account Info Card ──────────────────────────────────── -->
+    <!-- Card: account info (read-only) -->
+    <!-- Account info card — all fields are read-only; hint text changes based on role -->
+    <div class="col-12 col-lg-6">
+      <app-card
+        [title]="'profile.sections.accountInfo' | transloco"
+        [subtitle]="isAdmin() ? ('profile.hints.userIdInfo' | transloco) : ('profile.pageSubtitle' | transloco)"
+        class="d-block h-100">
+
+        <!-- Field: full name -->
+        <div class="field-grp">
+          <label class="field-l">{{ 'profile.fields.fullName' | transloco }}</label>
+          <div class="field-readonly">
+            <span>{{ auth.user()?.name }}</span>
+            <!-- Lock hint shown to non-admins to explain why the field is not editable -->
+            @if (!isAdmin()) {
+              <span class="readonly-hint">{{ 'profile.hints.emailLocked' | transloco }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Field: email -->
+        <div class="field-grp">
+          <label class="field-l">{{ 'profile.fields.email' | transloco }}</label>
+          <div class="field-readonly">
+            <span>{{ auth.user()?.email }}</span>
+            @if (!isAdmin()) {
+              <span class="readonly-hint">{{ 'profile.hints.emailLocked' | transloco }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Field: role -->
+        <div class="field-grp">
+          <label class="field-l">{{ 'profile.fields.role' | transloco }}</label>
+          <div class="field-readonly">
+            <span><app-pill variant="info">{{ auth.user()?.role }}</app-pill></span>
+            @if (!isAdmin()) {
+              <span class="readonly-hint">{{ 'profile.hints.roleLocked' | transloco }}</span>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- ── Change Password Card ──────────────────────────────────── -->
+    <!-- Card: change password -->
+    <!-- Change password card — save button disabled until both fields are populated -->
+    <div class="col-12 col-lg-6">
+      <app-card [title]="'profile.password.title' | transloco" [subtitle]="'profile.pageSubtitle' | transloco" class="d-block h-100">
+
+        <!-- Field: new password -->
+        <div class="field-grp">
+          <label class="field-l">{{ 'profile.password.newLabel' | transloco }}</label>
+          <input class="input form-control"
+                 type="text"
+                 [ngModel]="newPassword()"
+                 (ngModelChange)="newPassword.set($event)"
+                 [placeholder]="'userForm.passwordPlaceholder' | transloco" />
+          <!-- Inline policy reminder so users know the rules before submitting -->
+          <p class="field-hint">Min 8 chars · 1 uppercase · 1 lowercase · 1 digit · 1 special (&#64;&#36;&#33;&#37;*?&amp;)</p>
+        </div>
+
+        <!-- Field: confirm password -->
+        <div class="field-grp">
+          <label class="field-l">{{ 'profile.password.confirmLabel' | transloco }}</label>
+          <input class="input form-control"
+                 type="text"
+                 [ngModel]="confirmPassword()"
+                 (ngModelChange)="confirmPassword.set($event)"
+                 [placeholder]="'profile.password.confirmLabel' | transloco" />
+        </div>
+
+        <!-- Actions: save password -->
+        <!-- Button is disabled while saving or when either password field is empty -->
+        <button class="btn btn-primary mt-2 d-inline-flex align-items-center gap-2"
+                [disabled]="savingPassword() || !newPassword() || !confirmPassword()"
+                (click)="changePassword()">
+          <tabler-icon [icon]="icons.key" [size]="14" />
+          {{ savingPassword() ? ('profile.password.saving' | transloco) : ('profile.password.saveBtn' | transloco) }}
+        </button>
+      </app-card>
+    </div>
+
+    <!-- ── Technical Account Details Card ──────────────────────────────────── -->
+    <!-- Card: technical account details -->
+    <!-- Technical account details — read-only metadata including JWT session info -->
+    <div class="col-12">
+      <app-card [title]="'profile.sections.accountInfo' | transloco" [subtitle]="'profile.hints.userIdInfo' | transloco" class="d-block">
+        <dl class="account-grid">
+          <div class="account-item">
+            <dt>User ID</dt>
+            <dd class="font-mono">{{ auth.user()?.userId }}</dd>
+          </div>
+          <div class="account-item">
+            <dt>Email</dt>
+            <dd class="font-mono">{{ auth.user()?.email }}</dd>
+          </div>
+          <div class="account-item">
+            <dt>Role</dt>
+            <dd>{{ auth.user()?.role }}</dd>
+          </div>
+          <div class="account-item">
+            <dt>Authentication</dt>
+            <dd>JWT Bearer · 60 min expiry</dd>
+          </div>
+        </dl>
+
+        <!-- Actions: sign out -->
+        <!-- Sign-out button clears the JWT and redirects to login -->
+        <div class="mt-4 d-flex justify-content-end">
+          <button class="btn btn-danger d-inline-flex align-items-center gap-2" (click)="logout()">
+            <tabler-icon [icon]="icons.logout" [size]="14" />
+            {{ 'common.signOut' | transloco }}
+          </button>
+        </div>
+      </app-card>
+    </div>
+
+  </div>
+</div>

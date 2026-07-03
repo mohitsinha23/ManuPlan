@@ -1,0 +1,6 @@
+@ManuPlan.WorkExecution_HostAddress = http://localhost:5116
+
+GET {{ManuPlan.WorkExecution_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

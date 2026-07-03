@@ -1,0 +1,305 @@
+<div class="page dash-shell">
+
+  <!-- ── Header ──────────────────────────────────────────────────────── -->
+  <!-- Header — LIVE badge confirms this data is fetched fresh, not from a cache -->
+  <div class="dash-head">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ 'inv.dashTitle' | transloco }}</h1>
+      <div class="dash-sub">
+        <span class="dash-live-badge">{{ 'inv.live' | transloco  }}</span>
+        <span>{{ 'inv.dashEyebrow' | transloco }} · {{ 'inv.dashSubtitle' | transloco }}</span>
+      </div>
+    </div>
+    <!-- Actions: refresh dashboard -->
+    <div class="dash-acts">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'inv.btnRefresh' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Error ─────────────────────────────────────────────────────────── -->
+  <!-- Show: when API returns an error -->
+  @if (errorMsg()) {
+    <div class="error-banner d-flex align-items-center gap-2 mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="14" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── KPI Strip ─────────────────────────────────────────────────────── -->
+  <!-- Show: only when loading — renders skeleton placeholders instead of real cards -->
+  @if (isLoading()) {
+    <div class="loading-strip d-flex gap-3 mb-3">
+      <!-- Loop: one skeleton tile per KPI (total 4) -->
+      <!-- *ngFor used here (legacy syntax) instead of @for — renders 4 skeleton tiles -->
+      <div class="kpi-skeleton" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+  } @else if (summary(); as s) {
+    <div class="row g-3 mb-3">
+      <!-- Card: total items tracked across all locations -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'inv.statTotalItems' | transloco"
+          [value]="s.totalItems"
+          [icon]="icons.stock"
+          accent="k1" />
+      </div>
+      <!-- Card: number of locations that hold stock -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'inv.statLocations' | transloco"
+          [value]="s.totalLocations"
+          [icon]="icons.locations"
+          accent="k2" />
+      </div>
+      <!-- Card: items at or below the low-stock threshold -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'inv.statLowStock' | transloco"
+          [value]="s.lowStockCount"
+          [icon]="icons.warning"
+          accent="k4" />
+      </div>
+      <!-- Card: items with zero stock needing replenishment -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'inv.statZeroStock' | transloco"
+          [value]="s.zeroStockCount"
+          [icon]="icons.warning"
+          accent="k3" />
+      </div>
+    </div>
+  }
+
+  <!-- ── Dashboard Panels ──────────────────────────────────────────────── -->
+  <!-- Two-column content — four dashboard panels in a responsive 2-up grid -->
+  <div class="row g-3">
+
+    <!-- ── Low Stock Alerts ───────────────────────────────────────────── -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">
+            <tabler-icon [icon]="icons.warning" [size]="14" style="color:#fbbf24;margin-right:.4rem" />
+            {{ 'inv.sectionStockAlerts' | transloco }}
+          </h2>
+          <button class="btn-link" (click)="goToStock()">{{ 'inv.linkViewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no items are below threshold -->
+        @if (lowStockItems().length === 0) {
+          <div class="dash-loading">{{ 'inv.emptySufficientStock' | transloco }}</div>
+        } @else {
+          <!-- Table: low stock alert items -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'inv.colProductId' | transloco }}</th>
+                <th>{{ 'inv.colLocation' | transloco }}</th>
+                <th>{{ 'inv.colQtyOnHand' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- zero-row class adds a red tint to rows where qty has hit zero -->
+              <!-- Loop: one row per low-stock item -->
+              @for (item of lowStockItems(); track item.itemID) {
+                <tr [class.zero-row]="item.qtyClass === 'qty-zero'">
+                  <td><span class="mono-id">{{ item.shortPid }}</span></td>
+                  <td class="dash-cell-sub">{{ item.locationName }}</td>
+                  <td>
+                    <!-- qty-chip colour: qty-low = yellow, qty-zero = red -->
+                    <span class="qty-chip" [ngClass]="qtyClass(item)">
+                      {{ item.qty }} {{ 'inv.unitsSuffix' | transloco }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- ── Active PO Alerts ───────────────────────────────────────────── -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">
+            <tabler-icon [icon]="icons.alert" [size]="14" style="color:#ef4444;margin-right:.4rem" />
+            {{ 'inv.sectionActiveAlerts' | transloco }}
+          </h2>
+          <button class="btn-link" (click)="goToStock()">{{ 'inv.linkViewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when there are no active replenishment alerts -->
+        @if (activeAlerts().length === 0) {
+          <div class="dash-loading">{{ 'inv.emptyActiveAlerts' | transloco }}</div>
+        } @else {
+          <!-- Table: active PO replenishment alerts with progress -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'inv.colProductId' | transloco }}</th>
+                <th>Progress</th>
+                <!-- Actions column only visible to users with alert management permission -->
+                @if (canManageAlerts()) {
+                  <th class="text-end">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per active alert -->
+              @for (alert of activeAlerts(); track alert.alertID) {
+                <tr>
+                  <td>
+                    <div class="mono-id">{{ alert.shortPid }}</div>
+                    <div class="dash-cell-sub">{{ alert.lotBatch }} · {{ alert.alertType }}</div>
+                  </td>
+                  <td>
+                    <!-- Progress bar: alert.progress is a 0-100 value; fill width set inline -->
+                    <div class="alert-progress-wrap">
+                      <div class="alert-progress-track">
+                        <div class="alert-progress-fill" [style.width.%]="alert.progress"></div>
+                      </div>
+                      <span class="dash-cell-sub mono-text">{{ alert.current }}/{{ alert.required }}</span>
+                    </div>
+                  </td>
+                  @if (canManageAlerts()) {
+                    <td class="text-end">
+                      <!-- Actions: resolve or delete alert -->
+                      <div class="alert-actions d-inline-flex gap-1">
+                        <!-- isAlertBusy prevents double-clicks during async resolve/delete calls -->
+                        <button class="alert-btn alert-btn--resolve"
+                                title="Mark as Resolved"
+                                [disabled]="isAlertBusy(alert.alertID)"
+                                (click)="resolveAlert(alert)">
+                          <tabler-icon [icon]="icons.check" [size]="12" />
+                          {{ 'inv.btnResolve' | transloco }}
+                        </button>
+                        <button class="alert-btn alert-btn--delete"
+                                title="Delete alert"
+                                [disabled]="isAlertBusy(alert.alertID)"
+                                (click)="deleteAlert(alert)">
+                          <tabler-icon [icon]="icons.trash" [size]="12" />
+                          {{ 'inv.btnDelete' | transloco }}
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- ── Recent Movements ───────────────────────────────────────────── -->
+    <!-- Recent Movements — latest stock in/out events; isInbound drives the +/- sign and colour -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'inv.sectionRecentMovements' | transloco }}</h2>
+          <button class="btn-link" (click)="goToMovements()">{{ 'inv.linkViewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no recent movements exist -->
+        @if (recentMovements().length === 0) {
+          <div class="dash-loading">{{ 'inv.emptyRecentMovements' | transloco }}</div>
+        } @else {
+          <!-- Table: recent stock movements -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'inv.colProductId' | transloco }}</th>
+                <th>{{ 'inv.colQty' | transloco }}</th>
+                <th>{{ 'inv.colTimestamp' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per recent movement -->
+              @for (mv of recentMovements(); track mv.movementID) {
+                <tr>
+                  <td>
+                    <div class="mono-id">{{ mv.shortPid }}</div>
+                    <div class="dash-cell-sub">{{ mv.reasonLabel }}</div>
+                  </td>
+                  <td>
+                    <!-- inbound class = green positive, outbound class = red negative -->
+                    <span class="qty-sign" [class.inbound]="mv.isInbound" [class.outbound]="!mv.isInbound">
+                      {{ mv.qtySign }}
+                    </span>
+                  </td>
+                  <td class="dash-cell-sub">{{ mv.relativeTime }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- ── Pending Cycle Counts ───────────────────────────────────────── -->
+    <!-- Pending Cycle Counts — counts awaiting supervisor review or physical recount -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'inv.sectionPendingCounts' | transloco }}</h2>
+          <button class="btn-link" (click)="goToCounts()">{{ 'inv.linkViewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when there are no pending cycle counts -->
+        @if (pendingCounts().length === 0) {
+          <div class="dash-loading">{{ 'inv.emptyPendingCounts' | transloco }}</div>
+        } @else {
+          <!-- Table: pending cycle counts -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'inv.colCountId' | transloco }}</th>
+                <th>{{ 'inv.colProductId' | transloco }}</th>
+                <th>{{ 'inv.colStatus' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per pending count -->
+              @for (cc of pendingCounts(); track cc.countID) {
+                <tr>
+                  <td><span class="mono-id">{{ cc.shortId }}</span></td>
+                  <td class="dash-cell-sub">{{ cc.shortPid }}</td>
+                  <td><span class="status-pill status-warning">{{ 'inv.statusPending' | transloco }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+  <!-- ── Quick Links ───────────────────────────────────────────────────── -->
+  <!-- Actions: quick-nav shortcuts to the four inventory sub-pages -->
+  <div class="dash-quick-links d-flex flex-wrap gap-2 mt-3">
+    <button class="dash-quick-btn" (click)="goToStock()">
+      <tabler-icon [icon]="icons.stock" [size]="14" />
+      {{ 'inv.btnInventory' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToMovements()">
+      <tabler-icon [icon]="icons.movements" [size]="14" />
+      {{ 'inv.btnMovements' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToCounts()">
+      <tabler-icon [icon]="icons.counts" [size]="14" />
+      {{ 'inv.btnCycleCounts' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToLocations()">
+      <tabler-icon [icon]="icons.locations" [size]="14" />
+      {{ 'inv.btnLocations' | transloco }}
+    </button>
+  </div>
+
+</div>

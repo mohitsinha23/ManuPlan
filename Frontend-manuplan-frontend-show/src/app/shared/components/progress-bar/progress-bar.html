@@ -1,0 +1,12 @@
+<!-- ── Progress Bar Component ──────────────────────────────────── -->
+<div class="v4-bar-row">
+  <!-- Field: left label (e.g. metric name) -->
+  <span class="v4-bar-l">{{ label ?? '' }}</span>
+  <!-- ── Bar Track ──────────────────────────────────── -->
+  <div class="v4-bar-bg">
+    <!-- #fill width is set programmatically by the component class -->
+    <div #fill class="v4-bar-f"></div>
+  </div>
+  <!-- Show: only when showValue is true -->
+  <span class="v4-bar-n">{{ showValue ? rightLabel : '' }}</span>
+</div>

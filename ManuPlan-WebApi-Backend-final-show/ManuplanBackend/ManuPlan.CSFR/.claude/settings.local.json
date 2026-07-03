@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pdftotext --version)",
+      "Bash(pdftotext -layout \"C:/Users/2487635/Downloads/ManuplanBackend/ManuPlan-WebApi-Backend/ManuplanBackend/ManuPlan.CSFR/ManuPlan - \\(Main\\).pdf\" \"/tmp/manuplan.txt\")",
+      "Read(//tmp/**)",
+      "Bash(pdftotext -layout \"C:/Users/2487635/Downloads/ManuplanBackend/ManuPlan-WebApi-Backend/ManuplanBackend/ManuPlan.CSFR/ManuPlan - \\(Main\\).pdf\" \"C:/Users/2487635/Downloads/ManuplanBackend/ManuPlan-WebApi-Backend/ManuplanBackend/ManuPlan.CSFR/manuplan.txt\")",
+      "Bash(dotnet build *)",
+      "Bash(dotnet run *)",
+      "Bash(curl -fsS -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5156/swagger/v1/swagger.json)",
+      "Bash(curl -s http://localhost:5156/swagger/v1/swagger.json)",
+      "Bash(python -m json.tool)",
+      "Bash(curl -s -o /dev/null -w \"swagger UI: %{http_code}\\\\n\" http://localhost:5156/swagger/index.html)",
+      "Bash(curl -s -o /dev/null -w \"swagger JSON: %{http_code}\\\\n\" http://localhost:5156/swagger/v1/swagger.json)",
+      "Bash(dotnet ef *)",
+      "Bash(powershell.exe *)",
+      "Bash(jq --version)",
+      "Bash(dotnet test *)",
+      "Bash(taskkill *)"
+    ]
+  }
+}

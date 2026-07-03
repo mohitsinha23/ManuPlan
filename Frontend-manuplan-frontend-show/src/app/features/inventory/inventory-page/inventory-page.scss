@@ -1,0 +1,3 @@
+// Inventory page delegates all styling to inventory-shared.scss
+// This file is intentionally minimal — all common inventory styles live in the shared file
+@use '../inventory-shared' as *;

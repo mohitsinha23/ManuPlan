@@ -1,0 +1,452 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, export, and new BOM button (role-gated) -->
+<div class="bom-head">
+  <div>
+    <div class="bom-greet">{{ 'boms.section' | transloco }}</div>
+    <h1 class="bom-title">{{ 'boms.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="bom-acts">
+    <button class="bom-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'boms.export' | transloco }}
+    </button>
+    <!-- New BOM button only visible to users with edit permission -->
+    @if (canEdit) {
+      <button class="bom-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'boms.newBom' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — counts by BOM lifecycle status -->
+<div class="bom-stats">
+  <div class="bom-stat bom-stat-k1">
+    <div class="bom-stat-l">{{ 'boms.statTotal' | transloco }}</div>
+    <div class="bom-stat-v">{{ svc.data()?.totalCount ?? 0 }}</div>
+    <div class="bom-stat-d">{{ 'boms.statTotalSub' | transloco }}</div>
+  </div>
+  <div class="bom-stat bom-stat-k3">
+    <div class="bom-stat-l">{{ 'boms.statActive' | transloco }}</div>
+    <div class="bom-stat-v">{{ svc.data()?.activeCount ?? 0 }}</div>
+    <div class="bom-stat-d">{{ 'boms.statActiveSub' | transloco }}</div>
+  </div>
+  <div class="bom-stat bom-stat-k4">
+    <div class="bom-stat-l">{{ 'boms.statInactive' | transloco }}</div>
+    <div class="bom-stat-v">{{ svc.data()?.inactiveCount ?? 0 }}</div>
+    <div class="bom-stat-d">{{ 'boms.statInactiveSub' | transloco }}</div>
+  </div>
+  <div class="bom-stat bom-stat-k2">
+    <div class="bom-stat-l">{{ 'boms.statObsolete' | transloco }}</div>
+    <div class="bom-stat-v">{{ svc.data()?.obsoleteCount ?? 0 }}</div>
+    <div class="bom-stat-d">{{ 'boms.statObsoleteSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────── -->
+<!-- FILTER BAR — status tabs, search, and refresh -->
+<div class="bom-filters">
+  <div class="bom-filter-tabs">
+    <!-- @for renders status filter tabs; active tab gets bom-tab-act -->
+    @for (tab of ['All','Active','Inactive','Obsolete']; track tab) {
+      <button class="bom-tab" [class.bom-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">
+        {{ tab }}
+      </button>
+    }
+  </div>
+  <div class="bom-search-wrap">
+    <i class="ti ti-search bom-search-icon"></i>
+    <input class="bom-search" [placeholder]="'boms.searchPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="bom-btn-icon" (click)="svc.loadPage()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── BOM Table ───────────────────────────────────────── -->
+<!-- TABLE — loading / error / empty / data states handled by @if chain -->
+<!-- Table: BOM list -->
+<div class="bom-table-wrap">
+
+  @if (svc.loading()) {
+    <div class="bom-state-row">{{ 'boms.loading' | transloco }}</div>
+
+  } @else if (svc.error()) {
+    <div class="bom-state-row bom-state-err">{{ svc.error() }}</div>
+
+  } @else if (filteredRows().length === 0) {
+    <div class="bom-state-row bom-state-empty">{{ 'boms.noData' | transloco }}</div>
+
+  } @else {
+    <table class="bom-tbl">
+      <thead>
+        <tr>
+          <th style="width:32px"></th>
+          <th>{{ 'boms.colBomId' | transloco }}</th>
+          <th>{{ 'boms.colProduct' | transloco }}</th>
+          <th>{{ 'boms.colVersion' | transloco }}</th>
+          <th>{{ 'boms.colLines' | transloco }}</th>
+          <th>{{ 'boms.colEffectiveFrom' | transloco }}</th>
+          <th>{{ 'boms.colStatus' | transloco }}</th>
+          <th>{{ 'boms.colCreated' | transloco }}</th>
+          <!-- Actions column only rendered for users with edit permission -->
+          @if (canEdit) { <th>{{ 'boms.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- @for iterates BOM rows; clicking a row expands the component lines below -->
+        @for (row of filteredRows(); track row.bomID) {
+
+          <!-- Main BOM row — click toggles component lines expansion -->
+          <tr class="bom-row" (click)="toggleRow(row.bomID)"
+              [class.bom-row-expanded]="isExpanded(row.bomID)">
+            <td>
+              <tabler-icon
+                [icon]="isExpanded(row.bomID) ? iconChevDown : iconChevRight"
+                [size]="13" style="color:#A5B4FC;display:flex">
+              </tabler-icon>
+            </td>
+            <td><span class="bom-mono">BOM-{{ row.bomIDShort }}</span></td>
+
+            <!-- Product info — name + SKU stacked -->
+            <td class="bom-td-product">
+              <span class="bom-product-name">{{ row.productTitle }}</span>
+              <span class="bom-product-sku">{{ row.productSKU }}</span>
+            </td>
+
+            <td>
+              <span class="bom-version">{{ row.version }}</span>
+            </td>
+
+            <td>
+              <span class="bom-line-count">{{ row.lineCount }}</span>
+              <span class="bom-line-label"> {{ row.lineCount === 1 ? 'component' : 'components' }}</span>
+            </td>
+
+            <td class="bom-td-muted">{{ row.effectiveFrom }}</td>
+
+            <!-- Status pill — variant mapped from status string -->
+            <td>
+              <app-pill [variant]="statusVariant(row.status)">{{ row.status }}</app-pill>
+            </td>
+
+            <td class="bom-td-muted">{{ row.createdAt }}</td>
+
+            <!-- Actions — available actions differ by status (Active / Inactive / Obsolete) -->
+            @if (canEdit) {
+              <td>
+                <!-- stopPropagation prevents row expand/collapse when buttons are clicked -->
+                <div class="bom-row-acts" (click)="$event.stopPropagation()">
+
+                  @if (row.status === 'Active') {
+                    <button class="bom-act" (click)="openEdit(row)"
+                      [disabled]="isTransitioning(row.bomID)">
+                      <i class="ti ti-edit" style="font-size:12px"></i>{{ 'boms.edit' | transloco }}
+                    </button>
+                    <button class="bom-act bom-act-muted"
+                      [disabled]="isTransitioning(row.bomID)"
+                      (click)="deactivate(row)">
+                      <!-- Spinner shown while status transition API call is in flight -->
+                      @if (isTransitioning(row.bomID)) {
+                        <span class="bom-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-lock" style="font-size:12px"></i>
+                      }
+                      {{ 'boms.deactivate' | transloco }}
+                    </button>
+                  }
+
+                  @if (row.status === 'Inactive') {
+                    <button class="bom-act bom-act-green"
+                      [disabled]="isTransitioning(row.bomID)"
+                      (click)="activate(row)">
+                      @if (isTransitioning(row.bomID)) {
+                        <span class="bom-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-circle-check" style="font-size:12px"></i>
+                      }
+                      {{ 'boms.activate' | transloco }}
+                    </button>
+                    <button class="bom-act bom-act-muted"
+                      [disabled]="isTransitioning(row.bomID)"
+                      (click)="obsolete(row)">
+                      @if (isTransitioning(row.bomID)) {
+                        <span class="bom-act-spinner"></span>
+                      } @else {
+                        <i class="ti ti-archive" style="font-size:12px"></i>
+                      }
+                      {{ 'boms.obsolete' | transloco }}
+                    </button>
+                  }
+
+                  <!-- Obsolete BOMs have no further actions -->
+                  @if (row.status === 'Obsolete') {
+                    <span class="bom-td-muted" style="font-style:italic;font-size:11px">—</span>
+                  }
+
+                  <!-- Delete — admin only, not allowed on Active BOMs -->
+                  @if (isAdmin && row.status !== 'Active') {
+                    <button class="bom-act bom-act-danger"
+                      [disabled]="isTransitioning(row.bomID)"
+                      (click)="confirmDelete(row)">
+                      <i class="ti ti-trash" style="font-size:12px"></i>{{ 'boms.delete' | transloco }}
+                    </button>
+                  }
+
+                </div>
+              </td>
+            }
+          </tr>
+
+          <!-- BOM Lines expansion — shows individual component rows when expanded -->
+          @if (isExpanded(row.bomID)) {
+
+            <!-- Lines header row -->
+            <tr class="bom-lines-header">
+              <td colspan="9">
+                <div class="bom-lines-label">
+                  <tabler-icon [icon]="iconBom" [size]="11"></tabler-icon>
+                  Components — {{ row.productTitle }} · {{ row.version }}
+                </div>
+              </td>
+            </tr>
+
+            @if (row.lines.length === 0) {
+              <tr class="bom-line-row">
+                <td colspan="9" class="bom-state-row bom-state-empty">{{ 'boms.noBomLines' | transloco }}</td>
+              </tr>
+            } @else {
+
+              <!-- Column sub-header for BOM component fields -->
+              <tr class="bom-line-row bom-line-th">
+                <td></td>
+                <td class="bom-lh">{{ 'boms.colComponentId' | transloco }}</td>
+                <td class="bom-lh" colspan="2">{{ 'boms.colComponent' | transloco }}</td>
+                <td class="bom-lh">{{ 'boms.colQtyUnit' | transloco }}</td>
+                <td class="bom-lh">{{ 'boms.colScrap' | transloco }}</td>
+                <td class="bom-lh">{{ 'boms.colRefDesignator' | transloco }}</td>
+                <td colspan="2"></td>
+              </tr>
+
+              <!-- One row per BOM component line -->
+              @for (line of row.lines; track line.componentID; let idx = $index) {
+                <tr class="bom-line-row">
+                  <td></td>
+                  <td><span class="bom-mono bom-comp-id">{{ line.componentID.slice(-8).toUpperCase() }}</span></td>
+                  <td colspan="2">
+                    <span class="bom-comp-name">{{ line.componentName }}</span>
+                    <span class="bom-comp-sku">{{ line.componentSKU }}</span>
+                  </td>
+                  <td><span class="bom-qty">{{ line.qtyPer }}</span></td>
+                  <td class="bom-td-muted">{{ line.scrapPct }}</td>
+                  <td class="bom-td-muted">{{ line.refDesignator }}</td>
+                  <td colspan="2"></td>
+                </tr>
+              }
+            }
+          }
+
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Create / Edit Modal ────────────────────────────── -->
+<!-- CREATE / EDIT MODAL — shared modal; modalMode() drives title and submit label -->
+<!-- Show: when showModal is true -->
+<!-- Modal: create or edit BOM -->
+@if (showModal()) {
+  <div class="bom-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="bom-modal">
+
+      <div class="bom-modal-accent"></div>
+
+      <div class="bom-modal-head">
+        <div class="bom-modal-head-left">
+          <div class="bom-modal-icon">
+            <tabler-icon [icon]="iconBom" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="bom-modal-title">
+              {{ modalMode() === 'create' ? ('boms.modal.createTitle' | transloco) : ('boms.modal.editTitle' | transloco) }}
+            </h2>
+            <p class="bom-modal-sub">
+              {{ modalMode() === 'create' ? ('boms.modal.createSub' | transloco) : ('boms.modal.editSub' | transloco) }}
+            </p>
+          </div>
+        </div>
+        <button class="bom-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="bom-modal-divider"></div>
+
+      <div class="bom-modal-body">
+
+        <!-- Product + Version + Effective From -->
+        <div class="bom-field">
+          <label class="bom-label">
+            {{ 'boms.modal.finishedProduct' | transloco }} <span class="bom-required">*</span>
+          </label>
+          <!-- Product is selectable on create; read-only on edit -->
+          @if (modalMode() === 'create') {
+            <select class="bom-select" [(ngModel)]="fProductID" [disabled]="modalLoading()">
+              <option value="" disabled>{{ 'boms.modal.selectProduct' | transloco }}</option>
+              @for (p of finishedProducts; track p.productID) {
+                <option [value]="p.productID">{{ p.title }} ({{ p.sku }})</option>
+              }
+            </select>
+          } @else {
+            <div class="bom-input bom-input-readonly">{{ editRow?.productTitle }} ({{ editRow?.productSKU }})</div>
+          }
+        </div>
+
+        <div class="bom-field-row">
+          <div class="bom-field">
+            <label class="bom-label">{{ 'boms.modal.version' | transloco }} <span class="bom-required">*</span></label>
+            <input class="bom-input" placeholder="e.g. v1.0"
+              [(ngModel)]="fVersion" [disabled]="modalLoading()"/>
+          </div>
+          <div class="bom-field">
+            <label class="bom-label">{{ 'boms.modal.effectiveFrom' | transloco }} <span class="bom-required">*</span></label>
+            <input type="date" class="bom-input"
+              [(ngModel)]="fEffectiveFrom" [disabled]="modalLoading()"/>
+          </div>
+        </div>
+
+        <!-- BOM Lines section — dynamically add/remove component rows -->
+        <div class="bom-lines-section">
+          <div class="bom-lines-head">
+            <span class="bom-label">{{ 'boms.modal.components' | transloco }} <span class="bom-required">*</span></span>
+            <button class="bom-add-line" (click)="addLine()" [disabled]="modalLoading()">
+              <i class="ti ti-plus" style="font-size:12px"></i>{{ 'boms.modal.addLine' | transloco }}
+            </button>
+          </div>
+
+          <!-- Column labels for the component line inputs -->
+          <div class="bom-lines-cols">
+            <span class="bom-lh-sm">{{ 'boms.modal.colComponent' | transloco }}</span>
+            <span class="bom-lh-sm">{{ 'boms.modal.colQtyUnit' | transloco }}</span>
+            <span class="bom-lh-sm">{{ 'boms.modal.colScrap' | transloco }}</span>
+            <span class="bom-lh-sm">{{ 'boms.modal.colRefDesignator' | transloco }}</span>
+            <span></span>
+          </div>
+
+          <!-- One form row per BOM line; $index used for direct array mutation -->
+          @for (line of fLines; track $index; let idx = $index) {
+            <div class="bom-line-form">
+              <select class="bom-select bom-line-comp"
+                [(ngModel)]="fLines[idx].componentID"
+                [disabled]="modalLoading()">
+                <option value="" disabled>Select component...</option>
+                @for (p of componentProducts; track p.productID) {
+                  <option [value]="p.productID">{{ p.title }} ({{ p.sku }})</option>
+                }
+              </select>
+              <input type="number" class="bom-input bom-line-qty"
+                [value]="line.qtyPer" min="0.0001" step="0.01"
+                (input)="updateLine(idx, 'qtyPer', +$any($event.target).value)"
+                [disabled]="modalLoading()" placeholder="1"/>
+              <input type="number" class="bom-input bom-line-scrap"
+                [value]="line.scrapFactor" min="0" max="1" step="0.01"
+                (input)="updateLine(idx, 'scrapFactor', +$any($event.target).value)"
+                [disabled]="modalLoading()" placeholder="0"/>
+              <input class="bom-input bom-line-ref"
+                [value]="line.refDesignator"
+                (input)="updateLine(idx, 'refDesignator', $any($event.target).value)"
+                [disabled]="modalLoading()" placeholder="Optional"/>
+              <!-- Remove button — disabled when only one line remains -->
+              <button class="bom-remove-line"
+                (click)="removeLine(idx)"
+                [disabled]="modalLoading() || fLines.length <= 1"
+                title="Remove line">
+                <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Error — shown when API returns a validation or server error -->
+        @if (modalError()) {
+          <div class="bom-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer — submit disabled until product, version, and at least one line are set -->
+      <div class="bom-modal-footer">
+        <div class="bom-modal-note">
+          <i class="ti ti-lock" style="font-size:12px"></i>
+          {{ 'boms.modal.accessNote' | transloco }}
+        </div>
+        <button class="bom-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="bom-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || !fProductID || !fVersion.trim() || fLines.length === 0">
+          @if (modalLoading()) {
+            <span class="bom-modal-spinner"></span>{{ 'common.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ modalMode() === 'create' ? ('boms.modal.createBtn' | transloco) : ('common.save' | transloco) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────── -->
+<!-- DELETE CONFIRM — admin-only; only shown for Inactive and Obsolete BOMs -->
+<!-- Show: when showDeleteConfirm is true -->
+<!-- Modal: delete BOM confirmation -->
+@if (showDeleteConfirm()) {
+  <div class="bom-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="bom-modal bom-modal-sm">
+      <div class="bom-modal-accent bom-modal-accent-danger"></div>
+      <div class="bom-modal-head">
+        <div class="bom-modal-head-left">
+          <div class="bom-modal-icon bom-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="bom-modal-title">{{ 'boms.deleteModal.title' | transloco }}</h2>
+            <p class="bom-modal-sub">{{ 'boms.deleteModal.cannotUndo' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="bom-modal-divider"></div>
+      <div class="bom-modal-body">
+        <p class="bom-delete-msg">
+          {{ 'boms.deleteModal.message' | transloco }}
+          <strong>{{ deletingRow?.version }}</strong> for
+          <strong>{{ deletingRow?.productTitle }}</strong>?
+        </p>
+      </div>
+      <div class="bom-modal-footer">
+        <button class="bom-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="bom-modal-submit bom-modal-submit-danger" (click)="doDelete()"
+          [disabled]="deleteLoading()">
+          @if (deleteLoading()) {
+            <span class="bom-modal-spinner"></span>{{ 'boms.deleteModal.deleting' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+            {{ 'boms.deleteModal.confirmBtn' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

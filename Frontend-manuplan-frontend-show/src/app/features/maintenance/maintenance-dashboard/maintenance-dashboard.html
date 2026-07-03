@@ -1,0 +1,206 @@
+<div class="page dash-shell">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="dash-head">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ 'maint.dashTitle' | transloco }}</h1>
+      <!-- LIVE badge signals real-time data; eyebrow provides module context -->
+      <div class="dash-sub">
+        <span class="dash-live-badge">LIVE</span>
+        <span>{{ 'maint.eyebrow' | transloco }} · {{ 'maint.dashSub' | transloco }}</span>
+      </div>
+    </div>
+    <!-- Actions: refresh -->
+    <div class="dash-acts">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="14" />
+        {{ 'maint.btnRefresh' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Error ──────────────────────────────────────────────────── -->
+  <!-- Show: only rendered when a fetch error occurs — hidden otherwise -->
+  @if (errorMsg()) {
+    <div class="error-banner d-flex align-items-center gap-2 mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="14" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── KPI Strip ──────────────────────────────────────────────── -->
+  <!-- Show: only when loading (skeleton placeholders) -->
+  <!-- Shows skeleton placeholders while loading, then 4 KPI cards in a responsive grid -->
+  @if (isLoading()) {
+    <div class="loading-strip d-flex gap-3 mb-3">
+      <!-- Loop: four skeleton placeholder cards while KPIs load -->
+      @for (i of [1,2,3,4]; track i) {
+        <div class="kpi-skeleton"></div>
+      }
+    </div>
+  } @else if (kpis(); as k) {
+    <div class="row g-3 mb-3">
+      <!-- Card: total preventive maintenance plans -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'maint.kpiPreventivePlans' | transloco"
+          [value]="k.totalPlans"
+          [icon]="icons.tool"
+          accent="k1" />
+      </div>
+      <!-- Card: overdue maintenance plans -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'maint.kpiOverduePlans' | transloco"
+          [value]="k.overduePlans"
+          [icon]="icons.overdue"
+          accent="k4" />
+      </div>
+      <!-- Card: open + in-progress maintenance work orders -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <!-- openMWOs + inProgressMWOs combined = total active maintenance work orders -->
+        <app-kpi-card
+          [label]="'maint.kpiOpenMwos' | transloco"
+          [value]="k.openMWOs + k.inProgressMWOs"
+          [icon]="icons.breakdown"
+          accent="k2" />
+      </div>
+      <!-- Card: mean time between failures (days) -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <app-kpi-card
+          [label]="'maint.kpiMtbfDays' | transloco"
+          [value]="k.mtbfDays"
+          [icon]="icons.clock"
+          accent="k3" />
+      </div>
+    </div>
+
+    <!-- ── Reliability metric tiles (gradient-accent mini cards) ── -->
+    <!-- MTTR = Mean Time To Repair; lower is better. Avg downtime tracks disruption severity. -->
+    <div class="dash-mini-grid mb-3">
+      <div class="dash-mini dash-mini-blue">
+        <div class="dash-mini-label">{{ 'maint.metricMttr' | transloco }}</div>
+        <div class="dash-mini-value">{{ k.mttrHours }}<span class="dash-mini-unit">h</span></div>
+        <div class="dash-mini-sub">{{ 'maint.metricMttrSub' | transloco }}</div>
+      </div>
+      <div class="dash-mini dash-mini-purple">
+        <div class="dash-mini-label">{{ 'maint.metricAvgDowntime' | transloco }}</div>
+        <div class="dash-mini-value">{{ k.avgDowntimeMin }}<span class="dash-mini-unit">min</span></div>
+        <div class="dash-mini-sub">{{ 'maint.metricAvgDowntimeSub' | transloco }}</div>
+      </div>
+      <div class="dash-mini dash-mini-green">
+        <div class="dash-mini-label">{{ 'maint.metricCompletedMwos' | transloco }}</div>
+        <div class="dash-mini-value">{{ k.completedMWOs }}</div>
+        <div class="dash-mini-sub">{{ 'maint.metricCompletedMwosSub' | transloco }}</div>
+      </div>
+    </div>
+  }
+
+  <!-- ── Two-column content ──────────────────────────────────────── -->
+  <div class="row g-3">
+
+    <!-- ── Overdue Plans ─────────────────────────────────────────── -->
+    <!-- Lists preventive maintenance plans past their due date; chip shows days overdue -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'maint.sectionOverduePlans' | transloco }}</h2>
+          <button class="btn-link" (click)="goToPlans()">{{ 'maint.viewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no overdue plans -->
+        @if (overduePlans().length === 0) {
+          <div class="dash-loading">{{ 'maint.emptyOverduePlans' | transloco }}</div>
+        } @else {
+          <!-- Table: overdue maintenance plans -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'maint.colPlanId' | transloco }}</th>
+                <th>{{ 'maint.colWorkCenter' | transloco }}</th>
+                <th>{{ 'maint.colNextDue' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per overdue plan -->
+              <!-- absVal() converts negative daysUntilDue to a positive overdue count -->
+              @for (p of overduePlans(); track p.planID) {
+                <tr>
+                  <td><span class="mono-id">{{ p.shortId }}</span></td>
+                  <td class="dash-cell-sub">{{ p.workCenterName }}</td>
+                  <td>
+                    <span class="overdue-chip">
+                      {{ p.daysUntilDue !== null ? 'Overdue ' + absVal(p.daysUntilDue!) + 'd' : 'Overdue' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+    <!-- ── Active MWOs ────────────────────────────────────────────── -->
+    <!-- Maintenance Work Orders currently open or in progress; type-badge distinguishes Breakdown vs Maintenance -->
+    <div class="col-12 col-md-6">
+      <app-card class="d-block h-100">
+        <div class="dash-section-head d-flex justify-content-between align-items-center mb-3">
+          <h2 class="dash-section-title">{{ 'maint.sectionActiveWos' | transloco }}</h2>
+          <button class="btn-link" (click)="goToOrders()">{{ 'maint.viewAll' | transloco }}</button>
+        </div>
+
+        <!-- Show: when no active MWOs -->
+        @if (activeMWOs().length === 0) {
+          <div class="dash-loading">{{ 'maint.emptyActiveWos' | transloco }}</div>
+        } @else {
+          <!-- Table: active maintenance work orders -->
+          <table class="dash-tbl">
+            <thead>
+              <tr>
+                <th>{{ 'maint.colMwoId' | transloco }}</th>
+                <th>{{ 'maint.colWorkCenter' | transloco }}</th>
+                <th>{{ 'maint.colType' | transloco }}</th>
+                <th>{{ 'maint.colStatus' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Loop: one row per active MWO -->
+              <!-- statusClass() maps statusVariant to CSS class; 'InProgress' is display-normalized here -->
+              @for (w of activeMWOs(); track w.mwoID) {
+                <tr>
+                  <td><span class="mono-id">{{ w.shortId }}</span></td>
+                  <td class="dash-cell-sub">{{ w.workCenterName }}</td>
+                  <td>
+                    <span class="type-badge" [ngClass]="'type-' + w.typeVariant">{{ w.typeLabel }}</span>
+                  </td>
+                  <td>
+                    <span class="status-pill" [ngClass]="statusClass(w.statusVariant)">
+                      {{ w.status === 'InProgress' ? 'In Progress' : w.status }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+  <!-- ── Quick Links ────────────────────────────────────────────── -->
+  <!-- Shortcut buttons for the two main maintenance sub-pages -->
+  <div class="dash-quick-links d-flex flex-wrap gap-2 mt-3">
+    <button class="dash-quick-btn" (click)="goToPlans()">
+      <tabler-icon [icon]="icons.tool" [size]="14" />
+      {{ 'maint.quickPreventivePlans' | transloco }}
+    </button>
+    <button class="dash-quick-btn" (click)="goToOrders()">
+      <tabler-icon [icon]="icons.breakdown" [size]="14" />
+      {{ 'maint.quickWorkOrders' | transloco }}
+    </button>
+  </div>
+
+</div>

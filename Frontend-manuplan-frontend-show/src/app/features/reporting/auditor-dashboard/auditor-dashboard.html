@@ -1,0 +1,227 @@
+<div class="dashboard">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <!-- greeting() returns a time-aware salutation (Good morning / afternoon / evening) -->
+  <div class="dash-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ greeting() }}, {{ auth.user()?.name ?? '' }}</h1>
+      <div class="dash-sub d-flex align-items-center gap-3">
+        <span class="live-badge">{{ 'report.live' | transloco }}</span>
+        <span>ManuPlan · {{ auth.user()?.role }}</span>
+      </div>
+    </div>
+    <!-- Quick-access buttons to the two most common auditor destinations -->
+    <!-- Actions: go to audit packages / generate report -->
+    <div class="dash-actions d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="goPackages()">
+        <tabler-icon [icon]="icons.package" [size]="15" />
+        {{ 'report.auditPackages' | transloco }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="goReports()">
+        <tabler-icon [icon]="icons.generate" [size]="15" />
+        {{ 'report.generateReport' | transloco }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── KPI Strip ─────────────────────────────────────────────── -->
+  <!-- KPI STRIP — Four headline numbers from svc.dashboard() — loaded once on init -->
+  <div class="row g-3 mb-3">
+    <!-- Card: total reports -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'report.totalReports' | transloco"
+        [value]="svc.dashboard()?.kpis?.totalReports ?? 0"
+        accent="k1"
+        [icon]="icons.report"
+        [delta]="(svc.dashboard()?.kpis?.reportsLast7d ?? 0) + ' last 7 days'"
+        deltaDir="up" />
+    </div>
+    <!-- Card: active KPIs -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'report.activeKpis' | transloco"
+        [value]="svc.dashboard()?.kpis?.totalKpis ?? 0"
+        accent="k3"
+        [icon]="icons.kpi"
+        [delta]="'report.currentlyTracked' | transloco"
+        deltaDir="neutral" />
+    </div>
+    <!-- Card: total audit packages -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'report.auditPackages' | transloco"
+        [value]="svc.dashboard()?.kpis?.totalPackages ?? 0"
+        accent="k4"
+        [icon]="icons.package"
+        [delta]="'report.complianceBundles' | transloco"
+        deltaDir="neutral" />
+    </div>
+    <!-- Card: reports this week -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'report.reportsThisWeek' | transloco"
+        [value]="svc.dashboard()?.kpis?.reportsLast7d ?? 0"
+        accent="k2"
+        [icon]="icons.calendar"
+        [delta]="'report.last7Days' | transloco"
+        deltaDir="up" />
+    </div>
+  </div>
+
+  <!-- ── Scope Breakdown Card ───────────────────────────────────── -->
+  <!-- Card: scope breakdown — report count per module -->
+  <!-- Tile grid showing report count per scope (Production, Quality, Finance, etc.) -->
+  <app-card [title]="'report.scopeBreakdown' | transloco"
+            [subtitle]="'report.scopeBreakdownSub' | transloco"
+            class="d-block mb-3">
+    <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goReports()">
+      {{ 'report.viewAll' | transloco }}
+      <tabler-icon [icon]="icons.arrow" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading scope breakdown -->
+    @if (svc.dashboardLoading()) {
+      <div class="loading text-center p-3">{{ 'report.loadingScope' | transloco }}</div>
+    } @else if ((svc.dashboard()?.scopeBreakdown?.length ?? 0) === 0) {
+      <div class="loading text-center p-3">{{ 'report.noReportsYet' | transloco }}</div>
+    } @else {
+      <div class="scope-grid">
+        <!-- Loop: one tile per reporting scope -->
+        @for (item of svc.dashboard()!.scopeBreakdown; track item.scope) {
+          <div class="scope-tile">
+            <div class="scope-tile-l">{{ item.scope }}</div>
+            <div class="scope-tile-v">{{ item.count }}</div>
+            <div class="scope-tile-d">{{ item.count === 1 ? 'report' : 'reports' }}</div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+  <!-- ── Recent Reports Card ────────────────────────────────────── -->
+  <!-- Card: recent reports — quick audit trail at a glance -->
+  <!-- Last N generated reports — quick audit trail at a glance -->
+  <app-card [title]="'report.recentReports' | transloco"
+            [subtitle]="'report.recentReportsSub' | transloco"
+            class="d-block mb-3">
+    <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goReports()">
+      {{ 'report.viewAllReports' | transloco }}
+      <tabler-icon [icon]="icons.arrow" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading recent reports -->
+    @if (svc.dashboardLoading()) {
+      <div class="loading text-center p-4">{{ 'report.loadingReports' | transloco }}</div>
+    } @else if ((svc.dashboard()?.recentReports?.length ?? 0) === 0) {
+      <div class="loading text-center p-4">{{ 'report.noReportsGenerated' | transloco }}</div>
+    } @else {
+      <!-- Table: recent reports -->
+      <div class="table-responsive">
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'report.colReportId' | transloco }}</th>
+              <!-- scope pill color matches the reporting scope (Production, Quality, etc.) -->
+              <th>{{ 'report.colScope' | transloco }}</th>
+              <th>{{ 'report.colGeneratedBy' | transloco }}</th>
+              <th>{{ 'report.colWhen' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per recent report -->
+            @for (row of svc.dashboard()!.recentReports; track row.reportID) {
+              <tr>
+                <td class="mono-text">RPT-{{ row.reportIDShort }}</td>
+                <td><app-pill [variant]="scopeVariant(row.scope)">{{ row.scope }}</app-pill></td>
+                <td>{{ row.generatedByName }}</td>
+                <td class="mono-text">{{ row.generatedAgo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+  <!-- ── Top KPIs + Recent Packages ────────────────────────────── -->
+  <!-- Two-column layout: KPI attainment on the left, latest audit packages on the right -->
+  <div class="row g-3">
+
+    <!-- Card: top KPIs with attainment bars -->
+    <div class="col-12 col-md-6">
+      <app-card [title]="'report.topKpis' | transloco"
+                [subtitle]="'report.topKpisSub' | transloco"
+                class="d-block h-100">
+        <button actions class="btn btn-ghost btn-sm" (click)="goKpis()">
+          {{ 'report.viewAll' | transloco }}
+        </button>
+
+        <!-- Show: only when loading KPIs -->
+        @if (svc.dashboardLoading()) {
+          <div class="loading text-center p-3">{{ 'report.loading' | transloco }}</div>
+        } @else if ((svc.dashboard()?.topKpis?.length ?? 0) === 0) {
+          <div class="loading text-center p-3">{{ 'report.noKpisConfigured' | transloco }}</div>
+        } @else {
+          <div class="kpi-list d-flex flex-column gap-2">
+            <!-- Loop: one row per top KPI -->
+            @for (k of svc.dashboard()!.topKpis; track k.kpiID) {
+              <div class="kpi-row">
+                <div class="kpi-row-head d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="kpi-row-name">{{ k.name }}</div>
+                    <div class="kpi-row-period">{{ k.reportingPeriod }}</div>
+                  </div>
+                  <!-- kpiVariant() maps status to pill color: Above Target=green, Below=red, etc. -->
+                  <app-pill [variant]="kpiVariant(k.status)">{{ k.status }}</app-pill>
+                </div>
+                <!-- currentValue / targetValue with attainment percentage -->
+                <div class="kpi-row-vals">
+                  <span class="kpi-cur">{{ k.currentValue }}</span>
+                  <span class="kpi-sep">/</span>
+                  <span class="kpi-tgt">{{ k.targetValue }}</span>
+                  <span class="kpi-pct">({{ k.attainmentPct }}%)</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Card: recent audit packages -->
+    <div class="col-12 col-md-6">
+      <!-- Recent audit packages — compliance bundles submitted for external review -->
+      <app-card [title]="'report.recentPackages' | transloco"
+                [subtitle]="'report.recentPackagesSub' | transloco"
+                class="d-block h-100">
+        <button actions class="btn btn-ghost btn-sm" (click)="goPackages()">
+          {{ 'report.viewAll' | transloco }}
+        </button>
+
+        <!-- Show: only when loading packages -->
+        @if (svc.dashboardLoading()) {
+          <div class="loading text-center p-3">{{ 'report.loading' | transloco }}</div>
+        } @else if ((svc.dashboard()?.recentPackages?.length ?? 0) === 0) {
+          <div class="loading text-center p-3">{{ 'report.noPackagesYet' | transloco }}</div>
+        } @else {
+          <div class="pkg-list d-flex flex-column gap-2">
+            <!-- Loop: one row per recent audit package -->
+            @for (p of svc.dashboard()!.recentPackages; track p.packageID) {
+              <div class="pkg-row">
+                <div class="pkg-row-head">
+                  <div class="pkg-id mono-text">PKG-{{ p.packageIDShort }}</div>
+                  <div class="pkg-ago">{{ p.generatedAgo }}</div>
+                </div>
+                <div class="pkg-period">{{ p.periodLabel }}</div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,75 @@
+// ── Progress Bar — exact from demo lines 384-389 ─────────────
+
+:host { display: block; }
+
+/* ── ROW LAYOUT ──────────────────────────────────────────── */
+
+// ── ROW — line 384 ───────────────────────────────────────────
+// Three-column grid: fixed label | expanding track | fixed percentage value
+.v4-bar-row {
+  display               : grid;
+  grid-template-columns : 90px 1fr 38px;
+  align-items           : center;
+  gap                   : 10px;
+  margin-bottom         : 10px;
+  font-size             : 11.5px;
+}
+
+// ── LABEL — line 385 ─────────────────────────────────────────
+.v4-bar-l {
+  color       : var(--text-secondary);
+  font-size   : 12px;
+  font-weight : 500;
+}
+
+// ── TRACK — line 386 ─────────────────────────────────────────
+// overflow:hidden clips the fill bar to the rounded track ends
+.v4-bar-bg {
+  height        : 8px;
+  background    : rgba(255,255,255,.06);
+  border-radius : 99px;
+  overflow      : hidden;
+  position      : relative;
+
+  body.light & { background: #F1F5F9; }
+}
+
+/* ── FILL & SHIMMER ──────────────────────────────────────── */
+
+// ── FILL — line 387 ──────────────────────────────────────────
+// width starts at 0 — Renderer2 sets final width + transition
+// transition handles the smooth left-to-right fill movement
+// background (gradient) also set by Renderer2
+.v4-bar-f {
+  height        : 100%;
+  border-radius : 99px;
+  width         : 0%;
+  position      : relative;
+  overflow      : hidden;
+
+  // Shimmer streak on top of the fill
+  // Uses a moving white gradient to suggest activity/loading
+  &::after {
+    content    : '';
+    position   : absolute;
+    inset      : 0;
+    background : linear-gradient(
+      90deg,
+      transparent,
+      rgba(255,255,255,.30),
+      transparent
+    );
+    animation  : bar-shimmer 2s linear infinite;
+  }
+}
+
+// ── VALUE — line 389 ─────────────────────────────────────────
+// text-align:right keeps the percentage flush with the grid column edge
+.v4-bar-n {
+  font-weight : 700;
+  font-size   : 12px;
+  text-align  : right;
+  color       : var(--text-primary);
+
+  body.light & { color: #0F172A; }
+}

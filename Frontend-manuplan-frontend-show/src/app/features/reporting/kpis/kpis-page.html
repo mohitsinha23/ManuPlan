@@ -1,0 +1,293 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="kpi-head">
+  <div>
+    <div class="kpi-greet">{{ 'report.eyebrowReporting' | transloco }}</div>
+    <h1 class="kpi-title">{{ 'report.kpisTitle' | transloco }}</h1>
+  </div>
+  <!-- Actions: export CSV / new KPI -->
+  <div class="kpi-acts">
+    <button class="kpi-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'report.btnExportCsv' | transloco }}
+    </button>
+    <!-- New KPI button is role-gated via canCreateOrEdit -->
+    @if (canCreateOrEdit) {
+      <button class="kpi-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'report.btnNewKpi' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ────────────────────────────────────────────── -->
+<!-- STAT STRIP — Attainment buckets: on/above ≥90%, below <90%, not set = no target value defined -->
+<div class="kpi-stats">
+  <!-- Card: total KPIs tracked -->
+  <div class="kpi-stat kpi-stat-k1">
+    <div class="kpi-stat-l">{{ 'report.statTotalKpis' | transloco }}</div>
+    <div class="kpi-stat-v">{{ totalCount() }}</div>
+    <div class="kpi-stat-d">{{ 'report.statTrackedMetrics' | transloco }}</div>
+  </div>
+  <!-- Card: KPIs on or above target -->
+  <div class="kpi-stat kpi-stat-k3">
+    <div class="kpi-stat-l">{{ 'report.statOnAboveTarget' | transloco }}</div>
+    <div class="kpi-stat-v">{{ onTargetCount() }}</div>
+    <div class="kpi-stat-d">{{ 'report.statAttainment90' | transloco }}</div>
+  </div>
+  <!-- Card: KPIs below target -->
+  <div class="kpi-stat kpi-stat-k4">
+    <div class="kpi-stat-l">{{ 'report.statBelowTarget' | transloco }}</div>
+    <div class="kpi-stat-v">{{ belowTargetCount() }}</div>
+    <div class="kpi-stat-d">{{ 'report.statNeedsAttention' | transloco }}</div>
+  </div>
+  <!-- Card: KPIs with no target set -->
+  <div class="kpi-stat kpi-stat-k2">
+    <div class="kpi-stat-l">{{ 'report.statNotSet' | transloco }}</div>
+    <div class="kpi-stat-v">{{ notSetCount() }}</div>
+    <div class="kpi-stat-d">{{ 'report.statNoTarget' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ────────────────────────────────────────────── -->
+<!-- FILTER BAR — Tab buttons filter by attainment status; search narrows within the active tab -->
+<div class="kpi-filters">
+  <div class="kpi-filter-tabs">
+    <!-- Loop: one tab button per attainment status -->
+    @for (tab of ['All','Above Target','On Target','Below Target','Not Set']; track tab) {
+      <button class="kpi-tab" [class.kpi-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">{{ tab }}</button>
+    }
+  </div>
+  <!-- Field: search KPIs by name or definition -->
+  <div class="kpi-search-wrap">
+    <i class="ti ti-search kpi-search-icon"></i>
+    <input class="kpi-search" [placeholder]="'report.searchKpisPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="kpi-btn-icon" (click)="svc.loadKpis()" [title]="'report.refresh' | transloco">
+    <tabler-icon [icon]="iconRefresh" [size]="15"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────────────── -->
+<!-- TABLE -->
+<div class="kpi-table-wrap">
+
+  <!-- Show: only when loading -->
+  @if (svc.kpisLoading()) {
+    <div class="kpi-state-row">{{ 'report.loadingKpis' | transloco }}</div>
+  } @else if (svc.kpisError()) {
+    <!-- Show: when error -->
+    <div class="kpi-state-row kpi-state-err">{{ svc.kpisError() }}</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="kpi-state-row kpi-state-empty">
+      {{ 'report.noKpisConfigured' | transloco }}@if (canCreateOrEdit) { {{ 'report.emptyNewKpiHint' | transloco }} }
+    </div>
+  } @else {
+    <!-- Table: KPIs list -->
+    <table class="kpi-tbl">
+      <thead>
+        <tr>
+          <th>{{ 'report.colKpiId' | transloco }}</th>
+          <th>{{ 'report.colName' | transloco }}</th>
+          <th>{{ 'report.colPeriod' | transloco }}</th>
+          <th>{{ 'report.colTarget' | transloco }}</th>
+          <th>{{ 'report.colCurrent' | transloco }}</th>
+          <!-- Attainment = (currentValue / targetValue) × 100%; shown as fill bar + % label -->
+          <th>{{ 'report.colAttainment' | transloco }}</th>
+          <th>{{ 'report.colStatus' | transloco }}</th>
+          <th>{{ 'report.colUpdated' | transloco }}</th>
+          <th>{{ 'report.colActions' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loop: one row per KPI -->
+        @for (row of filteredRows(); track row.kpiID) {
+          <tr class="kpi-row">
+            <td class="mono-text">KPI-{{ row.kpiIDShort }}</td>
+            <td>
+              <div class="kpi-name">{{ row.name }}</div>
+              <!-- Definition shown as a sub-line to give context without cluttering the main column -->
+              <div class="kpi-def">{{ row.definition }}</div>
+            </td>
+            <td class="mono-text">{{ row.reportingPeriod }}</td>
+            <td class="mono-text">{{ row.targetValue }}</td>
+            <td class="mono-text">{{ row.currentValue }}</td>
+            <td>
+              <!-- Attainment bar capped at 100% width; attainmentColor() returns green/yellow/red -->
+              <div class="kpi-att">
+                <div class="kpi-att-bar">
+                  <div class="kpi-att-fill"
+                       [style.width.%]="row.attainmentPct > 100 ? 100 : row.attainmentPct"
+                       [style.background]="attainmentColor(row.attainmentPct, row.status)"></div>
+                </div>
+                <span class="kpi-att-pct" [style.color]="attainmentColor(row.attainmentPct, row.status)">
+                  {{ row.attainmentPct }}%
+                </span>
+              </div>
+            </td>
+            <td><app-pill [variant]="statusVariant(row.status)">{{ row.status }}</app-pill></td>
+            <td class="mono-text">{{ row.lastUpdatedAgo }}</td>
+            <td>
+              <!-- Row actions: Snapshot (record current value), Edit, Delete — each role-gated separately -->
+              <!-- Actions: snapshot / edit / delete -->
+              <div class="kpi-actions">
+                @if (canSnapshot) {
+                  <button class="kpi-icon-btn" (click)="openSnapshot(row)" [title]="'report.snapshotValue' | transloco">
+                    <tabler-icon [icon]="iconSnap" [size]="14"></tabler-icon>
+                  </button>
+                }
+                @if (canCreateOrEdit) {
+                  <button class="kpi-icon-btn" (click)="openEdit(row)" [title]="'report.edit' | transloco">
+                    <tabler-icon [icon]="iconEdit" [size]="14"></tabler-icon>
+                  </button>
+                }
+                @if (canDelete) {
+                  <button class="kpi-icon-btn kpi-icon-danger" (click)="confirmDelete(row)" [title]="'report.delete' | transloco">
+                    <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon>
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+
+<!-- ── Create / Edit / Snapshot Modal ────────────────────────── -->
+<!-- Modal: create, edit, or snapshot KPI value -->
+<!-- ── CREATE / EDIT / SNAPSHOT MODAL ─────────────────────── -->
+<!-- Same modal handles three modes: 'create', 'edit', and 'snapshot' — modalMode() controls which form renders -->
+@if (showModal()) {
+  <div class="kpi-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="kpi-modal">
+      <div class="kpi-modal-head">
+        <div>
+          <div class="kpi-modal-eyebrow">{{ 'report.modalEyebrow' | transloco }}</div>
+          <h3 class="kpi-modal-title">{{ modalTitle() }}</h3>
+        </div>
+        <button class="kpi-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="kpi-modal-body">
+        <!-- Show: when error -->
+        @if (modalError()) {
+          <div class="kpi-err">
+            <tabler-icon [icon]="iconAlert" [size]="14"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+        <!-- Snapshot mode: just updates currentValue without changing target or definition -->
+        <!-- Show: snapshot form when in snapshot mode -->
+        @if (modalMode() === 'snapshot') {
+          <div class="kpi-snap-info">
+            <div class="kpi-snap-name">{{ editRow?.name }}</div>
+            <div class="kpi-snap-target">{{ 'report.lblTarget' | transloco }} <strong>{{ editRow?.targetValue }}</strong></div>
+          </div>
+          <!-- Field: new current value -->
+          <div class="kpi-fld">
+            <label>{{ 'report.lblNewCurrentValue' | transloco }} <span class="req">*</span></label>
+            <input type="number" min="0" step="0.01"
+                   [(ngModel)]="fSnapshotValue"
+                   [disabled]="modalLoading()"/>
+            <div class="kpi-fld-hint">{{ 'report.hintSnapshot' | transloco }}</div>
+          </div>
+        } @else {
+          <!-- Create / Edit mode: full form for name, definition, target, current value, period -->
+          <!-- Form: create or edit KPI -->
+          <div class="kpi-form-grid">
+            <!-- Field: KPI name -->
+            <div class="kpi-fld kpi-fld-full">
+              <label>{{ 'report.lblName' | transloco }} <span class="req">*</span></label>
+              <input type="text" [(ngModel)]="fName" [placeholder]="'report.namePlaceholder' | transloco"
+                     maxlength="150" [disabled]="modalLoading()"/>
+            </div>
+
+            <!-- Field: KPI definition -->
+            <div class="kpi-fld kpi-fld-full">
+              <label>{{ 'report.lblDefinition' | transloco }} <span class="req">*</span></label>
+              <textarea [(ngModel)]="fDefinition" rows="2"
+                        [placeholder]="'report.definitionPlaceholder' | transloco"
+                        maxlength="1000" [disabled]="modalLoading()"></textarea>
+            </div>
+
+            <!-- Field: target value -->
+            <div class="kpi-fld">
+              <label>{{ 'report.lblTargetValue' | transloco }} <span class="req">*</span></label>
+              <input type="number" min="0" step="0.01"
+                     [(ngModel)]="fTargetValue" [disabled]="modalLoading()"/>
+            </div>
+
+            <!-- Field: current value -->
+            <div class="kpi-fld">
+              <label>{{ 'report.lblCurrentValue' | transloco }} <span class="req">*</span></label>
+              <input type="number" min="0" step="0.01"
+                     [(ngModel)]="fCurrentValue" [disabled]="modalLoading()"/>
+            </div>
+
+            <div class="kpi-fld kpi-fld-full">
+              <!-- Reporting period is a free-text label, e.g. "Q3 2025" or "Weekly" -->
+              <!-- Field: reporting period label -->
+              <label>{{ 'report.lblReportingPeriod' | transloco }} <span class="req">*</span></label>
+              <input type="text" [(ngModel)]="fReportingPeriod"
+                     [placeholder]="'report.reportingPeriodPlaceholder' | transloco"
+                     maxlength="50" [disabled]="modalLoading()"/>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Actions: cancel / save or snapshot -->
+      <div class="kpi-modal-foot">
+        <button class="kpi-btn-g" (click)="closeModal()" [disabled]="modalLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <!-- Button label switches between "Snapshot" and "Save" depending on modalMode() -->
+        <button class="kpi-btn-p" (click)="onSubmit()" [disabled]="modalLoading()">
+          @if (modalLoading()) { {{ 'report.btnSaving' | transloco }} }
+          @else {
+            <tabler-icon [icon]="iconCheck" [size]="14"></tabler-icon>
+            {{ modalMode() === 'snapshot' ? ('report.btnSnapshot' | transloco) : ('report.btnSave' | transloco) }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<!-- Modal: delete KPI confirmation -->
+<!-- ── DELETE CONFIRM ─────────────────────────────────────────── -->
+<!-- Small confirmation dialog — warns that deletion cannot be undone -->
+@if (showDeleteConfirm()) {
+  <div class="kpi-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="kpi-modal kpi-modal-sm">
+      <div class="kpi-modal-head">
+        <h3 class="kpi-modal-title">{{ 'report.deleteKpiTitle' | transloco }}</h3>
+        <button class="kpi-modal-close" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+      <div class="kpi-modal-body">
+        <p class="kpi-confirm-msg">
+          {{ 'report.deleteKpiMsgPre' | transloco }}
+          <strong>{{ deletingRow?.name }}</strong>.
+          {{ 'report.deleteCannotUndo' | transloco }}
+        </p>
+      </div>
+      <!-- Actions: cancel / confirm delete -->
+      <div class="kpi-modal-foot">
+        <button class="kpi-btn-g" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <button class="kpi-btn-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) { {{ 'report.btnDeleting' | transloco }} }
+          @else { <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon> {{ 'report.btnDelete' | transloco }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,212 @@
+<div class="dashboard">
+
+  <!-- ── Page Header ──────────────────────────────────── -->
+  <!-- Dashboard header: greeting, live badge, and quick-action buttons -->
+  <div class="dash-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ greetingKey() | transloco: { name: auth.user()?.name ?? '' } }}</h1>
+      <div class="dash-sub d-flex align-items-center gap-3">
+        <span class="live-badge">{{'dashboard.live' | transloco}}</span>
+        <span>ManuPlan · {{ auth.user()?.role }}</span>
+      </div>
+    </div>
+    <!-- Actions: export / manage users -->
+    <div class="dash-actions d-flex gap-2">
+      <!-- <button class="btn btn-ghost d-inline-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.download" [size]="15" />
+        {{ 'dashboard.exportBtn' | transloco }}
+      </button> -->
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="goToUsers()">
+        <tabler-icon [icon]="icons.users" [size]="15" />
+        {{ 'dashboard.manageUsersBtn' | transloco }}
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ── KPI Cards ──────────────────────────────────── -->
+  <!-- KPI summary row — four at-a-glance metrics for the admin -->
+  <div class="row g-3 mb-3">
+    <!-- Card: total users -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'dashboard.kpi.totalUsers' | transloco"
+        [value]="totalUsers()"
+        accent="k1"
+        [icon]="icons.users"
+        [delta]="activeUsers() + ' ' + ('dashboard.kpi.active' | transloco)"
+        deltaDir="up" />
+    </div>
+
+    <!-- Card: system health -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'dashboard.kpi.systemHealth' | transloco"
+        value="100%"
+        accent="k3"
+        [icon]="icons.health"
+        [delta]="'dashboard.kpi.allServicesGreen' | transloco"
+        deltaDir="up" />
+    </div>
+
+    <!-- Card: audit events in last 24 h -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'dashboard.kpi.auditEvents24h' | transloco"
+        [value]="auditCount24h()"
+        accent="k4"
+        [icon]="icons.history"
+        [delta]="'dashboard.kpi.last24h' | transloco"
+        deltaDir="neutral" />
+    </div>
+
+    <!-- Card: login events in last 24 h -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        [label]="'dashboard.kpi.loginEvents24h' | transloco"
+        [value]="loginEvents()"
+        accent="k2"
+        [icon]="icons.shield"
+        [delta]="'dashboard.kpi.loginEvents' | transloco"
+        deltaDir="neutral" />
+    </div>
+  </div>
+
+
+  <!-- ── Recent Users Table ──────────────────────────────────── -->
+  <!-- Card: recent users -->
+  <!-- Recent users card — shows loading/empty/table states, capped at 5 rows -->
+  <app-card
+    [title]="'dashboard.recentUsers.title' | transloco"
+    [subtitle]="'dashboard.recentUsers.subtitle' | transloco: { total: users().length, active: activeUsers() }"
+    class="d-block mb-3">
+
+    <button actions
+            class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2"
+            (click)="goToUsers()">
+      {{ 'dashboard.recentUsers.viewAll' | transloco }}
+      <tabler-icon [icon]="icons.activity" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-4">{{ 'dashboard.recentUsers.loading' | transloco }}</div>
+    } @else if (users().length === 0) {
+      <div class="loading text-center p-4">{{ 'dashboard.recentUsers.noUsers' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: recent users (top 5) -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'dashboard.recentUsers.colUser' | transloco }}</th>
+              <th>{{ 'dashboard.recentUsers.colRole' | transloco }}</th>
+              <th>{{ 'dashboard.recentUsers.colStatus' | transloco }}</th>
+              <th>{{ 'dashboard.recentUsers.colCreated' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per user (max 5) -->
+            <!-- Only the 5 most recent users are shown here -->
+            @for (user of users().slice(0, 5); track user.userId) {
+              <tr>
+                <td>
+                  <!-- Avatar initials derived from the first two characters of the name -->
+                  <div class="user-cell d-flex align-items-center gap-2">
+                    <div class="user-av-sm flex-shrink-0 d-flex align-items-center justify-content-center">
+                      {{ user.name.substring(0,2).toUpperCase() }}
+                    </div>
+                    <div>
+                      <div class="user-cell-name">{{ user.name }}</div>
+                      <div class="user-cell-email">{{ user.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-pill">{{ user.role }}</span></td>
+                <td>
+                  <!-- Status pill colour changes dynamically based on the user's current status -->
+                  <span class="status-pill"
+                        [class.status-active]="user.status === 'Active'"
+                        [class.status-inactive]="user.status === 'Inactive'"
+                        [class.status-suspended]="user.status === 'Suspended'">
+                    {{ user.status }}
+                  </span>
+                </td>
+                <td class="mono-text">{{ user.createdAt | date: 'MMM d, y' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+  <!-- ── System Health + Audit Log split ── -->
+  <div class="row g-3">
+
+    <div class="col-12 col-md-6">
+      <!-- Card: system health -->
+      <!-- Each row shows a service name with a colour-coded status dot and latency -->
+      <app-card
+        [title]="'dashboard.systemHealth.title' | transloco"
+        [subtitle]="'dashboard.systemHealth.subtitle' | transloco"
+        class="d-block h-100">
+        <div class="health-list">
+          <!-- Loop: one row per service -->
+          @for (item of systemHealth; track item.nameKey) {
+            <div class="health-row d-flex justify-content-between align-items-center">
+              <div class="health-left d-flex align-items-center gap-2">
+                <span class="health-dot {{ item.color }}"></span>
+                <span class="health-name">{{ item.nameKey | transloco }}</span>
+              </div>
+              <!-- Latency is optional; only shown when present -->
+              <span class="health-status {{ item.color }}">
+                {{ item.statusKey | transloco }}@if (item.latency) { · {{ item.latency }} }
+              </span>
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <!-- Card: live audit feed -->
+      <!-- Live audit feed — shows loading/empty states then a scrollable event list -->
+      <app-card
+        [title]="'dashboard.auditLive.title' | transloco"
+        [subtitle]="'dashboard.auditLive.subtitle' | transloco"
+        class="d-block h-100">
+
+        <button actions class="btn btn-ghost btn-sm" (click)="goToAuditLog()">
+          {{ 'dashboard.auditLive.viewAll' | transloco }}
+        </button>
+
+        <!-- Show: only when loading -->
+        @if (auditLoading()) {
+          <div class="loading text-center p-3">{{ 'dashboard.auditLive.loading' | transloco }}</div>
+        } @else if (auditEvents().length === 0) {
+          <div class="loading text-center p-3">{{ 'dashboard.auditLive.noEvents' | transloco }}</div>
+        } @else {
+          <div class="audit-list d-flex flex-column gap-2">
+            <!-- Loop: one row per audit event -->
+            <!-- actionColor() maps action types (CREATE, DELETE…) to CSS colour classes -->
+            @for (entry of auditEvents(); track entry.auditId) {
+              <div class="audit-row">
+                <div class="audit-meta font-mono {{ actionColor(entry.action) }}">
+                  {{ formatRelativeTime(entry.timestamp) }} · {{ entry.action }}
+                </div>
+                <!-- resourceID is optional — shown only when the event targets a specific record -->
+                <div class="audit-msg">
+                  {{ entry.resourceType }}@if (entry.resourceID) { · {{ entry.resourceID }} }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+</div>

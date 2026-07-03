@@ -1,0 +1,220 @@
+// Shell — topbar 62px (in topbar.scss), sidebar 240px (here), content padding 24-28px
+.shell {
+  height: 100vh;
+  min-height: 600px;
+  background: var(--bg-page);
+  position: relative;
+  isolation: isolate;          // creates stacking context so .shell-bg can sit behind children
+}
+
+.shell-sidebar {
+  width: 240px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+  // Cubic-bezier easing gives the collapse animation a snappy deceleration.
+  transition: width .35s cubic-bezier(.4, 0, .2, 1),
+              box-shadow .35s ease;
+  will-change: width;
+}
+// Subtle purple glow on the sidebar edge when collapsed, indicating it's interactive.
+body.sidebar-collapsed .shell-sidebar {
+  box-shadow: 4px 0 24px -16px rgba(99,91,255,.35);
+}
+
+.shell-body {
+  position: relative;          // sits above .shell-bg
+  z-index: 1;
+}
+
+.shell-content {
+  padding: 24px 28px;
+  position: relative;          // anchors .route-loader overlay
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ROUTE LOADER (200ms min) — appears during sidebar navigation
+// ═══════════════════════════════════════════════════════════════
+.route-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  pointer-events: none;        // clicks pass through to content when loader is fading
+  background: rgba(7, 9, 18, .35);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: route-loader-fade-in .12s ease both;
+}
+
+// Dual-color spinner ring — border-top/right get the brand colors, rest stays faint.
+.route-loader-ring {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(99, 91, 255, .15);
+  border-top-color: #7C3AED;
+  border-right-color: #635BFF;
+  animation: route-loader-spin .55s cubic-bezier(.6, 0, .4, 1) infinite;
+  box-shadow: 0 0 18px rgba(124, 58, 237, .35);
+}
+
+@keyframes route-loader-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes route-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DECORATIVE BACKGROUND LAYER (global — applies to every role)
+// Sits BEHIND content so the orbs read as ambient light at edges /
+// gaps. Cards naturally cover the orb wherever they overlap, so
+// content stays crisp and readable.
+// pointer-events: none ensures clicks pass through untouched.
+// ═══════════════════════════════════════════════════════════════
+.shell-bg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;                  // strictly background — behind shell-body (z-index: 1)
+  border-radius: inherit;
+}
+
+.shell-bg-orb {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  pointer-events: none;
+  filter: blur(2px);           // softens the radial edge
+  will-change: transform;
+}
+// Orb 1: top-right purple glow — drifts down-left on a slow 18s loop.
+.shell-bg-orb-1 {
+  top: -160px;
+  right: -160px;
+  background: radial-gradient(circle, rgba(99,91,255,.45), transparent 70%);
+  animation: shell-orb-1 18s ease-in-out infinite;
+}
+// Orb 2: bottom-center cyan glow — drifts up-right on a 22s loop (different period avoids sync).
+.shell-bg-orb-2 {
+  bottom: -180px;
+  left: 220px;
+  background: radial-gradient(circle, rgba(0,212,255,.40), transparent 70%);
+  animation: shell-orb-2 22s ease-in-out infinite;
+}
+
+@keyframes shell-orb-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(-120px, 180px) scale(1.2); }
+}
+@keyframes shell-orb-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(180px, -120px) scale(1.15); }
+}
+
+// Dot-grid overlay — fades to transparent at the bottom via mask so it doesn't crowd cards.
+.shell-bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(99,91,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,91,255,.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  // Mask fades the grid out below the top third of the viewport.
+  -webkit-mask-image: radial-gradient(ellipse at top, black 30%, transparent 80%);
+          mask-image: radial-gradient(ellipse at top, black 30%, transparent 80%);
+  pointer-events: none;
+  opacity: .7;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOBILE NAV BACKDROP + RESPONSIVE SHELL
+// ═══════════════════════════════════════════════════════════════
+
+// Backdrop — only shown when mobile nav is open
+.mobile-nav-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, .55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: backdrop-in .2s ease;
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+// Toggled by AppShell when the hamburger is tapped on mobile.
+body.mobile-nav-open .mobile-nav-backdrop { display: block; }
+
+// ── Tablet (≤1024px): tighten content padding ──
+@media (max-width: 1024px) {
+  .shell-content { padding: 16px 20px; }
+}
+
+// ── Mobile (≤768px): sidebar becomes a fixed overlay drawer ──
+@media (max-width: 768px) {
+  // Content fills full width — sidebar is out of flow
+  .shell-body { width: 100%; }
+
+  .shell-content { padding: 14px 16px; }
+
+  // Sidebar slides in from the left as an overlay
+  .shell-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    height: 100% !important;
+    width: 240px !important;    // always full-width on mobile (not 64px)
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+    box-shadow: none;
+  }
+
+  // Override the desktop 64px-collapse rule — on mobile sidebar is full 240px
+  body.sidebar-collapsed .shell-sidebar {
+    width: 240px !important;
+  }
+
+  // Show sidebar when mobile nav is opened via hamburger
+  body.mobile-nav-open .shell-sidebar {
+    transform: translateX(0);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, .6);
+  }
+}
+
+// ── Light-mode softening for decorative layers ──
+// Dark-tuned saturated orbs/grid read as glare on white. Lower the
+// purple opacity, switch the cyan orb to a softer hue, and dial the
+// grid lines down so they hint at structure without dominating.
+body.light {
+  .shell-bg-orb-1 {
+    background: radial-gradient(circle, rgba(99,91,255,.18), transparent 70%);
+  }
+  .shell-bg-orb-2 {
+    background: radial-gradient(circle, rgba(0,212,255,.14), transparent 70%);
+  }
+  .shell-bg-grid {
+    background-image:
+      linear-gradient(rgba(99,91,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,91,255,.045) 1px, transparent 1px);
+    opacity: .85;
+  }
+  // Light route-loader needs a white tint instead of the dark semi-transparent overlay.
+  .route-loader {
+    background: rgba(255, 255, 255, .55);
+  }
+}

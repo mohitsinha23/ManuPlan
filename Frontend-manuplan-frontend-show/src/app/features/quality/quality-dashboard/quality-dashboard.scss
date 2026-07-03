@@ -1,0 +1,134 @@
+@use '../quality-shared' as *;
+
+// Zero out shell padding — inner sections handle their own spacing
+.dash-shell { padding: 0; }
+
+// ── Header ────────────────────────────────────────────────────
+.dash-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 18px;
+}
+.dash-greet { font-size: 11px; color: var(--text-accent); letter-spacing: .6px; font-weight: 600; margin-bottom: 4px; }
+.dash-title { font-size: 24px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); letter-spacing: -.5px; }
+.dash-sub   { font-size: 12.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-acts  { display: flex; gap: 8px; align-items: center; }
+
+// Animated green pill shown when live quality data stream is active
+.dash-live-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 11px;
+  background: rgba(16,185,129,.18); border: 1px solid rgba(16,185,129,.40); border-radius: 99px;
+  font-size: 11px; color: #6EE7B7; font-weight: 600;
+
+  // Glowing dot rendered via ::before — no extra DOM element needed
+  &::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: #10B981; box-shadow: 0 0 10px #10B981;
+    animation: dash-pulse 1.4s ease infinite;
+  }
+}
+@keyframes dash-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+// ── KPI skeleton ──────────────────────────────────────────────
+// Shimmer placeholder while KPI tiles are loading
+.loading-strip { flex-wrap: wrap; }
+.kpi-skeleton {
+  flex: 1 1 180px; min-width: 160px; height: 96px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(99,91,255,.06) 25%, rgba(99,91,255,.14) 50%, rgba(99,91,255,.06) 75%);
+  background-size: 200% 100%; animation: dash-shimmer 1.4s infinite;
+}
+@keyframes dash-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+// ── Card section header ───────────────────────────────────────
+.dash-section-head {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .55rem;
+}
+.dash-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -.1px;
+}
+// Ghost link button — no background, accent color only
+.btn-link {
+  background: none; border: none;
+  color: var(--text-accent);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; padding: 0;
+  &:hover { text-decoration: underline; }
+}
+
+// ── Dashboard table ───────────────────────────────────────────
+.dash-tbl {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+
+  th {
+    padding: 8px 10px; text-align: left;
+    color: var(--text-accent);
+    font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 10px; color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr {
+    transition: background .15s;
+    &:hover { background: rgba(99,91,255,.05); }
+
+    // Critical NCR rows get a red left-border inset shadow for extra urgency
+    &.nc-critical {
+      background: rgba(239,68,68,.04);
+      box-shadow: inset 3px 0 0 0 rgba(239,68,68,.5);
+    }
+  }
+}
+
+.dash-cell-sub  { font-size: 11px; color: var(--text-muted); }
+.dash-loading   { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+// ── Yield chip ────────────────────────────────────────────────
+// Color-coded pass rate chip — good>=95%, mid>=80%, low<80%
+.yield-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+
+  &.yield-good { color: #6EE7B7; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.28); }
+  &.yield-mid  { color: #FCD34D; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.28); }
+  &.yield-low  { color: #FCA5A5; background: rgba(239,68,68,.12);  border: 1px solid rgba(239,68,68,.30); }
+}
+
+// ── Quick links (Finance-style ghost pills) ───────────────────
+.dash-quick-links { margin-top: 14px; }
+
+// Ghost pill buttons — lifts 1px on hover for a tactile feel
+.dash-quick-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .15s;
+
+  &:hover {
+    background: rgba(99,91,255,.10);
+    border-color: rgba(99,91,255,.35);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+}

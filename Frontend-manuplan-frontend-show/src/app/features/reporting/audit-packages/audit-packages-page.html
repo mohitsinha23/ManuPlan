@@ -1,0 +1,269 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="apkg-head">
+  <div>
+    <div class="apkg-greet">{{ 'report.eyebrowReporting' | transloco }}</div>
+    <h1 class="apkg-title">{{ 'report.auditPackages' | transloco }}</h1>
+  </div>
+  <!-- Actions: export CSV / new package -->
+  <div class="apkg-acts">
+    <button class="apkg-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'report.btnExportCsv' | transloco }}
+    </button>
+    <!-- New Package button is role-gated via canCreateOrEdit -->
+    @if (canCreateOrEdit) {
+      <button class="apkg-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'report.btnNewPackage' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ────────────────────────────────────────────── -->
+<!-- STAT STRIP — Four counters give a quick compliance overview without opening any record -->
+<div class="apkg-stats">
+  <!-- Card: total packages -->
+  <div class="apkg-stat apkg-stat-k1">
+    <div class="apkg-stat-l">{{ 'report.statTotalPackages' | transloco }}</div>
+    <div class="apkg-stat-v">{{ totalCount() }}</div>
+    <div class="apkg-stat-d">{{ 'report.statAllTime' | transloco }}</div>
+  </div>
+  <!-- Card: packages this year -->
+  <div class="apkg-stat apkg-stat-k3">
+    <div class="apkg-stat-l">{{ 'report.statThisYear' | transloco }}</div>
+    <div class="apkg-stat-v">{{ thisYearCount() }}</div>
+    <div class="apkg-stat-d">{{ 'report.statCurrentYear' | transloco }}</div>
+  </div>
+  <!-- Card: recently generated packages -->
+  <div class="apkg-stat apkg-stat-k4">
+    <div class="apkg-stat-l">{{ 'report.statRecentlyGenerated' | transloco }}</div>
+    <div class="apkg-stat-v">{{ recentCount() }}</div>
+    <div class="apkg-stat-d">{{ 'report.statLast30Days' | transloco }}</div>
+  </div>
+  <!-- withUriCount = packages that have a hosted download link (e.g. blob storage URL) -->
+  <!-- Card: packages with download link -->
+  <div class="apkg-stat apkg-stat-k2">
+    <div class="apkg-stat-l">{{ 'report.statWithDownloadUri' | transloco }}</div>
+    <div class="apkg-stat-v">{{ withUriCount() }}</div>
+    <div class="apkg-stat-d">{{ 'report.statHostedBundles' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ────────────────────────────────────────────── -->
+<!-- FILTER BAR -->
+<div class="apkg-filters">
+  <!-- Field: search audit packages -->
+  <div class="apkg-search-wrap">
+    <i class="ti ti-search apkg-search-icon"></i>
+    <input class="apkg-search" [placeholder]="'report.searchPackagesPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="apkg-btn-icon" (click)="svc.loadPackages()" [title]="'report.refresh' | transloco">
+    <tabler-icon [icon]="iconRefresh" [size]="15"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────────────── -->
+<!-- TABLE -->
+<div class="apkg-table-wrap">
+  <!-- Show: only when loading -->
+  @if (svc.packagesLoading()) {
+    <div class="apkg-state-row">{{ 'report.loadingPackages' | transloco }}</div>
+  } @else if (svc.packagesError()) {
+    <!-- Show: when error -->
+    <div class="apkg-state-row apkg-state-err">{{ svc.packagesError() }}</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="apkg-state-row apkg-state-empty">
+      {{ 'report.noPackagesYet' | transloco }}@if (canCreateOrEdit) { {{ 'report.emptyNewPackageHint' | transloco }} }
+    </div>
+  } @else {
+    <!-- Table: audit packages list -->
+    <table class="apkg-tbl">
+      <thead>
+        <tr>
+          <!-- Empty first column holds the expand/collapse chevron -->
+          <th style="width:32px"></th>
+          <th>{{ 'report.colPackageId' | transloco }}</th>
+          <th>{{ 'report.colPeriod' | transloco }}</th>
+          <th>{{ 'report.colGenerated' | transloco }}</th>
+          <!-- URI column shows a clickable link when the package has a hosted download URL -->
+          <th>{{ 'report.colUri' | transloco }}</th>
+          @if (canCreateOrEdit || canDelete) { <th>{{ 'report.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loop: one row per audit package -->
+        <!-- Row click toggles expanded JSON detail; apkg-row-expanded styles the open state -->
+        @for (row of filteredRows(); track row.packageID) {
+          <tr class="apkg-row" (click)="toggleRow(row.packageID)"
+              [class.apkg-row-expanded]="isExpanded(row.packageID)">
+            <td>
+              <tabler-icon
+                [icon]="isExpanded(row.packageID) ? iconChevDown : iconChevRight"
+                [size]="13" style="color:#A5B4FC;display:flex"></tabler-icon>
+            </td>
+            <td class="mono-text">PKG-{{ row.packageIDShort }}</td>
+            <td>{{ row.periodLabel }}</td>
+            <td>
+              <div>{{ row.generatedAt }}</div>
+              <div class="apkg-ago">{{ row.generatedAgo }}</div>
+            </td>
+            <td>
+              <!-- URI opens in a new tab; stopPropagation prevents row expand from firing -->
+              @if (row.packageURI) {
+                <a class="apkg-uri" [href]="row.packageURI" target="_blank"
+                   (click)="$event.stopPropagation()">
+                  <tabler-icon [icon]="iconLink" [size]="12"></tabler-icon>
+                  {{ 'report.open' | transloco }}
+                </a>
+              } @else {
+                <span class="apkg-no-uri">—</span>
+              }
+            </td>
+            @if (canCreateOrEdit || canDelete) {
+              <td>
+                <!-- Actions: edit / delete -->
+                <div class="apkg-actions">
+                  @if (canCreateOrEdit) {
+                    <!-- stopPropagation prevents row expand from triggering when Edit is clicked -->
+                    <button class="apkg-icon-btn"
+                            (click)="$event.stopPropagation(); openEdit(row)"
+                            [title]="'report.edit' | transloco">
+                      <tabler-icon [icon]="iconEdit" [size]="14"></tabler-icon>
+                    </button>
+                  }
+                  @if (canDelete) {
+                    <button class="apkg-icon-btn apkg-icon-danger"
+                            (click)="$event.stopPropagation(); confirmDelete(row)"
+                            [title]="'report.delete' | transloco">
+                      <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon>
+                    </button>
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+          <!-- Expanded row renders the raw contentsJSON for auditor inspection -->
+          @if (isExpanded(row.packageID)) {
+            <tr class="apkg-row-detail">
+              <td [attr.colspan]="canCreateOrEdit || canDelete ? 6 : 5">
+                <div class="apkg-detail-h">{{ 'report.contentsJson' | transloco }}</div>
+                <!-- formatJson() pretty-prints the stored JSON string -->
+                <pre class="apkg-json">{{ formatJson(row.contentsJSON) }}</pre>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+
+<!-- ── Create / Edit Modal ────────────────────────────────────── -->
+<!-- Modal: create or edit audit package -->
+<!-- ── CREATE / EDIT MODAL ───────────────────────────────── -->
+<!-- Backdrop click closes the modal via onBackdropClick() -->
+@if (showModal()) {
+  <div class="apkg-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="apkg-modal">
+      <div class="apkg-modal-head">
+        <div>
+          <div class="apkg-modal-eyebrow">{{ 'report.modalEyebrow' | transloco }}</div>
+          <h3 class="apkg-modal-title">{{ modalTitle() }}</h3>
+        </div>
+        <button class="apkg-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="apkg-modal-body">
+        <!-- Show: when error -->
+        @if (modalError()) {
+          <div class="apkg-err">
+            <tabler-icon [icon]="iconAlert" [size]="14"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+        <!-- Form: create or edit audit package -->
+        <div class="apkg-form-grid">
+          <!-- Period start/end define the compliance window this package covers -->
+          <!-- Field: period start date -->
+          <div class="apkg-fld">
+            <label>{{ 'report.lblPeriodStart' | transloco }} <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="fPeriodStart" [disabled]="modalLoading()"/>
+          </div>
+
+          <!-- Field: period end date -->
+          <div class="apkg-fld">
+            <label>{{ 'report.lblPeriodEnd' | transloco }} <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="fPeriodEnd" [disabled]="modalLoading()"/>
+          </div>
+
+          <div class="apkg-fld apkg-fld-full">
+            <!-- packageURI is optional — link to the hosted compliance bundle (e.g. SharePoint, blob) -->
+            <!-- Field: package download URI (optional) -->
+            <label>{{ 'report.lblPackageUri' | transloco }}</label>
+            <input type="text" [(ngModel)]="fUri"
+                   [placeholder]="'report.packageUriPlaceholder' | transloco"
+                   maxlength="500" [disabled]="modalLoading()"/>
+            <div class="apkg-fld-hint">{{ 'report.hintPackageUri' | transloco }}</div>
+          </div>
+
+          <div class="apkg-fld apkg-fld-full">
+            <!-- contentsJSON stores the bundle manifest as a raw JSON object -->
+            <!-- Field: package contents JSON -->
+            <label>{{ 'report.lblContentsJson' | transloco }} <span class="req">*</span></label>
+            <textarea [(ngModel)]="fContents" rows="6"
+                      placeholder='{ "reports": [], "kpis": [], "notes": "" }'
+                      [disabled]="modalLoading()"></textarea>
+            <div class="apkg-fld-hint">{{ 'report.hintContentsJson' | transloco }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions: cancel / save -->
+      <div class="apkg-modal-foot">
+        <button class="apkg-btn-g" (click)="closeModal()" [disabled]="modalLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <button class="apkg-btn-p" (click)="onSubmit()" [disabled]="modalLoading()">
+          @if (modalLoading()) { {{ 'report.btnSaving' | transloco }} }
+          @else { <tabler-icon [icon]="iconCheck" [size]="14"></tabler-icon> {{ 'report.btnSave' | transloco }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<!-- Modal: delete audit package confirmation -->
+<!-- ── DELETE CONFIRM ─────────────────────────────────────────── -->
+<!-- Small confirmation dialog — warns that deletion cannot be undone -->
+@if (showDeleteConfirm()) {
+  <div class="apkg-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="apkg-modal apkg-modal-sm">
+      <div class="apkg-modal-head">
+        <h3 class="apkg-modal-title">{{ 'report.deletePackageTitle' | transloco }}</h3>
+        <button class="apkg-modal-close" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          <tabler-icon [icon]="iconX" [size]="16"></tabler-icon>
+        </button>
+      </div>
+      <div class="apkg-modal-body">
+        <p class="apkg-confirm-msg">
+          {{ 'report.deletePackageMsgPre' | transloco }}
+          <strong class="mono-text">PKG-{{ deletingRow?.packageIDShort }}</strong>.
+          {{ 'report.deleteCannotUndo' | transloco }}
+        </p>
+      </div>
+      <!-- Actions: cancel / confirm delete -->
+      <div class="apkg-modal-foot">
+        <button class="apkg-btn-g" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'report.btnCancel' | transloco }}</button>
+        <button class="apkg-btn-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) { {{ 'report.btnDeleting' | transloco }} }
+          @else { <tabler-icon [icon]="iconTrash" [size]="14"></tabler-icon> {{ 'report.btnDelete' | transloco }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}

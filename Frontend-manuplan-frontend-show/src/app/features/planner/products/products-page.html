@@ -1,0 +1,350 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, export, and new product button (role-gated) -->
+<div class="prd-head">
+  <div>
+    <div class="prd-greet">{{ 'products.section' | transloco }}</div>
+    <h1 class="prd-title">{{ 'products.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="prd-acts">
+    <button class="prd-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'products.export' | transloco }}
+    </button>
+    <!-- New product button only visible to users with edit permission -->
+    @if (canEdit) {
+      <button class="prd-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'products.newProduct' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — product counts broken down by type (Total / Finished / Component / Raw) -->
+<div class="prd-stats">
+  <div class="prd-stat prd-stat-k1">
+    <div class="prd-stat-l">{{ 'products.statTotal' | transloco }}</div>
+    <div class="prd-stat-v">{{ svc.data()?.totalCount ?? 0 }}</div>
+    <div class="prd-stat-d">{{ 'products.statTotalSub' | transloco }}</div>
+  </div>
+  <div class="prd-stat prd-stat-k2">
+    <div class="prd-stat-l">{{ 'products.statFinished' | transloco }}</div>
+    <div class="prd-stat-v">{{ svc.data()?.finishedCount ?? 0 }}</div>
+    <div class="prd-stat-d">{{ 'products.statFinishedSub' | transloco }}</div>
+  </div>
+  <div class="prd-stat prd-stat-k3">
+    <div class="prd-stat-l">{{ 'products.statComponents' | transloco }}</div>
+    <div class="prd-stat-v">{{ svc.data()?.componentCount ?? 0 }}</div>
+    <div class="prd-stat-d">{{ 'products.statComponentsSub' | transloco }}</div>
+  </div>
+  <div class="prd-stat prd-stat-k4">
+    <div class="prd-stat-l">{{ 'products.statRaw' | transloco }}</div>
+    <div class="prd-stat-v">{{ svc.data()?.rawCount ?? 0 }}</div>
+    <div class="prd-stat-d">{{ 'products.statRawSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────── -->
+<!-- FILTER BAR — product type tabs, search, and refresh -->
+<div class="prd-filters">
+  <div class="prd-filter-tabs">
+    <!-- @for renders one tab per product type; active tab gets prd-tab-act -->
+    @for (tab of ['Finished','Component','Raw']; track tab) {
+      <button class="prd-tab" [class.prd-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">
+        {{ tab }}
+      </button>
+    }
+  </div>
+  <div class="prd-search-wrap">
+    <i class="ti ti-search prd-search-icon"></i>
+    <input class="prd-search" [placeholder]="'products.searchPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="prd-btn-icon" (click)="svc.loadPage()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Products Table ─────────────────────────────────── -->
+<!-- TABLE — loading / error / empty / data states handled by @if chain -->
+<!-- Table: products list -->
+<div class="prd-table-wrap">
+
+  @if (svc.loading()) {
+    <div class="prd-state-row">{{ 'products.loading' | transloco }}</div>
+
+  } @else if (svc.error()) {
+    <div class="prd-state-row prd-state-err">{{ svc.error() }}</div>
+
+  } @else if (filteredRows().length === 0) {
+    <div class="prd-state-row prd-state-empty">{{ 'products.noData' | transloco }}</div>
+
+  } @else {
+    <table class="prd-tbl">
+      <thead>
+        <tr>
+          <th>{{ 'products.colProductId' | transloco }}</th>
+          <th>{{ 'products.colSku' | transloco }}</th>
+          <th>{{ 'products.colTitle' | transloco }}</th>
+          <th>{{ 'products.colType' | transloco }}</th>
+          <th>{{ 'products.colUom' | transloco }}</th>
+          <th>{{ 'products.colStatus' | transloco }}</th>
+          <th>{{ 'products.colUpdated' | transloco }}</th>
+          <!-- Actions column only rendered for users with edit permission -->
+          @if (canEdit) {
+            <th>{{ 'products.colActions' | transloco }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- @for iterates filtered product rows; track by productID for efficient DOM updates -->
+        @for (row of filteredRows(); track row.productID) {
+          <tr class="prd-row">
+
+            <!-- Product ID -->
+            <td>
+              <span class="prd-mono">PRD-{{ row.idShort }}</span>
+            </td>
+
+            <!-- SKU -->
+            <td>
+              <span class="prd-sku">{{ row.sku }}</span>
+            </td>
+
+            <!-- Title + optional description stacked below -->
+            <td class="prd-td-title">
+              <span class="prd-title-main">{{ row.title }}</span>
+              @if (row.description) {
+                <span class="prd-title-desc">{{ row.description }}</span>
+              }
+            </td>
+
+            <!-- Type pill — color-coded by product type (Finished / Component / Raw) -->
+            <td>
+              <app-pill [variant]="row.typeVariant">{{ row.type }}</app-pill>
+            </td>
+
+            <!-- UOM -->
+            <td class="prd-td-muted">{{ row.uom }}</td>
+
+            <!-- Status badge — Active gets a dot indicator -->
+            <td>
+              @if (row.status === 'Active') {
+                <span class="prd-badge prd-badge-active">
+                  <span class="prd-badge-dot"></span>Active
+                </span>
+              } @else {
+                <span class="prd-badge prd-badge-inactive">Inactive</span>
+              }
+            </td>
+
+            <!-- Updated -->
+            <td class="prd-td-muted">{{ row.updatedAt }}</td>
+
+            <!-- Actions — edit always available; delete is admin-only -->
+            @if (canEdit) {
+              <td>
+                <div class="prd-row-acts">
+                  <button class="prd-act" (click)="openEdit(row)">
+                    <i class="ti ti-edit" style="font-size:12px"></i>{{ 'products.edit' | transloco }}
+                  </button>
+                  @if (isAdmin) {
+                    <button class="prd-act prd-act-danger" (click)="confirmDelete(row)">
+                      <i class="ti ti-trash" style="font-size:12px"></i>{{ 'products.delete' | transloco }}
+                    </button>
+                  }
+                </div>
+              </td>
+            }
+
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Create / Edit Modal ────────────────────────────── -->
+<!-- CREATE / EDIT MODAL — shared modal; modalMode() drives title and submit label -->
+<!-- Show: when showModal is true -->
+<!-- Modal: create or edit product -->
+@if (showModal()) {
+  <div class="prd-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="prd-modal">
+
+      <!-- Top accent strip -->
+      <div class="prd-modal-accent"></div>
+
+      <!-- Header -->
+      <div class="prd-modal-head">
+        <div class="prd-modal-head-left">
+          <div class="prd-modal-icon">
+            <tabler-icon [icon]="iconPackage" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <!-- Title switches between "Create" and "Edit" based on modalMode() -->
+            <h2 class="prd-modal-title">
+              {{ modalMode() === 'create' ? ('products.modal.createTitle' | transloco) : ('products.modal.editTitle' | transloco) }}
+            </h2>
+            <p class="prd-modal-sub">
+              {{ modalMode() === 'create' ? ('products.modal.createSub' | transloco) : ('products.modal.editSub' | transloco) }}
+            </p>
+          </div>
+        </div>
+        <button class="prd-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="prd-modal-divider"></div>
+
+      <!-- Body -->
+      <div class="prd-modal-body">
+
+        <!-- SKU + UOM row — SKU is read-only after creation -->
+        <div class="prd-field-row">
+          <div class="prd-field">
+            <label class="prd-label">
+              {{ 'products.modal.sku' | transloco }} <span class="prd-required">*</span>
+            </label>
+            <!-- SKU locked in edit mode to prevent breaking BOM references -->
+            <input class="prd-input" placeholder="e.g. WC-CHAIR-001"
+              [(ngModel)]="fSku"
+              [disabled]="modalLoading() || modalMode() === 'edit'"/>
+            @if (modalMode() === 'edit') {
+              <span class="prd-field-hint">{{ 'products.modal.skuHint' | transloco }}</span>
+            }
+          </div>
+          <div class="prd-field">
+            <label class="prd-label">
+              {{ 'products.modal.uom' | transloco }} <span class="prd-required">*</span>
+            </label>
+            <select class="prd-select" [(ngModel)]="fUom" [disabled]="modalLoading()">
+              @for (u of uomOptions; track u) {
+                <option [value]="u">{{ u }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="prd-field">
+          <label class="prd-label">
+            {{ 'products.modal.title' | transloco }} <span class="prd-required">*</span>
+          </label>
+          <input class="prd-input" placeholder="e.g. Wooden Chair Standard"
+            [(ngModel)]="fTitle"
+            [disabled]="modalLoading()"/>
+        </div>
+
+        <!-- Description -->
+        <div class="prd-field">
+          <label class="prd-label">{{ 'products.modal.description' | transloco }}</label>
+          <textarea class="prd-textarea" rows="2"
+            placeholder="Optional description..."
+            [(ngModel)]="fDesc"
+            [disabled]="modalLoading()"></textarea>
+        </div>
+
+        <!-- Product type — visual button grid (Finished / Component / Raw) -->
+        <div class="prd-field">
+          <label class="prd-label">
+            {{ 'products.modal.productType' | transloco }} <span class="prd-required">*</span>
+          </label>
+          <div class="prd-type-grid">
+            <!-- @for renders one type selector per option; selected type gets prd-type-act -->
+            @for (opt of typeOptions; track opt.value) {
+              <button class="prd-type-btn"
+                [class.prd-type-act]="fType === opt.value"
+                [disabled]="modalLoading()"
+                (click)="fType = opt.value">
+                @if (opt.value === 0) { <i class="ti ti-package" style="font-size:15px"></i> }
+                @if (opt.value === 1) { <i class="ti ti-binary-tree" style="font-size:15px"></i> }
+                @if (opt.value === 2) { <i class="ti ti-leaf" style="font-size:15px"></i> }
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Error — shown when API returns a validation or server error -->
+        @if (modalError()) {
+          <div class="prd-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer — submit disabled until SKU and title are filled -->
+      <div class="prd-modal-footer">
+        <div class="prd-modal-note">
+          <i class="ti ti-lock" style="font-size:12px"></i>
+          {{ 'products.modal.accessNote' | transloco }}
+        </div>
+        <button class="prd-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="prd-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || !fSku.trim() || !fTitle.trim()">
+          @if (modalLoading()) {
+            <span class="prd-modal-spinner"></span>{{ 'common.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ modalMode() === 'create' ? ('products.modal.createBtn' | transloco) : ('common.save' | transloco) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────── -->
+<!-- DELETE CONFIRM — admin-only destructive action dialog -->
+<!-- Show: when showDeleteConfirm is true -->
+<!-- Modal: delete product confirmation -->
+@if (showDeleteConfirm()) {
+  <div class="prd-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="prd-modal prd-modal-sm">
+      <div class="prd-modal-accent prd-modal-accent-danger"></div>
+      <div class="prd-modal-head">
+        <div class="prd-modal-head-left">
+          <div class="prd-modal-icon prd-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="prd-modal-title">{{ 'products.deleteModal.title' | transloco }}</h2>
+            <p class="prd-modal-sub">{{ 'products.deleteModal.cannotUndo' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="prd-modal-divider"></div>
+      <div class="prd-modal-body">
+        <p class="prd-delete-msg">
+          {{ 'products.deleteModal.message' | transloco }}
+          <strong>{{ deletingRow?.title }}</strong>
+          ({{ deletingRow?.sku }})?
+          {{ 'products.deleteModal.warning' | transloco }}
+        </p>
+      </div>
+      <div class="prd-modal-footer">
+        <button class="prd-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button class="prd-modal-submit prd-modal-submit-danger" (click)="doDelete()"
+          [disabled]="deleteLoading()">
+          @if (deleteLoading()) {
+            <span class="prd-modal-spinner"></span>{{ 'products.deleteModal.deleting' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+            {{ 'products.deleteModal.confirmBtn' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

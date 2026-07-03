@@ -1,0 +1,420 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'workExec.eyebrowWorkExecution' | transloco }}</div>
+      <h1 class="page-title">{{ 'workExec.woTitle' | transloco }}</h1>
+      <!-- overdueCount highlighted in red — orders past their due date need immediate attention -->
+      <p class="page-sub">
+        {{ 'workExec.woSubShowing' | transloco: { shown: shownCount(), total: totalCount() } }}
+        @if (overdueCount() > 0) {
+          · <span class="overdue-text">{{ 'workExec.woOverdueCount' | transloco: { count: overdueCount() } }}</span>
+        }
+      </p>
+    </div>
+    <!-- Actions: refresh / clear filters / new work order -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="resetFilters()">
+        {{ 'workExec.btnClearFilters' | transloco }}
+      </button>
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="15" />
+        {{ 'workExec.btnRefresh' | transloco }}
+      </button>
+      <!-- New work order creation is role-gated via canCreate() -->
+      @if (canCreate()) {
+        <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openCreate()">
+          <tabler-icon [icon]="icons.plus" [size]="15" />
+          {{ 'workExec.btnNewWorkOrder' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ──────────────────────────────────────────────── -->
+  <!-- Status filter and search both reset pagination to page 1 on change -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by work order ID or product name -->
+      <input class="search-input w-100"
+             [placeholder]="'workExec.woSearchPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event); currentPage.set(1)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <!-- Field: filter by work order status -->
+      <select class="filter-select"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+        <!-- Loop: one option per status value -->
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────── -->
+  <!-- Card: work orders list -->
+  <app-card class="d-block">
+
+    <!-- Show: when error loading work orders -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading or no results -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'workExec.woLoading' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'workExec.woEmpty' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: work orders list -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'workExec.colWorkOrder' | transloco }}</th>
+              <th>{{ 'workExec.colProduct' | transloco }}</th>
+              <th>{{ 'common.status' | transloco }}</th>
+              <!-- Progress = qtyCompleted/qtyPlanned shown as a fill bar -->
+              <th>{{ 'workExec.colProgress' | transloco }}</th>
+              <!-- Operations count: completed ops / total ops for this WO -->
+              <th>{{ 'workExec.colOperations' | transloco }}</th>
+              <th>{{ 'workExec.colStartDate' | transloco }}</th>
+              <th>{{ 'workExec.colDueDate' | transloco }}</th>
+              @if (canAct()) { <th>{{ 'common.actions' | transloco }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per work order -->
+            <!-- overdue-row highlights the whole row when wo.overdue is true -->
+            @for (wo of paged(); track trackByWoid($index, wo)) {
+              <tr [class.overdue-row]="wo.overdue">
+                <td>
+                  <span class="mono-id">{{ wo.shortId }}</span>
+                </td>
+                <td>
+                  <span class="product-name">{{ productLabel(wo.productID) }}</span>
+                </td>
+                <td>
+                  <!-- WO status flow: Draft → Released → In Progress → Completed -->
+                  <span class="status-pill"
+                        [class.status-success]="wo.statusVariant === 'success'"
+                        [class.status-warning]="wo.statusVariant === 'warning'"
+                        [class.status-info]="wo.statusVariant === 'info'"
+                        [class.status-danger]="wo.statusVariant === 'danger'">
+                    {{ wo.status }}
+                  </span>
+                </td>
+                <td>
+                  <!-- fill-done class turns bar solid green when progress reaches 100% -->
+                  <div class="progress-wrap">
+                    <div class="progress-track">
+                      <div class="progress-fill"
+                           [class.fill-done]="wo.progressPct >= 100"
+                           [style.width.%]="wo.progressPct"></div>
+                    </div>
+                    <span class="progress-label">{{ wo.qtyCompleted }}/{{ wo.qtyPlanned }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="ops-count">{{ wo.completedOps }}/{{ wo.totalOps }} {{ 'workExec.opsDone' | transloco }}</span>
+                </td>
+                <td class="mono-text">{{ wo.startDate }}</td>
+                <td>
+                  <!-- Due date turns red text + shows "Late" tag when overdue -->
+                  <span class="mono-text" [class.overdue-text]="wo.overdue">{{ wo.dueDate }}</span>
+                  @if (wo.overdue) { <span class="late-tag">{{ 'workExec.tagLate' | transloco }}</span> }
+                </td>
+                @if (canAct()) {
+                  <td>
+                    <!-- Actions: release / start / complete / issue materials -->
+                    <div class="d-flex gap-1 align-items-center">
+                      <!-- nextAction() derives valid next step per WO lifecycle: Release → Start → Complete -->
+                      @let action = nextAction(wo.status);
+                      @if (action) {
+                        <button class="btn-action"
+                                [class.btn-action-loading]="isUpdating(wo.woid)"
+                                [disabled]="isUpdating(wo.woid)"
+                                (click)="changeStatus(wo, action.newStatus)">
+                          @if (isUpdating(wo.woid)) {
+                            <span class="spinner"></span>
+                          } @else {
+                            <tabler-icon
+                              [icon]="action.label === 'Release' ? icons.release : action.label === 'Start' ? icons.start : icons.complete"
+                              [size]="12" />
+                          }
+                          {{ isUpdating(wo.woid) ? '…' : action.label }}
+                        </button>
+                      }
+                      <!-- Issue Materials only available on Released WOs where materials haven't been issued yet -->
+                      @if (canIssue() && wo.status === 'Released' && !materialsAlreadyIssued(wo)) {
+                        <button class="btn-action btn-action-issue"
+                                [title]="'workExec.issueMaterialsTitle' | transloco"
+                                (click)="openIssueMaterials(wo)">
+                          <tabler-icon [icon]="icons.issue" [size]="12" />
+                          {{ 'workExec.btnIssueMaterials' | transloco }}
+                        </button>
+                      }
+                      <!-- "Issued" badge replaces the button once materials have been issued -->
+                      @if (canIssue() && materialsAlreadyIssued(wo)) {
+                        <span class="issued-badge">{{ 'workExec.badgeIssued' | transloco }}</span>
+                      }
+                      @if (!action && !canIssue()) {
+                        <span class="no-action">—</span>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination controls only render when there is more than one page -->
+      @if (totalPages() > 1) {
+        <div class="pager d-flex justify-content-between align-items-center mt-3">
+          <span class="pager-info">{{ 'workExec.pagerPageOf' | transloco: { current: currentPage(), total: totalPages() } }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === 1" (click)="prevPage()">{{ 'workExec.btnPrevious' | transloco }}</button>
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === totalPages()" (click)="nextPage()">{{ 'workExec.btnNext' | transloco }}</button>
+          </div>
+        </div>
+      }
+    }
+  </app-card>
+
+  <!-- ── Create Work Order Modal ────────────────────────────────── -->
+  <!-- Modal: create work order -->
+  <app-modal
+    [show]="showCreate()"
+    [title]="'workExec.createWoTitle' | transloco"
+    [subtitle]="'workExec.createWoSubtitle' | transloco"
+    size="md"
+    (closed)="closeCreate()">
+
+    <!-- Form: create work order -->
+    <form #createWoForm="ngForm" (ngSubmit)="submitCreate()" class="wo-create-form">
+
+      <!-- Field: product selection -->
+      <!-- buildableProducts() only includes products that have a BOM and routing defined -->
+      <div class="form-group">
+        <label class="form-label">
+          {{ 'workExec.lblProduct' | transloco }} <span class="required">*</span>
+        </label>
+        <select class="form-select"
+                [ngModel]="createForm().productID"
+                (ngModelChange)="onProductChange($event)"
+                name="productID"
+                required>
+          <option value="" disabled>{{ 'workExec.optSelectProduct' | transloco }}</option>
+          <!-- Loop: one option per buildable product -->
+          @for (p of buildableProducts(); track p.productID) {
+            <option [value]="p.productID">
+              {{ p.title }} — {{ p.sku }} ({{ p.productType }})
+            </option>
+          }
+        </select>
+        @if (buildableProducts().length === 0) {
+          <small class="form-hint warning">
+            {{ 'workExec.hintNoBuildableProducts' | transloco }}
+          </small>
+        }
+        <!-- planWarning shown when selected product has no associated production plan -->
+        @if (planWarning()) {
+          <div class="plan-warning d-flex align-items-start gap-2 mt-2">
+            <tabler-icon [icon]="icons.alert" [size]="13" style="flex-shrink:0;margin-top:2px" />
+            <span>
+              {{ 'workExec.planWarning' | transloco }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Field: planned quantity -->
+      <div class="form-group">
+        <label class="form-label">
+          {{ 'workExec.lblQtyPlanned' | transloco }} <span class="required">*</span>
+        </label>
+        <input type="number"
+               min="1"
+               class="form-input"
+               [(ngModel)]="createForm().qtyPlanned"
+               name="qtyPlanned"
+               [placeholder]="'workExec.phQtyPlanned' | transloco"
+               required />
+      </div>
+
+      <!-- Field: start date and due date -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblStartDate' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="date"
+                 class="form-input"
+                 [(ngModel)]="createForm().startDate"
+                 name="startDate"
+                 required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblDueDate' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="date"
+                 class="form-input"
+                 [(ngModel)]="createForm().dueDate"
+                 name="dueDate"
+                 required />
+        </div>
+      </div>
+
+      <!-- Field: BOM version and routing version -->
+      <!-- BOM version controls which materials are issued; routing version controls which operations run -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblBomVersion' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="text"
+                 class="form-input"
+                 [(ngModel)]="createForm().bomVersion"
+                 name="bomVersion"
+                 placeholder="v1.0"
+                 required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblRoutingVersion' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="text"
+                 class="form-input"
+                 [(ngModel)]="createForm().routingVersion"
+                 name="routingVersion"
+                 placeholder="v1.0"
+                 required />
+        </div>
+      </div>
+
+      <p class="form-info">
+        <tabler-icon [icon]="icons.alert" [size]="13" />
+        {{ 'workExec.createWoInfo' | transloco }}
+      </p>
+    </form>
+
+    <!-- Actions: cancel / create work order -->
+    <div modal-footer>
+      <button type="button"
+              class="btn btn-ghost"
+              [disabled]="isCreating()"
+              (click)="closeCreate()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+      <!-- Submit disabled until isFormValid() passes all required fields -->
+      <button type="button"
+              class="btn btn-primary"
+              [disabled]="!isFormValid() || isCreating()"
+              (click)="submitCreate()">
+        @if (isCreating()) {
+          <span class="spinner"></span> {{ 'workExec.creating' | transloco }}
+        } @else {
+          <tabler-icon [icon]="icons.plus" [size]="14" />
+          {{ 'workExec.btnCreateWorkOrder' | transloco }}
+        }
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- ── Issue Materials Modal ──────────────────────────────────── -->
+  <!-- Modal: issue materials — BOM lines for the selected work order -->
+  <!-- Displays BOM lines for the WO — rows in red indicate insufficient stock (shortage) -->
+  @if (showIssueModal()) {
+    <app-modal
+      [show]="showIssueModal()"
+      [title]="'workExec.issueModalTitle' | transloco"
+      [subtitle]="('workExec.issueModalSubtitle' | transloco) + (issueRow?.shortId ?? '')"
+      size="md"
+      (closed)="closeIssueModal()">
+
+      <!-- Show: only when loading BOM lines -->
+      @if (issueLoading() && issueBomLines().length === 0) {
+        <div class="text-center py-3" style="color:var(--text-muted)">{{ 'workExec.loadingBomLines' | transloco }}</div>
+      <!-- Show: when BOM load error -->
+      } @else if (issueError()) {
+        <div class="error-banner d-flex align-items-center gap-2 mb-3">
+          <tabler-icon [icon]="icons.alert" [size]="14" />
+          {{ issueError() }}
+        </div>
+      } @else {
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem">
+          {{ 'workExec.issueModalDesc' | transloco: { units: issueRow?.qtyPlanned } }}
+        </p>
+        <!-- Shortage warning banner — shown when at least one BOM component has insufficient stock -->
+        @if (issueHasShortage()) {
+          <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:6px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#FCA5A5;font-size:0.8rem;margin-bottom:0.75rem">
+            <tabler-icon [icon]="icons.alert" [size]="13" />
+            {{ 'workExec.issueShortageWarning' | transloco }}
+          </div>
+        }
+        <!-- Table: BOM lines — available vs required quantity per component -->
+        <!-- BOM lines: available qty turns red when insufficient for the required qty -->
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="text-align:left;padding:6px 8px;color:var(--text-muted)">{{ 'workExec.colComponentId' | transloco }}</th>
+              <th style="text-align:left;padding:6px 8px;color:var(--text-muted)">{{ 'workExec.colType' | transloco }}</th>
+              <th style="text-align:right;padding:6px 8px;color:var(--text-muted)">{{ 'workExec.colAvailable' | transloco }}</th>
+              <th style="text-align:right;padding:6px 8px;color:var(--text-muted)">{{ 'workExec.colRequired' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per BOM component -->
+            @for (line of issueBomLines(); track line.componentID) {
+              <tr style="border-bottom:1px solid var(--border-subtle)" [style.background]="line.sufficient ? '' : 'rgba(239,68,68,.05)'">
+                <td style="padding:6px 8px;font-family:monospace;font-size:0.8rem">
+                  {{ line.componentID.replace('-','').slice(-8).toUpperCase() }}
+                </td>
+                <td style="padding:6px 8px">
+                  <span style="font-size:0.75rem;padding:2px 6px;border-radius:4px;background:var(--surface-2);color:var(--text-muted)">
+                    {{ line.componentType }}
+                  </span>
+                </td>
+                <!-- Available qty shown in red when stock is below the required amount -->
+                <td style="padding:6px 8px;text-align:right;font-weight:600"
+                    [style.color]="line.sufficient ? 'var(--text)' : '#F87171'">
+                  {{ line.available }}
+                </td>
+                <td style="padding:6px 8px;text-align:right;font-weight:600">{{ line.qty }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <!-- Actions: cancel / confirm issue -->
+      <div modal-footer class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-ghost" (click)="closeIssueModal()" [disabled]="issueLoading()">{{ 'common.cancel' | transloco }}</button>
+        @if (!issueError() && issueBomLines().length > 0) {
+          <button class="btn btn-primary d-inline-flex align-items-center gap-2"
+                  (click)="confirmIssueMaterials()"
+                  [disabled]="issueLoading()">
+            @if (issueLoading()) {
+              <span class="spinner"></span> {{ 'workExec.issuing' | transloco }}
+            } @else {
+              <tabler-icon [icon]="icons.issue" [size]="14" />
+              {{ 'workExec.btnConfirmIssue' | transloco }}
+            }
+          </button>
+        }
+      </div>
+    </app-modal>
+  }
+
+</div>

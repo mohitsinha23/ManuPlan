@@ -1,0 +1,271 @@
+// ── Audit Packages Page SCSS — matches Reports/KPIs idiom ──
+
+.apkg-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+
+.apkg-greet {
+  font-size: 11px; color: var(--text-accent); letter-spacing: .6px;
+  margin-bottom: 4px; font-weight: 600; text-transform: uppercase;
+}
+
+.apkg-title {
+  font-size: 24px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: -.5px; margin: 0 0 5px;
+}
+
+.apkg-acts { display: flex; gap: 9px; }
+
+// Three button variants share base sizing; color differentiated below
+.apkg-btn-g, .apkg-btn-p, .apkg-btn-danger {
+  height: 38px; padding: 0 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: inherit; border: none;
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+
+// Ghost/secondary button
+.apkg-btn-g {
+  background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border);
+  &:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
+}
+
+// Primary purple gradient CTA with glow shadow
+.apkg-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED, #00D4FF);
+  color: #fff; box-shadow: 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover:not(:disabled) { box-shadow: 0 8px 24px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+}
+
+// Danger red gradient for delete actions
+.apkg-btn-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  color: #fff; box-shadow: 0 4px 14px -2px rgba(239,68,68,.5);
+  &:hover:not(:disabled) { box-shadow: 0 8px 24px -4px rgba(239,68,68,.7); transform: translateY(-1px); }
+}
+
+// ═══ STATS ═══════════════════════════════════════════════════
+// 4-column strip; collapses to 2 on tablet and 1 on mobile
+.apkg-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 11px; margin-bottom: 16px;
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow:hidden clips the absolute ::before top accent stripe cleanly
+.apkg-stat {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 11px; padding: 14px; position: relative; overflow: hidden;
+  // Top 2px accent stripe — color set by .apkg-stat-k1–k4 below
+  &::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 11px 11px 0 0; }
+}
+
+// Each audit stat tile gets a unique gradient stripe
+.apkg-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.apkg-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.apkg-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.apkg-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.apkg-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+.apkg-stat-v { font-size: 26px;   color: var(--text-primary);   font-weight: 600; letter-spacing: -.5px; }
+.apkg-stat-d { font-size: 10.5px; color: var(--text-muted);     font-weight: 500; margin-top: 4px; }
+
+// ═══ FILTERS ═════════════════════════════════════════════════
+.apkg-filters { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+
+.apkg-search-wrap { flex: 1; position: relative; max-width: 340px; }
+// Icon is absolute; parent .apkg-search-wrap provides position:relative context
+.apkg-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-muted); }
+.apkg-search {
+  width: 100%; height: 36px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 9px;
+  padding: 0 12px 0 36px; font-size: 12.5px; color: var(--text-primary);
+  outline: none; font-family: inherit;
+  &::placeholder { color: var(--text-muted); }
+  // Focus turns background slightly purple to hint at active state
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+}
+
+.apkg-btn-icon {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-tertiary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// ═══ TABLE ═══════════════════════════════════════════════════
+.apkg-table-wrap {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+
+.apkg-tbl {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px;
+  thead { background: var(--bg-card-hover); }
+  th {
+    text-align: left; padding: 11px 12px; font-weight: 700;
+    color: var(--text-accent); font-size: 10.5px;
+    letter-spacing: .6px; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 12px; color: var(--text-primary); border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  // Clickable rows expand to show audit package detail panel
+  tbody tr.apkg-row { cursor: pointer; transition: all .15s; &:hover { background: rgba(99,91,255,.06); } }
+  // Expanded row keeps tint while detail panel is visible
+  tbody tr.apkg-row-expanded { background: rgba(99,91,255,.06); }
+}
+
+// Expanded row detail panel — shows package metadata inline
+.apkg-row-detail {
+  background: var(--bg-card-hover);
+  td { padding: 16px; border-bottom: 1px solid var(--border); }
+}
+
+.apkg-detail-h {
+  font-size: 10.5px; font-weight: 700; color: var(--text-accent);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px;
+}
+
+// Monospace pre-formatted block for raw JSON audit payload
+.apkg-json {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+  color: var(--text-primary); max-height: 300px; overflow: auto;
+  margin: 0; white-space: pre-wrap;
+}
+
+// Clickable URI chip — links to external audit document or system
+.apkg-uri {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-family: 'JetBrains Mono', monospace;
+  color: var(--text-accent); text-decoration: none;
+  padding: 4px 8px; border-radius: 6px;
+  background: rgba(99,91,255,.08);
+  border: 1px solid rgba(99,91,255,.2);
+  &:hover { background: rgba(99,91,255,.18); color: #A5B4FC; }
+}
+
+.apkg-no-uri { color: var(--text-muted); font-size: 12px; }
+
+// Relative timestamp shown below the primary date value
+.apkg-ago { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+.apkg-actions { display: flex; gap: 4px; }
+
+// Small icon-only action button (edit/delete) in the table row
+.apkg-icon-btn {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: transparent; border: 1px solid var(--border);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); transition: all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// Delete icon override — turns red on hover
+.apkg-icon-danger:hover { background: rgba(239,68,68,.12); color: #FCA5A5; border-color: rgba(239,68,68,.3); }
+
+.mono-text { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-accent); }
+
+.apkg-state-row { padding: 30px; text-align: center; font-size: 13px; color: var(--text-muted); }
+.apkg-state-err   { color: #FCA5A5; }
+.apkg-state-empty { color: var(--text-secondary); }
+
+// ═══ MODAL ═══════════════════════════════════════════════════
+// Frosted full-screen overlay behind the modal
+.apkg-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+  z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+
+.apkg-modal {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; width: 100%; max-width: 580px; max-height: 90vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px -10px rgba(0,0,0,.5);
+}
+
+// Smaller confirm/delete modal variant
+.apkg-modal-sm { max-width: 420px; }
+
+.apkg-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 18px 20px 0; margin-bottom: 14px;
+}
+
+.apkg-modal-eyebrow {
+  font-size: 10.5px; color: var(--text-accent); font-weight: 600;
+  letter-spacing: .6px; text-transform: uppercase; margin-bottom: 4px;
+}
+
+.apkg-modal-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0; }
+
+// Close button turns red on hover — clear destructive intent signal
+.apkg-modal-close {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-tertiary); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  &:hover { background: rgba(239,68,68,.12); color: #FCA5A5; border-color: rgba(239,68,68,.3); }
+}
+
+// overflow:auto lets long forms scroll inside the modal height cap
+.apkg-modal-body { padding: 0 20px 20px; overflow: auto; }
+
+// Two-column form grid; collapses to 1 on mobile
+.apkg-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.apkg-fld {
+  display: flex; flex-direction: column; gap: 6px;
+  label {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: .4px;
+    .req { color: #FCA5A5; }
+  }
+  input, textarea, select {
+    padding: 9px 12px; min-height: 38px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 9px; font-size: 13px; color: var(--text-primary);
+    outline: none; font-family: inherit;
+    &::placeholder { color: var(--text-muted); }
+    &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+    &:disabled { opacity: .5; cursor: not-allowed; }
+  }
+  // Audit package content textarea — monospace for structured text input
+  textarea {
+    resize: vertical; min-height: 100px; line-height: 1.4;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+}
+
+// Full-width field (e.g. Audit Scope) spans both columns
+.apkg-fld-full { grid-column: span 2; }
+
+.apkg-fld-hint { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+// Inline error block shown when form submission fails
+.apkg-err {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3);
+  border-radius: 9px; color: #FCA5A5; font-size: 12.5px; font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.apkg-confirm-msg {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin: 0;
+  strong { color: var(--text-primary); }
+}
+
+.apkg-modal-foot {
+  display: flex; justify-content: flex-end; gap: 9px;
+  padding: 14px 20px; border-top: 1px solid var(--border);
+}

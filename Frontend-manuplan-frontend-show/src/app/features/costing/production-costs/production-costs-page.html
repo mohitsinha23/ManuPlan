@@ -1,0 +1,360 @@
+<!-- ── Page Header ───────────────────────────────────────────── -->
+<!-- PAGE HEADER -->
+<div class="csf-head">
+  <div>
+    <div class="csf-greet">{{ 'cost.greet' | transloco }}</div>
+    <h1 class="csf-title">{{ 'cost.pcTitle' | transloco }}</h1>
+  </div>
+  <!-- Actions: export / new cost entry -->
+  <div class="csf-acts">
+    <button class="csf-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'cost.btnExport' | transloco }}
+    </button>
+    <!-- New cost entry button — only shown to users with edit permission -->
+    @if (canEdit) {
+      <button class="csf-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'cost.btnNewCostEntry' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ────────────────────────────────────────────── -->
+<!-- STAT STRIP — KPI tiles for total records, total spend, average per WO, and scrap share -->
+<div class="csf-stats">
+  <!-- Card: total cost records -->
+  <div class="csf-stat csf-stat-k1">
+    <div class="csf-stat-l">{{ 'cost.statCostRecords' | transloco }}</div>
+    <div class="csf-stat-v">{{ svc.pcData()?.totalCount ?? 0 }}</div>
+    <div class="csf-stat-d">{{ 'cost.statAllSnapshots' | transloco }}</div>
+  </div>
+  <!-- Card: total spend -->
+  <div class="csf-stat csf-stat-k3">
+    <div class="csf-stat-l">{{ 'cost.statTotalSpend' | transloco }}</div>
+    <div class="csf-stat-v">{{ fmt(svc.pcData()?.totalSpend ?? 0) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statSumAllTotals' | transloco }}</div>
+  </div>
+  <!-- Card: average cost per work order -->
+  <div class="csf-stat csf-stat-k2">
+    <div class="csf-stat-l">{{ 'cost.statAvgPerWo' | transloco }}</div>
+    <div class="csf-stat-v">{{ fmt(svc.pcData()?.avgSpend ?? 0) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statAcrossAllRecords' | transloco }}</div>
+  </div>
+  <!-- scrapShare as a percentage — a rising value flags a quality or wastage problem -->
+  <!-- Card: scrap share percentage -->
+  <div class="csf-stat csf-stat-k4">
+    <div class="csf-stat-l">{{ 'cost.statScrapShare' | transloco }}</div>
+    <div class="csf-stat-v">{{ svc.fmtPct(svc.pcData()?.scrapShare ?? 0) }}</div>
+    <div class="csf-stat-d">{{ 'cost.statScrapOverTotal' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ────────────────────────────────────────────── -->
+<!-- FILTER BAR — search input filters the table client-side without re-fetching -->
+<div class="csf-filters">
+  <!-- Field: search by product, WO, or cost ID -->
+  <div class="csf-search-wrap">
+    <i class="ti ti-search csf-search-icon"></i>
+    <input class="csf-search" [placeholder]="'cost.searchPcPlaceholder' | transloco"
+      [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="csf-btn-icon" (click)="svc.loadProductionCosts()" title="Refresh">
+    <tabler-icon [icon]="iconRefresh" [size]="14"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Table ─────────────────────────────────────────────────── -->
+<!-- TABLE — loading/error/empty guards before the data rows render -->
+<div class="csf-table-wrap">
+  <!-- Show: only when loading -->
+  @if (svc.pcLoading()) {
+    <div class="csf-state-row">{{ 'cost.loading' | transloco }}</div>
+  } @else if (svc.pcError()) {
+    <!-- Show: when error -->
+    <div class="csf-state-row csf-state-err">{{ svc.pcError() }}</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="csf-state-row csf-state-empty">{{ 'cost.emptyProdCosts' | transloco }}</div>
+  } @else {
+    <!-- Table: production costs list -->
+    <table class="csf-tbl">
+      <thead>
+        <tr>
+          <th>{{ 'cost.colCostId' | transloco }}</th>
+          <th>{{ 'cost.colWorkOrder' | transloco }}</th>
+          <th style="text-align:right">{{ 'cost.colMaterial' | transloco }}</th>
+          <th style="text-align:right">{{ 'cost.colLabor' | transloco }}</th>
+          <th style="text-align:right">{{ 'cost.colOverhead' | transloco }}</th>
+          <!-- Scrap column gets a warning colour (csf-num-warn) to draw attention to losses -->
+          <th style="text-align:right">{{ 'cost.colScrap' | transloco }}</th>
+          <th style="text-align:right">{{ 'cost.colTotal' | transloco }}</th>
+          <th>{{ 'cost.colCalculated' | transloco }}</th>
+          @if (canEdit) { <th>{{ 'cost.colActions' | transloco }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loop: one row per production cost record -->
+        @for (row of filteredRows(); track row.costID) {
+          <tr class="csf-row">
+            <td><span class="csf-mono">PC-{{ row.costIDShort }}</span></td>
+            <td>
+              <div class="csf-cell-name">{{ row.woProductTitle }}</div>
+              <div class="csf-mono csf-cell-sub">WO-{{ row.woidShort }}</div>
+            </td>
+            <td class="csf-num">{{ fmt(row.materialCost) }}</td>
+            <td class="csf-num">{{ fmt(row.laborCost) }}</td>
+            <td class="csf-num">{{ fmt(row.overheadCost) }}</td>
+            <td class="csf-num csf-num-warn">{{ fmt(row.scrapCost) }}</td>
+            <td class="csf-num csf-num-total">{{ fmt(row.totalCost) }}</td>
+            <td class="csf-td-muted">{{ row.calculatedAt }}</td>
+            @if (canEdit) {
+              <td>
+                <!-- Actions: edit / recalculate / set sale price / delete -->
+                <div class="csf-row-acts">
+                  <button class="csf-act" (click)="openEdit(row)">
+                    <tabler-icon [icon]="iconEdit" [size]="12"></tabler-icon>{{ 'cost.btnEdit' | transloco }}
+                  </button>
+                  <!-- Recalc creates a fresh cost snapshot from current WO actuals -->
+                  <button class="csf-act csf-act-green" (click)="openRecalc(row)" [title]="'cost.titleCreateSnapshot' | transloco">
+                    <tabler-icon [icon]="iconRecalc" [size]="12"></tabler-icon>{{ 'cost.btnRecalc' | transloco }}
+                  </button>
+                  <!-- Sale price sets revenue target; used to compute margin elsewhere -->
+                  <button class="csf-act csf-act-green" (click)="openSetSalePrice(row)" [title]="'cost.titleSetSalePrice' | transloco">
+                    <tabler-icon [icon]="iconTag" [size]="12"></tabler-icon>{{ 'cost.btnSalePrice' | transloco }}
+                  </button>
+                  <!-- Delete is admin-only; removes the entire cost snapshot permanently -->
+                  @if (isAdmin) {
+                    <button class="csf-act csf-act-danger" (click)="confirmDelete(row)">
+                      <tabler-icon [icon]="iconTrash" [size]="12"></tabler-icon>{{ 'cost.btnDelete' | transloco }}
+                    </button>
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- ── Create / Edit / Recalc Modal ──────────────────────────── -->
+<!-- Modal: create, edit, or recalculate production cost -->
+<!-- CREATE / EDIT / RECALC MODAL — shared modal; modalMode() drives which fields are editable -->
+@if (showModal()) {
+  <div class="csf-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="csf-modal">
+      <div class="csf-modal-accent"></div>
+      <div class="csf-modal-head">
+        <div class="csf-modal-head-left">
+          <div class="csf-modal-icon">
+            <!-- Icon swaps between recalc and coin based on the current modal mode -->
+            <tabler-icon [icon]="modalMode() === 'recalc' ? iconRecalc : iconCoin" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="csf-modal-title">{{ modalTitle() }}</h2>
+            <p class="csf-modal-sub">{{ modalSub() }}</p>
+          </div>
+        </div>
+        <button class="csf-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+      <div class="csf-modal-divider"></div>
+      <div class="csf-modal-body">
+        <!-- Field: work order selection -->
+        <div class="csf-field">
+          <label class="csf-label">{{ 'cost.lblWorkOrder' | transloco }} <span class="csf-required">*</span></label>
+          <!-- In create mode, show a WO dropdown; in edit/recalc mode, show read-only text -->
+          @if (modalMode() === 'create') {
+            @if (availableWOs.length === 0) {
+              <div class="csf-input csf-input-readonly">{{ 'cost.noWorkOrdersCreate' | transloco }}</div>
+            } @else {
+              <select class="csf-select" [(ngModel)]="fWOID" [disabled]="modalLoading()">
+                <option value="" disabled>{{ 'cost.selectWorkOrder' | transloco }}</option>
+                <!-- Loop: one option per available work order -->
+                @for (w of availableWOs; track w.woid) {
+                  <option [value]="w.woid">{{ workOrderLabel(w) }}</option>
+                }
+              </select>
+            }
+          } @else {
+            <div class="csf-input csf-input-readonly">{{ editRow?.woProductTitle }} (WO-{{ editRow?.woidShort }})</div>
+          }
+        </div>
+
+        <div class="csf-field-row">
+          <!-- Field: material cost -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblMaterialCost' | transloco }}</label>
+            <input type="number" min="0" step="0.01" class="csf-input"
+              [(ngModel)]="fMaterialCost" [disabled]="modalLoading()"/>
+          </div>
+          <!-- Field: labor cost -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblLaborCost' | transloco }}</label>
+            <input type="number" min="0" step="0.01" class="csf-input"
+              [(ngModel)]="fLaborCost" [disabled]="modalLoading()"/>
+          </div>
+        </div>
+
+        <div class="csf-field-row">
+          <!-- Field: overhead cost -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblOverheadCost' | transloco }}</label>
+            <input type="number" min="0" step="0.01" class="csf-input"
+              [(ngModel)]="fOverheadCost" [disabled]="modalLoading()"/>
+          </div>
+          <!-- Field: scrap cost -->
+          <div class="csf-field">
+            <label class="csf-label">
+              {{ 'cost.lblScrapCost' | transloco }}
+              <!-- In recalc mode scrap is summed automatically from scrap records -->
+              @if (modalMode() === 'recalc') { <span class="csf-hint" style="font-style:normal;font-weight:500">{{ 'cost.autoSummed' | transloco }}</span> }
+            </label>
+            <input type="number" min="0" step="0.01" class="csf-input"
+              [(ngModel)]="fScrapCost" [disabled]="modalLoading() || modalMode() === 'recalc'"/>
+          </div>
+        </div>
+
+        <!-- Live-computed total updates as the user types in any cost field -->
+        <div class="csf-total-pill">
+          <span class="csf-total-label">{{ 'cost.computedTotal' | transloco }}</span>
+          <span class="csf-total-value">{{ fmt(computedTotal) }}</span>
+        </div>
+
+        <!-- Show: when error -->
+        @if (modalError()) {
+          <div class="csf-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+      </div>
+      <!-- Actions: save / cancel -->
+      <div class="csf-modal-footer">
+        <button class="csf-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">{{ 'cost.btnCancel' | transloco }}</button>
+        <!-- Submit label changes per mode: Create / Save / Recalculate -->
+        <button class="csf-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || (modalMode() === 'create' && !fWOID)">
+          @if (modalLoading()) {
+            <span class="csf-modal-spinner"></span>{{ 'cost.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ (modalMode() === 'create' ? 'cost.btnCreate' : modalMode() === 'edit' ? 'cost.btnSave' : 'cost.btnRecalculate') | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Set Sale Price Modal ───────────────────────────────────── -->
+<!-- Modal: set sale price for a work order -->
+<!-- SET SALE PRICE MODAL — lets operators record the selling price to compute margin -->
+@if (showSalePriceModal()) {
+  <div class="csf-overlay" (click)="onBackdropClick($event, showSalePriceModal)">
+    <div class="csf-modal csf-modal-sm">
+      <div class="csf-modal-accent"></div>
+      <div class="csf-modal-head">
+        <div class="csf-modal-head-left">
+          <div class="csf-modal-icon">
+            <tabler-icon [icon]="iconTag" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="csf-modal-title">{{ 'cost.setSalePriceTitle' | transloco }}</h2>
+            <p class="csf-modal-sub">WO-{{ salePriceRow?.woidShort }} · {{ salePriceRow?.woProductTitle }}</p>
+          </div>
+        </div>
+        <button class="csf-modal-close" (click)="closeSalePriceModal()" [disabled]="salePriceLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+      <div class="csf-modal-divider"></div>
+      <div class="csf-modal-body">
+        <div class="csf-field-row">
+          <!-- Field: sale price per unit -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblSalePricePerUnit' | transloco }} <span class="csf-required">*</span></label>
+            <input type="number" min="0.01" step="0.01" class="csf-input"
+              [placeholder]="'cost.phSalePrice' | transloco"
+              [(ngModel)]="fSalePrice" [disabled]="salePriceLoading()"/>
+          </div>
+          <!-- Field: units produced -->
+          <div class="csf-field">
+            <label class="csf-label">{{ 'cost.lblUnitsProduced' | transloco }} <span class="csf-required">*</span></label>
+            <input type="number" min="1" step="1" class="csf-input"
+              [placeholder]="'cost.phUnitsProduced' | transloco"
+              [(ngModel)]="fUnitsProduced" [disabled]="salePriceLoading()"/>
+          </div>
+        </div>
+        <!-- Expected revenue preview renders only once both price and units are entered -->
+        @if (fSalePrice > 0 && fUnitsProduced > 0) {
+          <div class="csf-total-pill">
+            <span class="csf-total-label">{{ 'cost.expectedRevenue' | transloco }}</span>
+            <span class="csf-total-value">{{ fmt(fSalePrice * fUnitsProduced) }}</span>
+          </div>
+        }
+        <!-- Show: when error -->
+        @if (salePriceError()) {
+          <div class="csf-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ salePriceError() }}
+          </div>
+        }
+      </div>
+      <!-- Actions: set price / cancel -->
+      <div class="csf-modal-footer">
+        <button class="csf-modal-cancel" (click)="closeSalePriceModal()" [disabled]="salePriceLoading()">{{ 'cost.btnCancel' | transloco }}</button>
+        <button class="csf-modal-submit" (click)="onSubmitSalePrice()" [disabled]="salePriceLoading()">
+          @if (salePriceLoading()) {
+            <span class="csf-modal-spinner"></span>{{ 'cost.saving' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>{{ 'cost.btnSetPrice' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<!-- Modal: delete production cost record confirmation -->
+<!-- DELETE CONFIRM — admin-only; shows the specific cost record ID and WO before allowing deletion -->
+@if (showDeleteConfirm()) {
+  <div class="csf-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="csf-modal csf-modal-sm">
+      <!-- Red accent bar signals a destructive/danger action -->
+      <div class="csf-modal-accent csf-modal-accent-danger"></div>
+      <div class="csf-modal-head">
+        <div class="csf-modal-head-left">
+          <div class="csf-modal-icon csf-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="csf-modal-title">{{ 'cost.deletePcTitle' | transloco }}</h2>
+            <p class="csf-modal-sub">{{ 'cost.deleteUndone' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="csf-modal-divider"></div>
+      <div class="csf-modal-body">
+        <p class="csf-delete-msg">
+          {{ 'cost.deletePcMsg' | transloco }} <strong>PC-{{ deletingRow?.costIDShort }}</strong>
+          {{ 'cost.forWo' | transloco }} <strong>{{ deletingRow?.woidShort }}</strong>
+          ({{ 'cost.totalLower' | transloco }} {{ fmt(deletingRow?.totalCost ?? 0) }})?
+        </p>
+      </div>
+      <!-- Actions: cancel / confirm delete -->
+      <div class="csf-modal-footer">
+        <button class="csf-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'cost.btnCancel' | transloco }}</button>
+        <button class="csf-modal-submit csf-modal-submit-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) {
+            <span class="csf-modal-spinner"></span>{{ 'cost.deleting' | transloco }}
+          } @else {
+            <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>{{ 'cost.btnDelete' | transloco }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

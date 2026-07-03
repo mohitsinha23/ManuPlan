@@ -1,0 +1,4 @@
+// Host as inline-flex so the pill sizes to its label content, not the full row width
+:host {
+  display: inline-flex;
+}

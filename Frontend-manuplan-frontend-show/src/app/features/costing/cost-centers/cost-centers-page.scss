@@ -1,0 +1,285 @@
+// ─── Cost Centers + shared Costing module styles ────────────────
+// Prefix all classes with .csf- so they don't collide with other features.
+
+// PAGE HEADER ────────────────────────────────────────────────────
+.csf-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 18px;
+}
+// Small uppercase eyebrow label above the main page title
+.csf-greet  { font-size: 11px; color: var(--text-accent); letter-spacing: .6px; font-weight: 600; margin-bottom: 4px; }
+// Negative letter-spacing tightens large headings — intentional design choice
+.csf-title  { font-size: 24px; font-weight: 600; margin: 0; color: var(--text-primary); letter-spacing: -.5px; }
+.csf-acts   { display: flex; gap: 8px; align-items: center; }
+
+// Shared shape for ghost and primary header buttons
+.csf-btn-g, .csf-btn-p {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 14px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  border: none; transition: all .2s;
+}
+.csf-btn-g {
+  background: var(--bg-card); color: var(--text-primary);
+  border: 1px solid var(--border);
+  &:hover { background: var(--bg-card-hover, rgba(255,255,255,.08)); }
+}
+// Primary CTA — gradient matches the app-wide brand palette
+.csf-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED);
+  color: #fff;
+  box-shadow: 0 4px 14px -2px rgba(99,91,255,.45);
+  &:hover { box-shadow: 0 8px 24px -3px rgba(99,91,255,.65); }
+}
+// Square icon-only button for secondary toolbar actions
+.csf-btn-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  &:hover { color: var(--text-primary); background: var(--bg-card-hover, rgba(255,255,255,.08)); }
+}
+
+// STATS STRIP ────────────────────────────────────────────────────
+// auto-fit + minmax lets the strip reflow when screen narrows
+.csf-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.csf-stat {
+  position: relative; padding: 14px 16px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden;
+
+  // 3px coloured top strip — each KPI category gets a distinct gradient
+  &::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+}
+// Each KPI card gets a unique gradient accent strip
+.csf-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.csf-stat-k2::before { background: linear-gradient(90deg, #FBBF24, #F97316); }
+.csf-stat-k3::before { background: linear-gradient(90deg, #10B981, #06B6D4); }
+.csf-stat-k4::before { background: linear-gradient(90deg, #EC4899, #F87171); }
+
+// Uppercase small label above the KPI number
+.csf-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.csf-stat-v { font-size: 24px; font-weight: 600; color: var(--text-primary); margin: 6px 0 3px; }
+.csf-stat-d { font-size: 11px; color: var(--text-muted); }
+
+// FILTER BAR ────────────────────────────────────────────────────
+.csf-filters {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+// Filter tabs wrapped in a pill container — gives a segmented-control feel
+.csf-filter-tabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; }
+.csf-tab {
+  padding: 6px 14px; border-radius: 7px; border: none; background: transparent;
+  color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all .2s;
+  &:hover { color: var(--text-primary); }
+}
+// Active tab filled with a semi-transparent purple tint
+.csf-tab-act { background: rgba(99,91,255,.20); color: #C7D2FE; }
+
+// Search box stretches to fill remaining space up to a max width
+.csf-search-wrap { position: relative; flex: 1; max-width: 360px; }
+// pointer-events: none lets clicks pass through to the input underneath
+.csf-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 13px; }
+// Left padding accommodates the search icon sitting inside the field
+.csf-search {
+  width: 100%; height: 36px; padding: 0 12px 0 32px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text-primary); font-size: 12.5px; outline: none;
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: rgba(99,91,255,.50); }
+}
+
+// TABLE ─────────────────────────────────────────────────────────
+// overflow: hidden clips the rounded corners on the table wrapper
+.csf-table-wrap {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+
+.csf-tbl {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+
+  th {
+    padding: 10px 14px; text-align: left;
+    font-weight: 700; color: var(--text-accent); font-size: 10.5px; letter-spacing: .6px;
+    text-transform: uppercase; border-bottom: 1px solid var(--border);
+    // Faint purple tint on the header row ties it to the app accent colour
+    background: rgba(99,91,255,.04);
+  }
+
+  td {
+    padding: 12px 14px; color: var(--text-primary); border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(99,91,255,.05); }
+}
+
+.csf-row { transition: background .2s; }
+// Monospace font for GL codes — makes them scannable at a glance
+.csf-mono { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-accent); }
+// GL code gets an extra background pill to stand out from plain text
+.csf-gl   { background: rgba(99,91,255,.10); padding: 3px 8px; border-radius: 6px; }
+.csf-cell-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+// Cost centre type displayed as a rounded pill badge
+.csf-type-pill {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px;
+  font-size: 11px; font-weight: 600; background: rgba(99,91,255,.12); color: #A5B4FC; border: 1px solid rgba(99,91,255,.25);
+}
+
+.csf-row-acts { display: inline-flex; gap: 6px; }
+// Base action button — accent-tinted ghost style
+.csf-act {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600; cursor: pointer;
+  background: rgba(99,91,255,.10); color: #A5B4FC; border: 1px solid rgba(99,91,255,.20);
+  transition: all .2s;
+  &:hover { background: rgba(99,91,255,.20); }
+}
+// Colour variants for different action semantics
+.csf-act-danger {
+  background: rgba(239,68,68,.10); color: #FCA5A5; border-color: rgba(239,68,68,.25);
+  &:hover { background: rgba(239,68,68,.18); }
+}
+.csf-act-muted {
+  background: var(--bg-card); color: var(--text-secondary); border-color: var(--border);
+  &:hover { color: var(--text-primary); }
+}
+.csf-act-green {
+  background: rgba(16,185,129,.12); color: #6EE7B7; border-color: rgba(16,185,129,.25);
+  &:hover { background: rgba(16,185,129,.22); }
+}
+// border-top-color: currentColor inherits the button's text colour for the spinner arc
+.csf-act-spinner {
+  width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.20); border-top-color: currentColor;
+  animation: csf-spin 0.7s linear infinite;
+}
+
+.csf-state-row { padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.csf-state-err { color: #FCA5A5; }
+.csf-state-empty { font-style: italic; }
+
+// MODAL ─────────────────────────────────────────────────────────
+// backdrop-filter blur gives the overlay a frosted-glass effect
+.csf-overlay {
+  position: fixed; inset: 0; background: rgba(15,23,42,.65);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+// display: flex + flex-direction: column lets the footer sit at the bottom after scrollable body
+.csf-modal {
+  position: relative; width: 540px; max-width: 95vw; max-height: 88vh;
+  background: var(--bg-page); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+// Smaller variant for simple confirm-style modals
+.csf-modal-sm { width: 420px; }
+// 3px rainbow strip along the top edge of the modal
+.csf-modal-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #635BFF, #7C3AED, #00D4FF); }
+// Danger variant swaps the brand gradient for a red-to-orange warning gradient
+.csf-modal-accent-danger { background: linear-gradient(90deg, #EF4444, #F97316); }
+
+.csf-modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; }
+.csf-modal-head-left { display: flex; gap: 12px; align-items: center; }
+// Rounded icon badge for the modal type indicator
+.csf-modal-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: rgba(99,91,255,.15); display: flex; align-items: center; justify-content: center;
+}
+// Red variant for delete/danger modal icons
+.csf-modal-icon-danger { background: rgba(239,68,68,.15); }
+.csf-modal-title { font-size: 16px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.csf-modal-sub   { font-size: 11.5px; color: var(--text-secondary); margin: 2px 0 0; }
+// Close button — minimal style, turns slightly highlighted on hover
+.csf-modal-close {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--text-muted);
+  &:hover { background: var(--bg-card); color: var(--text-primary); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+.csf-modal-divider { height: 1px; background: var(--border); }
+// overflow-y: auto lets the form scroll without moving the sticky footer
+.csf-modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+// Faint purple tint background sets the footer apart from the scrollable body
+.csf-modal-footer {
+  padding: 14px 20px; display: flex; justify-content: flex-end; gap: 10px;
+  background: rgba(99,91,255,.03); border-top: 1px solid var(--border);
+}
+// Shared shape for cancel and submit buttons
+.csf-modal-cancel, .csf-modal-submit {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 16px; border-radius: 9px;
+  font-size: 12.5px; font-weight: 600; cursor: pointer; border: none;
+  transition: all .2s;
+}
+.csf-modal-cancel { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border);
+  &:hover { color: var(--text-primary); }
+}
+.csf-modal-submit { background: linear-gradient(135deg, #635BFF, #7C3AED); color: #fff;
+  &:hover { box-shadow: 0 6px 18px -3px rgba(99,91,255,.60); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+// Red gradient variant for destructive submit actions (delete confirm)
+.csf-modal-submit-danger { background: linear-gradient(135deg, #EF4444, #F97316); }
+// Spinner inside the submit button while saving
+.csf-modal-spinner {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.30); border-top-color: #fff;
+  animation: csf-spin 0.7s linear infinite;
+}
+
+// FORM ──────────────────────────────────────────────────────────
+// flex: 1 lets fields in a row share space evenly
+.csf-field { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.csf-field-row { display: flex; gap: 12px; }
+// Uppercase small label matches the table header convention
+.csf-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); letter-spacing: .4px; text-transform: uppercase; }
+.csf-required { color: #FCA5A5; }
+.csf-hint  { font-size: 10.5px; color: var(--text-muted); margin: 4px 0 0; font-style: italic; }
+.csf-input, .csf-select {
+  height: 38px; padding: 0 12px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text-primary); font-size: 12.5px; outline: none;
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: rgba(99,91,255,.50); }
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+// Monospace input for GL account codes — keeps digit columns aligned
+.csf-mono-input { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+// Read-only field still looks like an input but is non-interactive
+.csf-input-readonly { display: flex; align-items: center; color: var(--text-secondary); background: var(--bg-card); font-style: italic; }
+// appearance: none removes the native dropdown arrow; custom arrow injected via data-URI SVG
+.csf-select { appearance: none; padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2394A3B8' d='M5 6 0 0h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.csf-textarea {
+  min-height: 70px; padding: 10px 12px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text-primary); font-size: 12.5px; outline: none; resize: vertical; font-family: inherit;
+  &:focus { border-color: rgba(99,91,255,.50); }
+}
+
+.csf-modal-error {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px; border-radius: 8px;
+  background: rgba(239,68,68,.12); color: #FCA5A5; border: 1px solid rgba(239,68,68,.30);
+  font-size: 12px;
+}
+
+// Confirmation message body — cost centre name bolded for clarity
+.csf-delete-msg { font-size: 13px; color: var(--text-primary); margin: 0; line-height: 1.5; }
+
+@keyframes csf-spin { to { transform: rotate(360deg); } }

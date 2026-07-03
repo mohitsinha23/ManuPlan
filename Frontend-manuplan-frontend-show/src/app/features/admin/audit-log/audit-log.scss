@@ -1,0 +1,184 @@
+// Audit Log — IAM module
+.audit-page { padding: 0; }
+
+// ── Header (reused from users page pattern) ──
+.page-eyebrow {
+  font-size: 11px;
+  color: var(--text-accent);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.page-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+// ── Filter bar ──
+.filter-bar {
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.search-wrap { max-width: 360px; }
+// Icon sits inside the input — left padding on the input reserves space for it
+.search-icon { left: 12px; top: 11px; color: var(--text-muted); }
+
+.search-input {
+  height: 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px 0 34px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  outline: none;
+  font-family: inherit;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(99,91,255,.15);
+  }
+}
+
+.filter-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.filter-select {
+  height: 32px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(99,91,255,.15);
+  }
+}
+
+
+// Inline error banner — shown when the audit log API request fails
+.error-banner {
+  padding: 10px 14px;
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.30);
+  border-radius: 8px;
+  color: #FCA5A5;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.loading { color: var(--text-muted); font-size: 13px; }
+
+// ── Audit row ──
+.audit-row {
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  position: relative;
+  transition: all .2s;
+
+  // Subtle slide-right on hover gives the list a tactile feel
+  &:hover {
+    background: var(--bg-card-hover);
+    border-color: rgba(99,91,255,.30);
+    transform: translateX(2px);
+  }
+}
+
+// Thin coloured strip on the left edge — quick visual severity indicator
+.audit-rail {
+  width: 3px;
+  border-radius: 99px;
+  flex-shrink: 0;
+
+  &.purple { background: linear-gradient(180deg, #635BFF, #7C3AED); box-shadow: 0 0 8px rgba(99,91,255,.5); }
+  &.green  { background: linear-gradient(180deg, #10B981, #00FFAA); box-shadow: 0 0 8px rgba(16,185,129,.5); }
+  &.yellow { background: linear-gradient(180deg, #FBBF24, #F59E0B); box-shadow: 0 0 8px rgba(251,191,36,.5); }
+  &.red    { background: linear-gradient(180deg, #EF4444, #DC2626); box-shadow: 0 0 8px rgba(239,68,68,.5); }
+  &.gray   { background: linear-gradient(180deg, #64748B, #475569); }
+}
+
+// Small metadata row — timestamp, actor, and action type all on one line
+.audit-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.meta-time   { color: var(--text-muted); }
+.meta-dot    { color: var(--text-muted); }
+.meta-user   { color: var(--text-accent); }
+
+// Action label — uppercased and colour-coded by event type
+.meta-action {
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  &.purple { color: #A5B4FC; }
+  &.green  { color: #6EE7B7; }
+  &.yellow { color: #FCD34D; }
+  &.red    { color: #FCA5A5; }
+  &.gray   { color: var(--text-muted); }
+}
+
+.audit-msg {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+// Resource ID shown below the message — monospace-like accent text
+.resource-id {
+  font-size: 11.5px;
+  color: var(--text-accent);
+}
+
+// Extra detail text — tertiary colour keeps it visually subordinate
+.audit-details {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  // Long IDs or JSON strings can overflow without this
+  word-break: break-word;
+}
+
+.audit-time {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  // Aligns timestamp to the top of the row, not stretched vertically
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+// ── Pagination ──
+.pager-info {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}

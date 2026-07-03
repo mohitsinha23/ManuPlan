@@ -1,0 +1,243 @@
+<div class="dashboard">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="dash-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ greetingKey() | transloco: { name: auth.user()?.name ?? '' } }}</h1>
+      <div class="dash-sub d-flex align-items-center gap-3">
+        <span class="live-badge">LIVE</span>
+        <span>ManuPlan · {{ auth.user()?.role }}</span>
+        <!-- Overdue badge only shown when at least one work order is past its due date -->
+        @if (overdueCount() > 0) {
+          <span class="overdue-badge">
+            <tabler-icon [icon]="icons.alert" [size]="12" />
+            {{ overdueCount() }} overdue
+          </span>
+        }
+      </div>
+    </div>
+    <!-- Actions: refresh -->
+    <button class="btn btn-ghost d-inline-flex align-items-center gap-2"
+            (click)="fetch()"
+            [disabled]="isLoading()">
+      <tabler-icon [icon]="icons.refresh" [size]="15" />
+      Refresh
+    </button>
+  </div>
+
+  <!-- ── KPI Cards ──────────────────────────────────────────────── -->
+  <!-- deltaDir drives the up/down arrow colour on the KPI card component -->
+  <div class="row g-3 mb-3">
+    <!-- Card: active work orders -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Active Work Orders"
+        [value]="activeWorkOrders()"
+        accent="k1"
+        [icon]="icons.orders"
+        [delta]="overdueCount() > 0 ? overdueCount() + ' overdue' : 'All on track'"
+        [deltaDir]="overdueCount() > 0 ? 'down' : 'up'" />
+    </div>
+
+    <!-- Card: operations waiting in queue -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Operations Pending"
+        [value]="operationsPending()"
+        accent="k2"
+        [icon]="icons.ops"
+        delta="In queue"
+        deltaDir="neutral" />
+    </div>
+
+    <!-- Card: operations completed today -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Completed Today"
+        [value]="completedToday()"
+        accent="k3"
+        [icon]="icons.check"
+        delta="Today"
+        [deltaDir]="completedToday() > 0 ? 'up' : 'neutral'" />
+    </div>
+
+    <!-- Card: production logs submitted today -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Production Logs Today"
+        [value]="logsToday()"
+        accent="k4"
+        [icon]="icons.logs"
+        delta="Logged today"
+        deltaDir="neutral" />
+    </div>
+  </div>
+
+  <!-- ── Error banner — only rendered when the data fetch returns an error ── -->
+  <!-- Show: when error loading dashboard data -->
+  @if (errorMsg()) {
+    <div class="alert-banner mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="15" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── Work Orders Table ───────────────────────────────────────── -->
+  <!-- Card: my work orders -->
+  <app-card title="My Work Orders" subtitle="Active &amp; released work orders assigned to the floor" class="d-block mb-3">
+    <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goToWorkOrders()">
+      View All
+      <tabler-icon [icon]="icons.orders" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-4">Loading work orders…</div>
+    <!-- Show: when no work orders found -->
+    } @else if (workOrders().length === 0) {
+      <div class="loading text-center p-4">No work orders found.</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: my work orders -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>Work Order</th>
+              <th>Product</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Operations</th>
+              <th>Due Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per work order -->
+            <!-- overdue-row adds a red tint to rows whose due date has passed -->
+            @for (wo of workOrders(); track trackByWoid($index, wo)) {
+              <tr [class.overdue-row]="wo.overdue">
+                <td>
+                  <span class="mono-text">{{ wo.shortId }}</span>
+                </td>
+                <td>
+                  <div class="product-id">{{ wo.productName }}</div>
+                </td>
+                <td>
+                  <!-- statusVariant maps WO status strings to success/warning/info/danger -->
+                  <span class="status-pill"
+                        [class.status-success]="wo.statusVariant === 'success'"
+                        [class.status-warning]="wo.statusVariant === 'warning'"
+                        [class.status-info]="wo.statusVariant === 'info'"
+                        [class.status-danger]="wo.statusVariant === 'danger'">
+                    {{ wo.status }}
+                  </span>
+                </td>
+                <td>
+                  <!-- Progress bar width bound directly to the computed percentage -->
+                  <div class="progress-wrap">
+                    <div class="progress-bar-track">
+                      <div class="progress-bar-fill"
+                           [class.fill-done]="wo.progressPct >= 100"
+                           [style.width.%]="wo.progressPct"></div>
+                    </div>
+                    <span class="progress-label">{{ wo.qtyCompleted }}/{{ wo.qtyPlanned }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="op-badge">{{ wo.pendingOps }} / {{ wo.opCount }} pending</span>
+                </td>
+                <td>
+                  <span class="mono-text" [class.overdue-text]="wo.overdue">{{ wo.dueDate }}</span>
+                  @if (wo.overdue) {
+                    <span class="overdue-tag">OVERDUE</span>
+                  }
+                </td>
+                <td>
+                  <!-- Actions: release / start / complete WO -->
+                  <!-- nextAction() derives the correct action label and target status for this WO -->
+                  @let action = nextAction(wo.status);
+                  @if (action) {
+                    <button class="btn-action"
+                            [class.btn-action-start]="action.label === 'Start'"
+                            [class.btn-action-complete]="action.label === 'Complete'"
+                            [disabled]="isUpdating(wo.woid)"
+                            (click)="changeStatus(wo, action.newStatus, action.label)">
+                      <!-- Spinner shown while the status-update API call is in flight -->
+                      @if (isUpdating(wo.woid)) {
+                        <span class="dash-spinner"></span>
+                      } @else {
+                        <tabler-icon
+                          [icon]="action.label === 'Start' ? icons.start : icons.complete"
+                          [size]="11" />
+                      }
+                      {{ isUpdating(wo.woid) ? '…' : action.label }}
+                    </button>
+                  } @else {
+                    <span class="no-action">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+  <!-- ── Operations Table ───────────────────────────────────────── -->
+  <!-- Card: pending operations -->
+  <app-card title="Pending Operations" subtitle="Operations in queue or currently in progress" class="d-block">
+    <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goToOperations()">
+      View All
+      <tabler-icon [icon]="icons.ops" [size]="13" />
+    </button>
+
+    <!-- Show: only when loading -->
+    @if (isLoading()) {
+      <div class="loading text-center p-4">Loading operations…</div>
+    <!-- Show: when no pending operations -->
+    } @else if (operations().length === 0) {
+      <div class="loading text-center p-4">No pending operations.</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: pending operations -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>Work Order</th>
+              <th>Seq</th>
+              <th>Work Center</th>
+              <th>Status</th>
+              <th>Start</th>
+              <th>End</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per pending operation -->
+            @for (op of operations(); track trackByOpId($index, op)) {
+              <tr>
+                <td><span class="mono-text">{{ op.shortWoid }}</span></td>
+                <!-- opSeq is the step number within the work order's routing -->
+                <td><span class="seq-badge">#{{ op.opSeq }}</span></td>
+                <td><span class="wc-name">{{ op.workCenterName }}</span></td>
+                <td>
+                  <span class="status-pill"
+                        [class.status-success]="op.statusVariant === 'success'"
+                        [class.status-warning]="op.statusVariant === 'warning'"
+                        [class.status-info]="op.statusVariant === 'info'"
+                        [class.status-danger]="op.statusVariant === 'danger'">
+                    {{ op.status }}
+                  </span>
+                </td>
+                <td class="mono-text">{{ op.startAt }}</td>
+                <td class="mono-text">{{ op.endAt }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+</div>

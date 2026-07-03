@@ -1,0 +1,387 @@
+{
+    "Routes": [
+        {
+            "UpstreamPathTemplate": "/manuplan/iam/auth/{everything}",
+            "UpstreamHttpMethod": [ "POST" ],
+            "DownstreamPathTemplate": "/IAM/auth/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5001
+                }
+            ]
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/iam/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/IAM/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5001
+                }
+            ],
+            "SwaggerKey": "iam",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/products/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/products/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5002
+                }
+            ],
+            "SwaggerKey": "productbom",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/boms/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/boms/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5002
+                }
+            ],
+            "SwaggerKey": "productbom",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/routings/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/routings/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5002
+                }
+            ],
+            "SwaggerKey": "productbom",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/planning/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/Planning/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5003
+                }
+            ],
+            "SwaggerKey": "mpsandmrp",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/workexecution/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/WorkExecution/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5004
+                }
+            ],
+            "SwaggerKey": "workexecution",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/api/v1/stock-alerts/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/v1/stock-alerts/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5005
+                }
+            ],
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/api/v1/lot-thresholds/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/v1/lot-thresholds/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5005
+                }
+            ],
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/inventory/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/v1/inventory/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5005
+                }
+            ],
+            "SwaggerKey": "inventory",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/maintenance/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/v1/maintenance/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5006
+                }
+            ],
+            "SwaggerKey": "maintenance",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/capacity/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/CapacityPlanning/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5007
+                }
+            ],
+            "SwaggerKey": "capacity",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/quality/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/quality/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5008
+                }
+            ],
+            "SwaggerKey": "quality",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/costing/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/costing/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5009
+                }
+            ],
+            "SwaggerKey": "costing",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/reporting/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/reporting/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5010
+                }
+            ],
+            "SwaggerKey": "reporting",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/tasks/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/tasks/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5011
+                }
+            ],
+            "SwaggerKey": "notification",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        },
+        {
+            "UpstreamPathTemplate": "/manuplan/notifications/{everything}",
+            "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ],
+            "DownstreamPathTemplate": "/api/notifications/{everything}",
+            "DownstreamScheme": "http",
+            "DownstreamHostAndPorts": [
+                {
+                    "Host": "localhost",
+                    "Port": 5011
+                }
+            ],
+            "SwaggerKey": "notification",
+            "AuthenticationOptions": {
+                "AuthenticationProviderKeys": [ "Bearer" ]
+            }
+        }
+    ],
+
+    "SwaggerEndPoints": [
+        {
+            "Key": "iam",
+            "Config": [
+                {
+                    "Name": "IAM Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5001/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "productbom",
+            "Config": [
+                {
+                    "Name": "Product & BOM Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5002/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "mpsandmrp",
+            "Config": [
+                {
+                    "Name": "MPS & MRP Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5003/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "workexecution",
+            "Config": [
+                {
+                    "Name": "Work Execution Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5004/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "inventory",
+            "Config": [
+                {
+                    "Name": "Inventory Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5005/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "maintenance",
+            "Config": [
+                {
+                    "Name": "Maintenance Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5006/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "capacity",
+            "Config": [
+                {
+                    "Name": "Capacity Planning Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5007/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "quality",
+            "Config": [
+                {
+                    "Name": "Quality Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5008/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "costing",
+            "Config": [
+                {
+                    "Name": "Costing Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5009/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "reporting",
+            "Config": [
+                {
+                    "Name": "Reporting Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5010/swagger/v1/swagger.json"
+                }
+            ]
+        },
+        {
+            "Key": "notification",
+            "Config": [
+                {
+                    "Name": "Notification Module",
+                    "Version": "v1",
+                    "Url": "http://localhost:5011/swagger/v1/swagger.json"
+                }
+            ]
+        }
+    ],
+
+    "GlobalConfiguration": {
+        "BaseUrl": "http://localhost:5000"
+    }
+}

@@ -1,0 +1,245 @@
+<div class="dashboard">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="dash-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="dash-greet">{{ today }}</div>
+      <h1 class="dash-title">{{ greetingKey() | transloco: { name: auth.user()?.name ?? '' } }}</h1>
+      <div class="dash-sub d-flex align-items-center gap-3">
+        <!-- Overdue badge only shown when at least one work order is past its due date -->
+        @if (overdueWorkOrders() > 0) {
+          <span class="overdue-badge">
+            <tabler-icon [icon]="icons.alert" [size]="12" />
+            {{ overdueWorkOrders() }} overdue
+          </span>
+        }
+      </div>
+    </div>
+    <!-- Actions: refresh -->
+    <button class="btn btn-ghost d-inline-flex align-items-center gap-2"
+            (click)="fetch()"
+            [disabled]="isLoading()">
+      <tabler-icon [icon]="icons.refresh" [size]="15" />
+      Refresh
+    </button>
+  </div>
+
+  <!-- ── KPI Cards ──────────────────────────────────────────────── -->
+  <!-- deltaDir drives the up/down arrow colour on the KPI card component -->
+  <div class="row g-3 mb-3">
+    <!-- Card: active work orders on the floor -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Active Work Orders"
+        [value]="activeWorkOrders()"
+        accent="k1"
+        [icon]="icons.orders"
+        [delta]="overdueWorkOrders() > 0 ? overdueWorkOrders() + ' overdue' : 'All on track'"
+        [deltaDir]="overdueWorkOrders() > 0 ? 'down' : 'up'" />
+    </div>
+
+    <!-- Card: operations currently running -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Operations In Progress"
+        [value]="opsInProgress()"
+        accent="k2"
+        [icon]="icons.ops"
+        delta="Running now"
+        [deltaDir]="opsInProgress() > 0 ? 'up' : 'neutral'" />
+    </div>
+
+    <!-- Card: overdue work orders needing attention -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <!-- Overdue KPI — accent k4 (red/amber) draws attention to this metric -->
+      <app-kpi-card
+        label="Overdue Work Orders"
+        [value]="overdueWorkOrders()"
+        accent="k4"
+        [icon]="icons.alert"
+        delta="Needs attention"
+        [deltaDir]="overdueWorkOrders() > 0 ? 'down' : 'neutral'" />
+    </div>
+
+    <!-- Card: work centers with pending operations -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <app-kpi-card
+        label="Active Work Centers"
+        [value]="activeCenters()"
+        accent="k3"
+        [icon]="icons.centers"
+        delta="With pending ops"
+        deltaDir="neutral" />
+    </div>
+  </div>
+
+  <!-- ── Error banner — only rendered when the data fetch returns an error ── -->
+  <!-- Show: when error loading dashboard data -->
+  @if (errorMsg()) {
+    <div class="alert-banner mb-3">
+      <tabler-icon [icon]="icons.alert" [size]="15" />
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- ── Two-column: Work Orders + Work Centers ────────────────── -->
+  <div class="row g-3">
+
+    <!-- Work Orders Table (wider column) -->
+    <div class="col-12 col-lg-7">
+      <!-- Card: floor work orders -->
+      <app-card title="Floor Work Orders" subtitle="All active orders on the production floor" class="d-block h-100">
+
+        <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goToWorkOrders()">
+          View All <tabler-icon [icon]="icons.orders" [size]="13" />
+        </button>
+
+        <!-- Show: only when loading -->
+        @if (isLoading()) {
+          <div class="loading text-center p-4">Loading work orders…</div>
+        <!-- Show: when no work orders found -->
+        } @else if (workOrders().length === 0) {
+          <div class="loading text-center p-4">No work orders found.</div>
+        } @else {
+          <div class="table-responsive">
+            <!-- Table: floor work orders -->
+            <table class="tbl table w-100">
+              <thead>
+                <tr>
+                  <th>Work Order</th>
+                  <th>Status</th>
+                  <th>Progress</th>
+                  <th>Ops</th>
+                  <th>Due</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Loop: one row per work order -->
+                <!-- overdue-row adds a red tint to rows whose due date has passed -->
+                @for (wo of workOrders(); track trackByWoid($index, wo)) {
+                  <tr [class.overdue-row]="wo.overdue">
+                    <td>
+                      <div class="mono-text">{{ wo.shortId }}</div>
+                      <div class="product-id">{{ wo.productName }}</div>
+                    </td>
+                    <td>
+                      <!-- statusVariant maps WO status strings to success/warning/info/danger -->
+                      <span class="status-pill"
+                            [class.status-success]="wo.statusVariant === 'success'"
+                            [class.status-warning]="wo.statusVariant === 'warning'"
+                            [class.status-info]="wo.statusVariant === 'info'"
+                            [class.status-danger]="wo.statusVariant === 'danger'">
+                        {{ wo.status }}
+                      </span>
+                    </td>
+                    <td>
+                      <!-- Progress bar width bound directly to the computed percentage -->
+                      <div class="progress-wrap">
+                        <div class="progress-bar-track">
+                          <div class="progress-bar-fill"
+                               [class.fill-done]="wo.progressPct >= 100"
+                               [style.width.%]="wo.progressPct"></div>
+                        </div>
+                        <span class="progress-label">{{ wo.progressPct }}%</span>
+                      </div>
+                    </td>
+                    <td>
+                      <!-- ops-ip = in-progress count; ops-total = total op count for the WO -->
+                      <span class="ops-cell">
+                        <span class="ops-ip">{{ wo.inProgressOps }}</span>
+                        <span class="ops-sep">/</span>
+                        <span class="ops-total">{{ wo.totalOps }}</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="mono-text" [class.overdue-text]="wo.overdue">{{ wo.dueDate }}</span>
+                      @if (wo.overdue) {
+                        <div class="overdue-tag">LATE</div>
+                      }
+                    </td>
+                    <td>
+                      <!-- Actions: release draft WO (supervisors only) -->
+                      <!-- Supervisors can only Release Draft orders; other statuses show no action -->
+                      @if (wo.status === 'Draft') {
+                        <button class="btn-action btn-action-release"
+                                [disabled]="isUpdating(wo.woid)"
+                                (click)="releaseWo(wo)">
+                          <!-- Spinner shown while the release API call is in flight -->
+                          @if (isUpdating(wo.woid)) {
+                            <span class="dash-spinner"></span>
+                          } @else {
+                            <tabler-icon [icon]="icons.release" [size]="11" />
+                          }
+                          {{ isUpdating(wo.woid) ? '…' : 'Release' }}
+                        </button>
+                      } @else {
+                        <span class="no-action">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Work Center Operations Queue (narrower column) -->
+    <div class="col-12 col-lg-5">
+      <!-- Card: work center queue -->
+      <app-card title="Work Center Queue" subtitle="Operations queue per work center" class="d-block h-100">
+
+        <button actions class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-2" (click)="goToWorkCenters()">
+          View All <tabler-icon [icon]="icons.centers" [size]="13" />
+        </button>
+
+        <!-- Show: only when loading -->
+        @if (isLoading()) {
+          <div class="loading text-center p-4">Loading work centers…</div>
+        <!-- Show: when no work center data available -->
+        } @else if (workCenters().length === 0) {
+          <div class="loading text-center p-4">No work center data found.</div>
+        } @else {
+          <div class="wc-list">
+            <!-- Loop: one card per work center showing op counts by status -->
+            <!-- Each card shows op counts broken down by status for one work center -->
+            @for (wc of workCenters(); track trackByWcId($index, wc)) {
+              <div class="wc-row">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="wc-name">{{ wc.name }}</div>
+                  <span class="wc-type-badge">{{ wc.type }}</span>
+                </div>
+                <div class="wc-chips">
+                  <span class="wc-chip wc-chip-pending">
+                    <span class="wc-chip-dot"></span>
+                    {{ wc.pendingOps }} Pending
+                  </span>
+                  <span class="wc-chip wc-chip-inprogress">
+                    <span class="wc-chip-dot"></span>
+                    {{ wc.inProgressOps }} In Progress
+                  </span>
+                  <!-- Show: only when there are on-hold operations -->
+                  <!-- On-Hold chip is conditional — only shown when there are held operations -->
+                  @if (wc.onHoldOps > 0) {
+                    <span class="wc-chip wc-chip-onhold">
+                      <span class="wc-chip-dot"></span>
+                      {{ wc.onHoldOps }} On Hold
+                    </span>
+                  }
+                  <span class="wc-chip wc-chip-done">
+                    <span class="wc-chip-dot"></span>
+                    {{ wc.completedOps }} Done
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+  </div>
+
+</div>

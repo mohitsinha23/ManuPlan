@@ -1,0 +1,564 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'workExec.eyebrowWorkExecution' | transloco }}</div>
+      <h1 class="page-title">{{ 'workExec.opsTitle' | transloco }}</h1>
+      <!-- shownCount reflects current filter; inProgressCount highlights active operations -->
+      <p class="page-sub">
+        {{ 'workExec.opsSubShowing' | transloco: { shown: shownCount(), total: totalCount() } }}
+        @if (inProgressCount() > 0) {
+          · <span class="ip-text">{{ 'workExec.opsInProgressCount' | transloco: { count: inProgressCount() } }}</span>
+        }
+      </p>
+    </div>
+    <!-- Actions: refresh / clear filters / new operation -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="resetFilters()">
+        {{ 'workExec.btnClearFilters' | transloco }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="15" />
+        {{ 'workExec.btnRefresh' | transloco }}
+      </button>
+      <!-- New operation creation is role-gated via canCreate() -->
+      @if (canCreate()) {
+        <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="openCreateModal()">
+          <tabler-icon [icon]="icons.add" [size]="15" />
+          {{ 'workExec.btnNewOperation' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ──────────────────────────────────────────────── -->
+  <!-- Status filter and search both reset pagination to page 1 on change -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by operation or work order ID -->
+      <input class="search-input w-100"
+             [placeholder]="'workExec.opsSearchPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event); currentPage.set(1)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'common.status' | transloco }}</span>
+      <!-- Field: filter by operation status -->
+      <select class="filter-select"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+        <!-- Loop: one option per status -->
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────── -->
+  <!-- Card: operations list -->
+  <app-card class="d-block">
+
+    <!-- Show: when error loading operations -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading or no results -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'workExec.opsLoading' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'workExec.opsEmpty' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: work operations list -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'workExec.colOperation' | transloco }}</th>
+              <th>{{ 'workExec.colWorkOrder' | transloco }}</th>
+              <!-- Seq = step number within the work order routing (e.g. #1, #2, #3) -->
+              <th>{{ 'workExec.colSeq' | transloco }}</th>
+              <th>{{ 'workExec.colWorkCenter' | transloco }}</th>
+              <th>{{ 'common.status' | transloco }}</th>
+              <th>{{ 'workExec.colStart' | transloco }}</th>
+              <th>{{ 'workExec.colEnd' | transloco }}</th>
+              @if (canAct()) { <th>{{ 'common.actions' | transloco }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per operation -->
+            @for (op of paged(); track trackByOpId($index, op)) {
+              <tr>
+                <td><span class="mono-id">{{ op.shortOpId }}</span></td>
+                <td><span class="mono-id secondary">{{ op.shortWoid }}</span></td>
+                <!-- seq-badge visually distinguishes step order in the routing sequence -->
+                <td><span class="seq-badge">#{{ op.opSeq }}</span></td>
+                <td><span class="wc-name">{{ op.workCenterName }}</span></td>
+                <td>
+                  <span class="status-pill"
+                        [class.status-success]="op.statusVariant === 'success'"
+                        [class.status-warning]="op.statusVariant === 'warning'"
+                        [class.status-info]="op.statusVariant === 'info'"
+                        [class.status-danger]="op.statusVariant === 'danger'">
+                    {{ op.status }}
+                  </span>
+                </td>
+                <td class="mono-text">{{ op.startAt }}</td>
+                <td class="mono-text">{{ op.endAt }}</td>
+                @if (canAct()) {
+                  <td>
+                    <!-- Actions: start / complete / log output -->
+                    <div class="d-flex gap-1 align-items-center">
+                      <!-- nextAction() derives the valid next step: Pending→Start, In Progress→Complete -->
+                      @let action = nextAction(op.status);
+                      @if (action) {
+                        <button class="btn-action"
+                                [class.btn-action-loading]="isUpdating(op.opID)"
+                                [disabled]="isUpdating(op.opID)"
+                                (click)="changeOpStatus(op, action.newStatus)">
+                          @if (isUpdating(op.opID)) {
+                            <span class="spinner"></span>
+                          } @else {
+                            <tabler-icon
+                              [icon]="action.label === 'Complete' ? icons.complete : icons.start"
+                              [size]="12" />
+                          }
+                          {{ isUpdating(op.opID) ? '…' : action.label }}
+                        </button>
+                      }
+                      <!-- Log Output only available when operation is actively In Progress -->
+                      @if (op.status === 'In Progress') {
+                        <button class="btn-action btn-action-log"
+                                [title]="'workExec.logOutputTitle' | transloco"
+                                (click)="openLogModal(op)">
+                          <tabler-icon [icon]="icons.log" [size]="12" />
+                          {{ 'workExec.btnLogOutput' | transloco }}
+                        </button>
+                      }
+                      @if (!action && op.status !== 'In Progress') {
+                        <span class="no-action">—</span>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination controls only render when there is more than one page -->
+      @if (totalPages() > 1) {
+        <div class="pager d-flex justify-content-between align-items-center mt-3">
+          <span class="pager-info">{{ 'workExec.pagerPageOf' | transloco: { current: currentPage(), total: totalPages() } }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === 1" (click)="prevPage()">{{ 'workExec.btnPrevious' | transloco }}</button>
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === totalPages()" (click)="nextPage()">{{ 'workExec.btnNext' | transloco }}</button>
+          </div>
+        </div>
+      }
+    }
+  </app-card>
+
+  <!-- ── Create Operation Modal ──────────────────────────────────── -->
+  <!-- Modal: create operation -->
+  @if (showCreateModal()) {
+    <app-modal
+      [show]="showCreateModal()"
+      [title]="'workExec.newOperationTitle' | transloco"
+      size="md"
+      (closed)="closeCreateModal()">
+
+      <!-- Show: only when loading form data -->
+      @if (modalLoading()) {
+        <div class="loading text-center p-4">{{ 'workExec.loadingFormData' | transloco }}</div>
+      } @else {
+        <!-- Form: create operation -->
+        <form (ngSubmit)="submitCreateOperation()" class="wo-create-form">
+
+          <!-- Field: work order selection (Released WOs only) -->
+          <!-- Only Released work orders can have new operations added -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'workExec.colWorkOrder' | transloco }} <span class="required">*</span>
+            </label>
+            <select class="form-select"
+                    [(ngModel)]="createForm().woid"
+                    name="woid"
+                    required>
+              <option value="">{{ 'workExec.optSelectReleasedWo' | transloco }}</option>
+              <!-- Loop: one option per released work order -->
+              @for (wo of releasedWorkOrders(); track wo.woid) {
+                <option [value]="wo.woid">{{ wo.shortId }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Field: sequence number and allocated hours -->
+          <!-- opSeq determines step order; allocatedHours drives capacity planning -->
+          <div class="d-flex gap-3">
+            <div class="form-group flex-grow-1">
+              <label class="form-label">
+                {{ 'workExec.lblSequence' | transloco }} <span class="required">*</span>
+              </label>
+              <input type="number"
+                     min="1"
+                     step="1"
+                     class="form-input"
+                     [(ngModel)]="createForm().opSeq"
+                     name="opSeq"
+                     [placeholder]="'workExec.phSequence' | transloco"
+                     required />
+            </div>
+
+            <div class="form-group flex-grow-1">
+              <label class="form-label">
+                {{ 'workExec.lblAllocatedHours' | transloco }} <span class="required">*</span>
+              </label>
+              <input type="number"
+                     min="0.1"
+                     step="0.5"
+                     class="form-input"
+                     [(ngModel)]="createForm().allocatedHours"
+                     name="allocatedHours"
+                     [placeholder]="'workExec.phAllocatedHours' | transloco"
+                     required />
+            </div>
+          </div>
+
+          <!-- Field: work center selection -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'workExec.colWorkCenter' | transloco }} <span class="required">*</span>
+            </label>
+            <select class="form-select"
+                    [(ngModel)]="createForm().workCenterID"
+                    name="workCenterID"
+                    required>
+              <option value="">{{ 'workExec.optSelectWorkCenter' | transloco }}</option>
+              <!-- Loop: one option per work center -->
+              @for (wc of workCenters(); track wc.workCenterID) {
+                <option [value]="wc.workCenterID">{{ wc.name }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Field: assigned operator -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'workExec.lblAssignedTo' | transloco }} <span class="required">*</span>
+            </label>
+            <select class="form-select"
+                    [(ngModel)]="createForm().assignedToFK"
+                    name="assignedToFK"
+                    required>
+              <option value="">{{ 'workExec.optSelectOperator' | transloco }}</option>
+              <!-- Loop: one option per available user -->
+              @for (u of users(); track u.userId) {
+                <option [value]="u.userId">{{ u.name }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Field: planned start date and time -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'workExec.lblPlannedStart' | transloco }} <span class="required">*</span>
+            </label>
+            <!-- dt-split holds a date input and custom time picker side-by-side -->
+            <div class="dt-split">
+              <div class="dt-part">
+                <tabler-icon [icon]="icons.calendar" [size]="13" />
+                <input type="date"
+                       class="form-input dt-date"
+                       [(ngModel)]="createForm().plannedStartDate"
+                       name="plannedStartDate"
+                       [min]="getTodayDate()"
+                       required />
+              </div>
+              <!-- custom time picker — start -->
+              <div class="tp-wrap" (click)="$event.stopPropagation()">
+                <tabler-icon class="tp-icon" [icon]="icons.clock" [size]="13" />
+                <div class="tp-display"
+                     [class.tp-has-value]="!!createForm().plannedStartTime"
+                     [class.tp-open]="showStartTimePicker()"
+                     (click)="openStartTimePicker($event)">
+                  {{ createForm().plannedStartTime || '--:--' }}
+                </div>
+                <!-- Scrollable HH/MM column picker rendered as an absolutely-positioned dropdown -->
+                @if (showStartTimePicker()) {
+                  <div class="tp-dropdown time-start-drop"
+                       [style.top.px]="startPickerTop()"
+                       [style.left.px]="startPickerLeft()"
+                       (click)="$event.stopPropagation()">
+                    <div class="tp-col">
+                      <div class="tp-col-head">HH</div>
+                      <div class="tp-col-list">
+                        <!-- Loop: one option per hour (0–23) -->
+                        @for (h of hours; track h) {
+                          <div class="tp-opt"
+                               [class.tp-opt-active]="getHour(createForm().plannedStartTime) === h"
+                               (click)="selectStartHour(h)">{{ h }}</div>
+                        }
+                      </div>
+                    </div>
+                    <div class="tp-sep">:</div>
+                    <div class="tp-col">
+                      <div class="tp-col-head">MM</div>
+                      <div class="tp-col-list">
+                        <!-- Loop: one option per minute increment -->
+                        @for (m of minutes; track m) {
+                          <div class="tp-opt"
+                               [class.tp-opt-active]="getMin(createForm().plannedStartTime) === m"
+                               (click)="selectStartMin(m)">{{ m }}</div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Field: planned end date and time -->
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'workExec.lblPlannedEnd' | transloco }} <span class="required">*</span>
+            </label>
+            <div class="dt-split">
+              <div class="dt-part">
+                <tabler-icon [icon]="icons.calendar" [size]="13" />
+                <!-- min is set to plannedStartDate so end cannot be before start -->
+                <input type="date"
+                       class="form-input dt-date"
+                       [(ngModel)]="createForm().plannedEndDate"
+                       name="plannedEndDate"
+                       [min]="createForm().plannedStartDate || getTodayDate()"
+                       required />
+              </div>
+              <!-- custom time picker — end -->
+              <div class="tp-wrap" (click)="$event.stopPropagation()">
+                <tabler-icon class="tp-icon" [icon]="icons.clock" [size]="13" />
+                <div class="tp-display"
+                     [class.tp-has-value]="!!createForm().plannedEndTime"
+                     [class.tp-open]="showEndTimePicker()"
+                     (click)="openEndTimePicker($event)">
+                  {{ createForm().plannedEndTime || '--:--' }}
+                </div>
+                @if (showEndTimePicker()) {
+                  <div class="tp-dropdown time-end-drop"
+                       [style.top.px]="endPickerTop()"
+                       [style.left.px]="endPickerLeft()"
+                       (click)="$event.stopPropagation()">
+                    <div class="tp-col">
+                      <div class="tp-col-head">HH</div>
+                      <div class="tp-col-list">
+                        <!-- Loop: one option per hour (0–23) -->
+                        @for (h of hours; track h) {
+                          <div class="tp-opt"
+                               [class.tp-opt-active]="getHour(createForm().plannedEndTime) === h"
+                               (click)="selectEndHour(h)">{{ h }}</div>
+                        }
+                      </div>
+                    </div>
+                    <div class="tp-sep">:</div>
+                    <div class="tp-col">
+                      <div class="tp-col-head">MM</div>
+                      <div class="tp-col-list">
+                        <!-- Loop: one option per minute increment -->
+                        @for (m of minutes; track m) {
+                          <div class="tp-opt"
+                               [class.tp-opt-active]="getMin(createForm().plannedEndTime) === m"
+                               (click)="selectEndMin(m)">{{ m }}</div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+        </form>
+      }
+
+      <!-- Actions: cancel / create operation -->
+      <div modal-footer>
+        <button type="button"
+                class="btn btn-ghost"
+                [disabled]="isCreating()"
+                (click)="closeCreateModal()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <!-- Submit disabled until isCreateFormValid() passes and modal data has finished loading -->
+        <button type="button"
+                class="btn btn-primary d-inline-flex align-items-center gap-2"
+                [disabled]="!isCreateFormValid() || isCreating() || modalLoading()"
+                (click)="submitCreateOperation()">
+          @if (isCreating()) {
+            <span class="spinner"></span> {{ 'workExec.creating' | transloco }}
+          } @else {
+            <tabler-icon [icon]="icons.add" [size]="14" />
+            {{ 'workExec.btnCreateOperation' | transloco }}
+          }
+        </button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- ── Complete Operation Modal ────────────────────────────────── -->
+  <!-- Modal: complete operation — captures qty produced and scrap -->
+  <!-- Captures final qty produced and scrap before marking the operation Complete -->
+  @if (showCompleteModal()) {
+    <app-modal
+      [show]="showCompleteModal()"
+      [title]="'workExec.completeOpTitle' | transloco"
+      [subtitle]="('workExec.completeOpSubtitle' | transloco) + (completeOp?.shortOpId ?? '')"
+      size="sm"
+      (closed)="closeCompleteModal()">
+
+      <!-- Form: complete operation -->
+      <form (ngSubmit)="submitCompleteOperation()" class="wo-create-form">
+
+        <!-- Field: quantity produced -->
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblQtyProduced' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="number"
+                 min="0.01"
+                 step="0.01"
+                 class="form-input"
+                 [(ngModel)]="completeForm().qtyProduced"
+                 name="qtyProduced"
+                 [placeholder]="'workExec.phQtyProduced' | transloco"
+                 required />
+        </div>
+
+        <!-- Field: scrap quantity -->
+        <div class="form-group">
+          <label class="form-label">{{ 'workExec.lblScrapQty' | transloco }}</label>
+          <input type="number"
+                 min="0"
+                 step="0.01"
+                 class="form-input"
+                 [(ngModel)]="completeForm().scrapQty"
+                 name="scrapQty"
+                 [placeholder]="'workExec.phScrapQty' | transloco" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">{{ 'workExec.lblNotes' | transloco }}</label>
+          <input type="text"
+                 class="form-input"
+                 [(ngModel)]="completeForm().notes"
+                 name="notes"
+                 [placeholder]="'workExec.phNotesOptional' | transloco" />
+        </div>
+
+      </form>
+
+      <!-- Actions: cancel / complete operation -->
+      <div modal-footer>
+        <button type="button"
+                class="btn btn-ghost"
+                [disabled]="isCompleting()"
+                (click)="closeCompleteModal()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button type="button"
+                class="btn btn-primary d-inline-flex align-items-center gap-2"
+                [disabled]="!isCompleteFormValid() || isCompleting()"
+                (click)="submitCompleteOperation()">
+          @if (isCompleting()) {
+            <span class="spinner"></span> {{ 'workExec.completing' | transloco }}
+          } @else {
+            <tabler-icon [icon]="icons.complete" [size]="14" />
+            {{ 'workExec.btnCompleteOperation' | transloco }}
+          }
+        </button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- ── Log Output Modal ────────────────────────────────────────── -->
+  <!-- Modal: log output — mid-operation partial progress entry -->
+  <!-- Mid-operation progress log — records partial output without completing the operation -->
+  @if (showLogModal()) {
+    <app-modal
+      [show]="showLogModal()"
+      [title]="'workExec.logOutputModalTitle' | transloco"
+      [subtitle]="('workExec.logOutputModalSubtitle' | transloco) + (logOp?.shortOpId ?? '')"
+      size="sm"
+      (closed)="closeLogModal()">
+
+      <!-- Form: log partial output -->
+      <form (ngSubmit)="submitLog()" class="wo-create-form">
+
+        <!-- Field: quantity produced so far -->
+        <div class="form-group">
+          <label class="form-label">
+            {{ 'workExec.lblQtyProduced' | transloco }} <span class="required">*</span>
+          </label>
+          <input type="number"
+                 min="0"
+                 step="0.01"
+                 class="form-input"
+                 [(ngModel)]="logForm().qtyProduced"
+                 name="qtyProduced"
+                 [placeholder]="'workExec.phQtyProduced' | transloco"
+                 required />
+        </div>
+
+        <!-- Field: scrap quantity -->
+        <div class="form-group">
+          <label class="form-label">{{ 'workExec.lblScrapQty' | transloco }}</label>
+          <input type="number"
+                 min="0"
+                 step="0.01"
+                 class="form-input"
+                 [(ngModel)]="logForm().scrapQty"
+                 name="scrapQty"
+                 [placeholder]="'workExec.phScrapQty' | transloco" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">{{ 'workExec.lblNotes' | transloco }}</label>
+          <input type="text"
+                 class="form-input"
+                 [(ngModel)]="logForm().notes"
+                 name="notes"
+                 [placeholder]="'workExec.phNotesOptional' | transloco" />
+        </div>
+
+      </form>
+
+      <!-- Actions: cancel / submit log -->
+      <div modal-footer>
+        <button type="button"
+                class="btn btn-ghost"
+                [disabled]="isLogging()"
+                (click)="closeLogModal()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button type="button"
+                class="btn btn-primary d-inline-flex align-items-center gap-2"
+                [disabled]="!isLogFormValid() || isLogging()"
+                (click)="submitLog()">
+          @if (isLogging()) {
+            <span class="spinner"></span> {{ 'workExec.logging' | transloco }}
+          } @else {
+            <tabler-icon [icon]="icons.log" [size]="14" />
+            {{ 'workExec.btnLogOutput' | transloco }}
+          }
+        </button>
+      </div>
+    </app-modal>
+  }
+
+</div>

@@ -1,0 +1,646 @@
+// ── Products Page SCSS ────────────────────────────────────────
+
+// ═══ PAGE HEADER ═════════════════════════════════════════════
+.prd-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  margin-bottom  : 20px;
+}
+
+// Small uppercase eyebrow label above the main page title
+.prd-greet {
+  font-size     : 11px;
+  color         : var(--text-accent);
+  letter-spacing: .6px;
+  margin-bottom : 4px;
+  font-weight   : 600;
+  text-transform: uppercase;
+}
+
+// Negative letter-spacing tightens large headings — intentional design choice
+.prd-title {
+  font-size     : 24px;
+  font-weight   : 600;
+  color         : var(--text-primary);
+  letter-spacing: -.5px;
+  margin        : 0 0 5px;
+}
+
+.prd-acts { display: flex; gap: 9px; }
+
+// Shared shape for ghost and primary header buttons
+.prd-btn-g, .prd-btn-p {
+  height       : 38px;
+  padding      : 0 14px;
+  border-radius: 10px;
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  font-family  : inherit;
+  border       : none;
+}
+
+.prd-btn-g {
+  background: var(--bg-card);
+  color     : var(--text-primary);
+  border    : 1px solid var(--border);
+  &:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
+}
+
+// Primary CTA — gradient matches the app-wide brand palette
+.prd-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED, #00D4FF);
+  color     : #fff;
+  box-shadow: 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover { box-shadow: 0 8px 24px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+}
+
+// ═══ STAT STRIP ══════════════════════════════════════════════
+// Collapses to 2-col then 1-col on smaller screens
+.prd-stats {
+  display              : grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap                  : 11px;
+  margin-bottom        : 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.prd-stat {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 11px;
+  padding      : 14px;
+  position     : relative;
+  overflow     : hidden;
+
+  // 2px coloured top strip differentiates each KPI category
+  &::before {
+    content      : '';
+    position     : absolute;
+    top          : 0; left: 0; right: 0;
+    height       : 2px;
+    border-radius: 11px 11px 0 0;
+  }
+}
+
+// Each KPI card gets a unique gradient accent strip
+.prd-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.prd-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.prd-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.prd-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.prd-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+.prd-stat-v { font-size: 26px;   color: var(--text-primary);   font-weight: 600; letter-spacing: -.5px; }
+.prd-stat-d { font-size: 10.5px; color: var(--text-muted);     font-weight: 500; margin-top: 4px; }
+
+// ═══ FILTER BAR ══════════════════════════════════════════════
+.prd-filters {
+  display      : flex;
+  align-items  : center;
+  gap          : 10px;
+  margin-bottom: 14px;
+}
+
+.prd-filter-tabs { display: flex; gap: 4px; }
+
+.prd-tab {
+  height       : 34px;
+  padding      : 0 14px;
+  border-radius: 8px;
+  font-size    : 12px;
+  font-weight  : 600;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  color        : var(--text-tertiary);
+  cursor       : pointer;
+  font-family  : inherit;
+  transition   : all .2s;
+
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-primary); border-color: rgba(99,91,255,.3); }
+}
+
+// !important overrides needed to beat the equally-specific base .prd-tab rules
+.prd-tab-act {
+  background  : linear-gradient(135deg, #635BFF, #7C3AED) !important;
+  color       : #fff !important;
+  border-color: transparent !important;
+  box-shadow  : 0 3px 10px -2px rgba(99,91,255,.4);
+}
+
+// Search box stretches to fill remaining space up to a max width
+.prd-search-wrap {
+  flex    : 1;
+  position: relative;
+  max-width: 340px;
+}
+
+// Vertically centred icon positioned inside the input using transform
+.prd-search-icon {
+  position : absolute;
+  left     : 12px;
+  top      : 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color    : var(--text-muted);
+}
+
+// Left padding accommodates the search icon sitting inside the field
+.prd-search {
+  width        : 100%;
+  height       : 36px;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 9px;
+  padding      : 0 12px 0 36px;
+  font-size    : 12.5px;
+  color        : var(--text-primary);
+  outline      : none;
+  font-family  : inherit;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+}
+
+// Square icon-only button for secondary toolbar actions
+.prd-btn-icon {
+  width        : 36px;
+  height       : 36px;
+  border-radius: 9px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-tertiary);
+  cursor       : pointer;
+  display      : flex;
+  align-items  : center;
+  justify-content: center;
+  transition   : all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// ═══ TABLE ═══════════════════════════════════════════════════
+// overflow: hidden clips the rounded corners on the table wrapper
+.prd-table-wrap {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 12px;
+  overflow     : hidden;
+}
+
+.prd-tbl {
+  width          : 100%;
+  border-collapse: collapse;
+  font-size      : 12.5px;
+
+  th {
+    text-align    : left;
+    padding       : 10px 14px;
+    font-weight   : 700;
+    color         : var(--text-accent);
+    font-size     : 10px;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    border-bottom : 1px solid var(--border);
+    background    : var(--bg-page);
+  }
+
+  td {
+    padding      : 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color        : var(--text-secondary);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+.prd-row {
+  transition: background .15s;
+  &:hover { background: rgba(99,91,255,.06); }
+}
+
+// ═══ TABLE CELLS ═════════════════════════════════════════════
+// Monospace font for IDs/codes — makes them scannable at a glance
+.prd-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size  : 11px;
+  color      : var(--text-accent);
+  font-weight: 500;
+}
+
+// SKU also uses monospace so all product codes align visually in the column
+.prd-sku {
+  font-family: 'JetBrains Mono', monospace;
+  font-size  : 11.5px;
+  color      : var(--text-secondary);
+  font-weight: 500;
+}
+
+.prd-td-title {
+  max-width: 240px;
+}
+
+// Two-line product cell: name bold on top, description small below
+.prd-title-main {
+  display      : block;
+  font-size    : 13px;
+  font-weight  : 600;
+  color        : var(--text-primary);
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+}
+
+.prd-title-desc {
+  display      : block;
+  font-size    : 10.5px;
+  color        : var(--text-muted);
+  margin-top   : 2px;
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+}
+
+.prd-td-muted { color: var(--text-muted); font-size: 11.5px; }
+
+// ═══ STATUS BADGES ═══════════════════════════════════════════
+.prd-badge {
+  font-size    : 10.5px;
+  padding      : 3px 10px;
+  border-radius: 99px;
+  font-weight  : 600;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 5px;
+}
+
+.prd-badge-active {
+  background: rgba(16,185,129,.18);
+  color     : #6EE7B7;
+  border    : 1px solid rgba(16,185,129,.35);
+}
+
+// Pulsing dot inside the active badge — reuses global pulse keyframe
+.prd-badge-dot {
+  width        : 5px;
+  height       : 5px;
+  border-radius: 50%;
+  background   : #10B981;
+  box-shadow   : 0 0 6px rgba(16,185,129,.5);
+  animation    : pulse 1.4s ease infinite;
+}
+
+// Inactive products get a muted grey badge — no glow, no dot
+.prd-badge-inactive {
+  background: rgba(100,116,139,.12);
+  color     : #94A3B8;
+  border    : 1px solid rgba(100,116,139,.2);
+}
+
+// ═══ ROW ACTIONS ═════════════════════════════════════════════
+.prd-row-acts {
+  display    : flex;
+  align-items: center;
+  gap        : 6px;
+}
+
+// Base action button — accent-tinted ghost style
+.prd-act {
+  height       : 28px;
+  padding      : 0 10px;
+  border-radius: 7px;
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  font-family  : inherit;
+  transition   : all .2s;
+  background   : rgba(99,91,255,.1);
+  color        : var(--text-accent);
+  border       : 1px solid rgba(99,91,255,.25);
+
+  &:hover:not(:disabled) {
+    background  : rgba(99,91,255,.2);
+    border-color: rgba(99,91,255,.45);
+  }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Danger variant for delete actions
+.prd-act-danger {
+  background: rgba(239,68,68,.08);
+  color     : #FCA5A5;
+  border    : 1px solid rgba(239,68,68,.25);
+  &:hover:not(:disabled) { background: rgba(239,68,68,.18); }
+}
+
+// ═══ STATES ══════════════════════════════════════════════════
+.prd-state-row {
+  text-align: center;
+  padding   : 40px;
+  color     : var(--text-muted);
+  font-size : 13px;
+}
+
+.prd-state-err   { color: #FCA5A5; }
+.prd-state-empty { font-style: italic; }
+
+// ═══ MODAL — OVERLAY ═════════════════════════════════════════
+// backdrop-filter blur gives the overlay a frosted-glass effect
+.prd-overlay {
+  position       : fixed;
+  inset          : 0;
+  background     : rgba(0,0,0,.6);
+  backdrop-filter: blur(4px);
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  z-index        : 1000;
+  padding        : 20px;
+}
+
+// ═══ MODAL — BOX ═════════════════════════════════════════════
+// Spring-like entry animation via cubic-bezier — gives a slight overshoot bounce
+.prd-modal {
+  background   : var(--bg-card);
+  border       : 1px solid rgba(99,91,255,.25);
+  border-radius: 16px;
+  width        : 100%;
+  max-width    : 540px;
+  overflow     : hidden;
+  position     : relative;
+  animation    : fade-up .25s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+// Smaller variant for confirm-style modals (delete, etc.)
+.prd-modal-sm { max-width: 420px; }
+
+// 3px rainbow strip along the top edge of the modal
+.prd-modal-accent {
+  height    : 3px;
+  background: linear-gradient(90deg, #635BFF, #7C3AED, #00D4FF);
+}
+
+// Danger variant swaps the brand gradient for a red-to-amber warning gradient
+.prd-modal-accent-danger {
+  background: linear-gradient(90deg, #EF4444, #FBBF24);
+}
+
+.prd-modal-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  padding        : 20px 22px 16px;
+}
+
+.prd-modal-head-left {
+  display    : flex;
+  align-items: flex-start;
+  gap        : 14px;
+}
+
+// Rounded icon badge for the modal type indicator
+.prd-modal-icon {
+  width        : 40px;
+  height       : 40px;
+  border-radius: 10px;
+  background   : rgba(99,91,255,.15);
+  border       : 1px solid rgba(99,91,255,.3);
+  display      : flex;
+  align-items  : center;
+  justify-content: center;
+  flex-shrink  : 0;
+}
+
+// Red variant for delete/danger modal icons
+.prd-modal-icon-danger {
+  background: rgba(239,68,68,.12);
+  border    : 1px solid rgba(239,68,68,.3);
+}
+
+.prd-modal-title {
+  font-size  : 16px;
+  font-weight: 600;
+  color      : var(--text-primary);
+  margin     : 0 0 3px;
+}
+
+.prd-modal-sub {
+  font-size: 12px;
+  color    : var(--text-muted);
+  margin   : 0;
+}
+
+.prd-modal-close {
+  width        : 30px;
+  height       : 30px;
+  border-radius: 8px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-tertiary);
+  cursor       : pointer;
+  display      : flex;
+  align-items  : center;
+  justify-content: center;
+  &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+}
+
+.prd-modal-divider { height: 1px; background: var(--border); }
+
+.prd-modal-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+
+// ═══ FORM FIELDS ═════════════════════════════════════════════
+.prd-field     { display: flex; flex-direction: column; gap: 6px; }
+// Two-column form layout; collapses to single on narrow screens
+.prd-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.prd-label {
+  font-size     : 11.5px;
+  font-weight   : 600;
+  color         : var(--text-secondary);
+  letter-spacing: .1px;
+}
+
+.prd-required { color: #F87171; margin-left: 2px; }
+
+// Italic hint text — helper copy beneath a form field
+.prd-field-hint {
+  font-size : 10.5px;
+  color     : var(--text-muted);
+  font-style: italic;
+}
+
+.prd-input, .prd-select, .prd-textarea {
+  width        : 100%;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 9px;
+  padding      : 0 13px;
+  font-size    : 13px;
+  color        : var(--text-primary);
+  outline      : none;
+  font-family  : inherit;
+  transition   : all .2s;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { background: rgba(99,91,255,.08); border-color: #635BFF; box-shadow: 0 0 0 3px rgba(99,91,255,.18); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.prd-input, .prd-select { height: 40px; }
+// padding-right reserves space for the native select arrow
+.prd-select { padding-right: 32px; cursor: pointer; }
+// resize: vertical lets users expand the textarea, but not horizontally
+.prd-textarea { padding: 10px 13px; resize: vertical; min-height: 64px; }
+
+// ═══ PRODUCT TYPE GRID ═══════════════════════════════════════
+// 3-button toggle grid for selecting Finished Good / Semi-finished / Raw
+.prd-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.prd-type-btn {
+  height       : 56px;
+  border-radius: 10px;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  color        : var(--text-tertiary);
+  cursor       : pointer;
+  font-size    : 12px;
+  font-weight  : 600;
+  font-family  : inherit;
+  display      : flex;
+  flex-direction: column;
+  align-items  : center;
+  justify-content: center;
+  gap          : 4px;
+  transition   : all .2s;
+
+  &:hover:not(:disabled) {
+    background  : rgba(99,91,255,.1);
+    border-color: rgba(99,91,255,.3);
+    color       : var(--text-accent);
+  }
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Selected type button — glow ring + heavier tint to show active state
+.prd-type-act {
+  background  : rgba(99,91,255,.2) !important;
+  border-color: rgba(99,91,255,.5) !important;
+  color       : #C7D2FE !important;
+  box-shadow  : 0 0 0 2px rgba(99,91,255,.25);
+}
+
+// ═══ MODAL ERROR ═════════════════════════════════════════════
+.prd-modal-error {
+  display      : flex;
+  align-items  : center;
+  gap          : 7px;
+  padding      : 10px 13px;
+  background   : rgba(239,68,68,.1);
+  border       : 1px solid rgba(239,68,68,.3);
+  border-radius: 8px;
+  font-size    : 12px;
+  color        : #FCA5A5;
+}
+
+// ═══ MODAL FOOTER ════════════════════════════════════════════
+.prd-modal-footer {
+  display        : flex;
+  align-items    : center;
+  justify-content: flex-end;
+  gap            : 10px;
+  padding        : 16px 22px;
+  border-top     : 1px solid var(--border);
+}
+
+// margin-right: auto pushes the note to the left and buttons to the right
+.prd-modal-note {
+  display    : flex;
+  align-items: center;
+  gap        : 5px;
+  font-size  : 11px;
+  color      : var(--text-muted);
+  margin-right: auto;
+}
+
+.prd-modal-cancel {
+  height       : 36px;
+  padding      : 0 16px;
+  border-radius: 9px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-secondary);
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  font-family  : inherit;
+  &:hover:not(:disabled) { background: var(--bg-card-hover); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.prd-modal-submit {
+  height       : 36px;
+  padding      : 0 18px;
+  border-radius: 9px;
+  background   : linear-gradient(135deg, #635BFF, #7C3AED);
+  color        : #fff;
+  border       : none;
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 6px;
+  font-family  : inherit;
+  box-shadow   : 0 3px 12px -3px rgba(99,91,255,.5);
+  transition   : all .2s;
+
+  &:hover:not(:disabled) { box-shadow: 0 6px 20px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+  &:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+}
+
+// Red gradient variant for destructive submit actions (delete confirm)
+.prd-modal-submit-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  box-shadow : 0 3px 12px -3px rgba(239,68,68,.4);
+  &:hover:not(:disabled) { box-shadow: 0 6px 20px -4px rgba(239,68,68,.5); }
+}
+
+.prd-modal-spinner {
+  width        : 12px;
+  height       : 12px;
+  border       : 2px solid rgba(255,255,255,.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation    : pd-spin .7s linear infinite;
+}
+
+@keyframes pd-spin { to { transform: rotate(360deg); } }
+
+// ═══ DELETE CONFIRM ══════════════════════════════════════════
+// Confirmation message body — product name bolded for clarity
+.prd-delete-msg {
+  font-size  : 13px;
+  color      : var(--text-secondary);
+  line-height: 1.6;
+
+  strong { color: var(--text-primary); font-weight: 600; }
+}

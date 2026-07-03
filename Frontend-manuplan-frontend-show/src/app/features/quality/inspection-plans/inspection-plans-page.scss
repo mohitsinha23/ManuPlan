@@ -1,0 +1,4 @@
+@use '../quality-shared' as *;
+
+// Stacks form fields vertically inside the inspection plan modal
+.plan-form { display: flex; flex-direction: column; gap: 4px; }

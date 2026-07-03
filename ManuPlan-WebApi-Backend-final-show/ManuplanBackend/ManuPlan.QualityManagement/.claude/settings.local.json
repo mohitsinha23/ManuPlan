@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(del WeatherForecast.cs)",
+      "Bash(del Controllers\\\\WeatherForecastController.cs)",
+      "Bash(dotnet restore *)",
+      "Bash(dotnet ef *)",
+      "Bash(dotnet run *)",
+      "PowerShell(Get-NetTCPConnection *)",
+      "PowerShell(Stop-Process *)",
+      "PowerShell([System.Data.Sql.SqlDataSourceEnumerator]::Instance.GetDataSources\\(\\) | Format-Table -AutoSize)"
+    ]
+  }
+}

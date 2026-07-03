@@ -1,0 +1,755 @@
+// ── BOMs Page SCSS ────────────────────────────────────────────
+
+// ═══ PAGE HEADER ═════════════════════════════════════════════
+.bom-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  margin-bottom  : 20px;
+}
+
+// Small uppercase eyebrow label above the main page title
+.bom-greet {
+  font-size     : 11px;
+  color         : var(--text-accent);
+  letter-spacing: .6px;
+  margin-bottom : 4px;
+  font-weight   : 600;
+  text-transform: uppercase;
+}
+
+// Negative letter-spacing tightens large headings — intentional design choice
+.bom-title {
+  font-size     : 24px;
+  font-weight   : 600;
+  color         : var(--text-primary);
+  letter-spacing: -.5px;
+  margin        : 0 0 5px;
+}
+
+.bom-acts { display: flex; gap: 9px; }
+
+// Shared shape for ghost and primary header buttons
+.bom-btn-g, .bom-btn-p {
+  height       : 38px;
+  padding      : 0 14px;
+  border-radius: 10px;
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 7px;
+  font-family  : inherit;
+  border       : none;
+}
+
+.bom-btn-g {
+  background: var(--bg-card);
+  color     : var(--text-primary);
+  border    : 1px solid var(--border);
+  &:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
+}
+
+// Primary CTA — gradient matches the app-wide brand palette
+.bom-btn-p {
+  background: linear-gradient(135deg, #635BFF, #7C3AED, #00D4FF);
+  color     : #fff;
+  box-shadow: 0 4px 14px -2px rgba(99,91,255,.5);
+  &:hover { box-shadow: 0 8px 24px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+}
+
+// ═══ STAT STRIP ══════════════════════════════════════════════
+// Collapses to 2-col then 1-col on smaller screens
+.bom-stats {
+  display              : grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap                  : 11px;
+  margin-bottom        : 16px;
+
+  @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+// overflow: hidden clips the ::before accent strip cleanly at the border-radius
+.bom-stat {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 11px;
+  padding      : 14px;
+  position     : relative;
+  overflow     : hidden;
+
+  // 2px coloured top strip differentiates each KPI category
+  &::before {
+    content      : '';
+    position     : absolute;
+    top          : 0; left: 0; right: 0;
+    height       : 2px;
+    border-radius: 11px 11px 0 0;
+  }
+}
+
+// Each KPI card gets a unique gradient accent strip
+.bom-stat-k1::before { background: linear-gradient(90deg, #635BFF, #00D4FF); }
+.bom-stat-k2::before { background: linear-gradient(90deg, #FF6B6B, #FFA500); }
+.bom-stat-k3::before { background: linear-gradient(90deg, #10B981, #00D4FF); }
+.bom-stat-k4::before { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+.bom-stat-l { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; }
+.bom-stat-v { font-size: 26px;   color: var(--text-primary);   font-weight: 600; letter-spacing: -.5px; }
+.bom-stat-d { font-size: 10.5px; color: var(--text-muted);     font-weight: 500; margin-top: 4px; }
+
+// ═══ FILTER BAR ══════════════════════════════════════════════
+.bom-filters {
+  display      : flex;
+  align-items  : center;
+  gap          : 10px;
+  margin-bottom: 14px;
+}
+
+.bom-filter-tabs { display: flex; gap: 4px; }
+
+.bom-tab {
+  height       : 34px;
+  padding      : 0 14px;
+  border-radius: 8px;
+  font-size    : 12px;
+  font-weight  : 600;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  color        : var(--text-tertiary);
+  cursor       : pointer;
+  font-family  : inherit;
+  transition   : all .2s;
+
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-primary); border-color: rgba(99,91,255,.3); }
+}
+
+// !important overrides because the base .bom-tab styles are equally specific
+.bom-tab-act {
+  background  : linear-gradient(135deg, #635BFF, #7C3AED) !important;
+  color       : #fff !important;
+  border-color: transparent !important;
+  box-shadow  : 0 3px 10px -2px rgba(99,91,255,.4);
+}
+
+// Search box stretches to fill remaining space up to a max width
+.bom-search-wrap {
+  flex     : 1;
+  position : relative;
+  max-width: 340px;
+}
+
+// verticallycentred icon positioned inside the input using transform
+.bom-search-icon {
+  position : absolute;
+  left     : 12px;
+  top      : 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color    : var(--text-muted);
+}
+
+// Left padding accommodates the search icon sitting inside the field
+.bom-search {
+  width        : 100%;
+  height       : 36px;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 9px;
+  padding      : 0 12px 0 36px;
+  font-size    : 12.5px;
+  color        : var(--text-primary);
+  outline      : none;
+  font-family  : inherit;
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: #635BFF; background: rgba(99,91,255,.08); }
+}
+
+// Square icon-only button for secondary toolbar actions
+.bom-btn-icon {
+  width          : 36px;
+  height         : 36px;
+  border-radius  : 9px;
+  background     : var(--bg-card);
+  border         : 1px solid var(--border);
+  color          : var(--text-tertiary);
+  cursor         : pointer;
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  transition     : all .2s;
+  &:hover { background: rgba(99,91,255,.12); color: var(--text-accent); border-color: rgba(99,91,255,.3); }
+}
+
+// ═══ TABLE ═══════════════════════════════════════════════════
+// overflow: hidden clips the rounded corners on the table wrapper
+.bom-table-wrap {
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  border-radius: 12px;
+  overflow     : hidden;
+}
+
+.bom-tbl {
+  width          : 100%;
+  border-collapse: collapse;
+  font-size      : 12.5px;
+
+  th {
+    text-align    : left;
+    padding       : 10px 12px;
+    font-weight   : 700;
+    color         : var(--text-accent);
+    font-size     : 10px;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    border-bottom : 1px solid var(--border);
+    background    : var(--bg-page);
+  }
+
+  td {
+    padding       : 11px 12px;
+    border-bottom : 1px solid var(--border);
+    color         : var(--text-secondary);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+// ═══ MAIN ROWS ═══════════════════════════════════════════════
+// Clickable rows expand inline to show BOM component lines
+.bom-row {
+  cursor    : pointer;
+  transition: background .15s;
+  &:hover { background: rgba(99,91,255,.06); }
+
+  // Expanded state — slightly heavier tint and removes bottom border to merge with expansion panel
+  &.bom-row-expanded {
+    background  : rgba(99,91,255,.1);
+    td { border-bottom: none; }
+  }
+}
+
+// ═══ TABLE CELLS ═════════════════════════════════════════════
+// Monospace font for IDs/codes — makes them scannable at a glance
+.bom-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size  : 11px;
+  color      : var(--text-accent);
+  font-weight: 500;
+}
+
+.bom-td-product { max-width: 220px; }
+
+// Two-line product cell: name on top, SKU below in a smaller muted style
+.bom-product-name {
+  display      : block;
+  font-size    : 13px;
+  font-weight  : 600;
+  color        : var(--text-primary);
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+}
+
+.bom-product-sku {
+  display    : block;
+  font-size  : 10.5px;
+  color      : var(--text-muted);
+  margin-top : 1px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+// Version string rendered as a small pill/chip
+.bom-version {
+  font-family : 'JetBrains Mono', monospace;
+  font-size   : 12px;
+  color       : var(--text-secondary);
+  background  : var(--bg-input);
+  border      : 1px solid var(--border);
+  border-radius: 5px;
+  padding     : 2px 8px;
+}
+
+.bom-line-count { font-weight: 700; color: var(--text-primary); }
+.bom-line-label { font-size: 11px; color: var(--text-muted); }
+.bom-td-muted   { color: var(--text-muted); font-size: 11.5px; }
+
+// ═══ ROW ACTIONS ═════════════════════════════════════════════
+// flex-wrap: nowrap keeps action buttons on a single line
+.bom-row-acts {
+  display    : flex;
+  align-items: center;
+  gap        : 6px;
+  flex-wrap  : nowrap;
+}
+
+// Base action button — accent-tinted ghost style
+.bom-act {
+  height       : 28px;
+  padding      : 0 10px;
+  border-radius: 7px;
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  font-family  : inherit;
+  transition   : all .2s;
+  white-space  : nowrap;
+  background   : rgba(99,91,255,.1);
+  color        : var(--text-accent);
+  border       : 1px solid rgba(99,91,255,.25);
+
+  &:hover:not(:disabled) { background: rgba(99,91,255,.2); border-color: rgba(99,91,255,.45); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Colour variants for different action semantics
+.bom-act-green {
+  background: rgba(16,185,129,.08);
+  color     : #6EE7B7;
+  border    : 1px solid rgba(16,185,129,.3);
+  &:hover:not(:disabled) { background: rgba(16,185,129,.18); }
+}
+
+.bom-act-muted {
+  background: rgba(100,116,139,.08);
+  color     : #94A3B8;
+  border    : 1px solid rgba(100,116,139,.2);
+  &:hover:not(:disabled) { background: rgba(100,116,139,.15); }
+}
+
+// Danger variant for destructive actions like delete
+.bom-act-danger {
+  background: rgba(239,68,68,.08);
+  color     : #FCA5A5;
+  border    : 1px solid rgba(239,68,68,.25);
+  &:hover:not(:disabled) { background: rgba(239,68,68,.18); }
+}
+
+// border-top-color: currentColor inherits the button's text colour for the spinner arc
+.bom-act-spinner {
+  width           : 10px;
+  height          : 10px;
+  border          : 2px solid rgba(255,255,255,.2);
+  border-top-color: currentColor;
+  border-radius   : 50%;
+  animation       : bom-spin .7s linear infinite;
+}
+
+@keyframes bom-spin { to { transform: rotate(360deg); } }
+
+// ═══ BOM LINES EXPANSION ═════════════════════════════════════
+// Tinted header row labels the expanding component list
+.bom-lines-header td {
+  background   : rgba(99,91,255,.06);
+  padding      : 6px 12px 4px;
+  border-bottom: none;
+}
+
+.bom-lines-label {
+  display       : flex;
+  align-items   : center;
+  gap           : 5px;
+  font-size     : 10px;
+  font-weight   : 700;
+  color         : var(--text-accent);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.bom-line-th td {
+  background: var(--bg-page);
+  padding   : 4px 12px;
+}
+
+.bom-lh {
+  font-size     : 9.5px;
+  font-weight   : 700;
+  color         : var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+// Component rows use bg-page to visually separate them from the parent row
+.bom-line-row td {
+  background   : var(--bg-page);
+  padding      : 8px 12px;
+  font-size    : 11.5px;
+  color        : var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.bom-comp-id  { font-size: 10.5px; color: var(--text-muted); }
+// Two-line component cell: name bold above, SKU small below
+.bom-comp-name { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.bom-comp-sku  { display: block; font-size: 10px; color: var(--text-muted); margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+.bom-qty      { font-weight: 700; color: var(--text-primary); font-size: 13px; }
+
+// ═══ STATE ROWS ══════════════════════════════════════════════
+.bom-state-row {
+  text-align: center;
+  padding   : 40px;
+  color     : var(--text-muted);
+  font-size : 13px;
+}
+.bom-state-err   { color: #FCA5A5; }
+.bom-state-empty { font-style: italic; }
+
+// ═══ MODAL ═══════════════════════════════════════════════════
+// backdrop-filter blur gives the overlay a frosted-glass effect
+.bom-overlay {
+  position       : fixed;
+  inset          : 0;
+  background     : rgba(0,0,0,.6);
+  backdrop-filter: blur(4px);
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  z-index        : 1000;
+  padding        : 20px;
+}
+
+// max-height + overflow-y: auto allows the BOM lines form to scroll independently
+.bom-modal {
+  background   : #0D101E;
+  border       : 1px solid rgba(99,91,255,.25);
+  border-radius: 16px;
+  width        : 100%;
+  max-width    : 620px;
+  max-height   : 90vh;
+  overflow-y   : auto;
+  position     : relative;
+  animation    : fade-up .25s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+// Smaller variant for confirm-style modals (delete, etc.)
+.bom-modal-sm { max-width: 420px; }
+
+// position: sticky keeps the accent strip visible as the modal body scrolls
+.bom-modal-accent {
+  height    : 3px;
+  background: linear-gradient(90deg, #635BFF, #7C3AED, #00D4FF);
+  position  : sticky;
+  top       : 0;
+  z-index   : 1;
+}
+
+// Danger variant swaps the brand gradient for a red-to-amber warning gradient
+.bom-modal-accent-danger {
+  background: linear-gradient(90deg, #EF4444, #FBBF24);
+}
+
+.bom-modal-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : flex-start;
+  padding        : 20px 22px 16px;
+}
+
+.bom-modal-head-left {
+  display    : flex;
+  align-items: flex-start;
+  gap        : 14px;
+}
+
+// Rounded icon badge for the modal type indicator
+.bom-modal-icon {
+  width          : 40px;
+  height         : 40px;
+  border-radius  : 10px;
+  background     : rgba(99,91,255,.15);
+  border         : 1px solid rgba(99,91,255,.3);
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  flex-shrink    : 0;
+}
+
+// Red variant for delete/danger modal icons
+.bom-modal-icon-danger {
+  background: rgba(239,68,68,.12);
+  border    : 1px solid rgba(239,68,68,.3);
+}
+
+.bom-modal-title {
+  font-size  : 16px;
+  font-weight: 600;
+  color      : var(--text-primary);
+  margin     : 0 0 3px;
+}
+
+.bom-modal-sub { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+.bom-modal-close {
+  width          : 30px;
+  height         : 30px;
+  border-radius  : 8px;
+  background     : var(--bg-card);
+  border         : 1px solid var(--border);
+  color          : var(--text-tertiary);
+  cursor         : pointer;
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+}
+
+.bom-modal-divider { height: 1px; background: var(--border); }
+.bom-modal-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+
+// ═══ FORM FIELDS ═════════════════════════════════════════════
+.bom-field     { display: flex; flex-direction: column; gap: 6px; }
+// Two-column form layout; collapses to single on narrow screens
+.bom-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.bom-label {
+  font-size     : 11.5px;
+  font-weight   : 600;
+  color         : var(--text-secondary);
+  letter-spacing: .1px;
+}
+
+.bom-required { color: #F87171; margin-left: 2px; }
+
+// color-scheme: dark tells the browser to style date pickers with dark chrome
+.bom-input, .bom-select {
+  width        : 100%;
+  height       : 40px;
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 9px;
+  padding      : 0 13px;
+  font-size    : 13px;
+  color        : var(--text-primary);
+  outline      : none;
+  font-family  : inherit;
+  transition   : all .2s;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { background: rgba(99,91,255,.08); border-color: #635BFF; box-shadow: 0 0 0 3px rgba(99,91,255,.18); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// color-scheme: dark controls how the native date picker chrome looks
+.bom-input[type="date"] { color-scheme: dark; }
+.bom-select             { color-scheme: dark; }
+
+// Read-only field still looks like an input but blocks interaction
+.bom-input-readonly {
+  background : var(--bg-input);
+  color      : var(--text-muted);
+  cursor     : default;
+  display    : flex;
+  align-items: center;
+  &:focus { background: var(--bg-input); border-color: var(--border); box-shadow: none; }
+}
+
+// ═══ BOM LINES FORM ══════════════════════════════════════════
+// Nested section inside the modal for adding component lines
+.bom-lines-section {
+  background   : var(--bg-input);
+  border       : 1px solid var(--border);
+  border-radius: 10px;
+  padding      : 14px;
+  display      : flex;
+  flex-direction: column;
+  gap          : 8px;
+}
+
+.bom-lines-head {
+  display        : flex;
+  justify-content: space-between;
+  align-items    : center;
+  margin-bottom  : 4px;
+}
+
+// Compact inline button to append a new component line
+.bom-add-line {
+  height       : 28px;
+  padding      : 0 10px;
+  border-radius: 7px;
+  background   : rgba(99,91,255,.1);
+  border       : 1px solid rgba(99,91,255,.25);
+  color        : var(--text-accent);
+  font-size    : 11px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 4px;
+  font-family  : inherit;
+  &:hover:not(:disabled) { background: rgba(99,91,255,.2); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// Grid columns mirror the line-form grid below so headers align with inputs
+.bom-lines-cols {
+  display              : grid;
+  grid-template-columns: 1fr 80px 90px 120px 28px;
+  gap                  : 8px;
+  padding              : 0 2px;
+}
+
+.bom-lh-sm {
+  font-size     : 9.5px;
+  font-weight   : 700;
+  color         : var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+// Each component row: component select | qty | scrap% | UoM | remove button
+.bom-line-form {
+  display              : grid;
+  grid-template-columns: 1fr 80px 90px 120px 28px;
+  gap                  : 8px;
+  align-items          : center;
+}
+
+// Centre-align the numeric inputs within their narrow columns
+.bom-line-qty   { text-align: center; padding: 0 8px; }
+.bom-line-scrap { text-align: center; padding: 0 8px; }
+
+// Small red remove button — icon-only, flex-shrink: 0 prevents it collapsing
+.bom-remove-line {
+  width          : 28px;
+  height         : 28px;
+  border-radius  : 7px;
+  background     : rgba(239,68,68,.08);
+  border         : 1px solid rgba(239,68,68,.2);
+  color          : #FCA5A5;
+  cursor         : pointer;
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  flex-shrink    : 0;
+  tabler-icon    { display: flex; align-items: center; }
+  &:hover:not(:disabled) { background: rgba(239,68,68,.18); }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+// ═══ MODAL ERROR ═════════════════════════════════════════════
+.bom-modal-error {
+  display      : flex;
+  align-items  : center;
+  gap          : 7px;
+  padding      : 10px 13px;
+  background   : rgba(239,68,68,.1);
+  border       : 1px solid rgba(239,68,68,.3);
+  border-radius: 8px;
+  font-size    : 12px;
+  color        : #FCA5A5;
+}
+
+// ═══ MODAL FOOTER ════════════════════════════════════════════
+// position: sticky keeps the footer visible when the BOM lines form is long
+.bom-modal-footer {
+  display        : flex;
+  align-items    : center;
+  justify-content: flex-end;
+  gap            : 10px;
+  padding        : 16px 22px;
+  border-top     : 1px solid var(--border);
+  position       : sticky;
+  bottom         : 0;
+  background     : #0D101E;
+}
+
+// margin-right: auto pushes the note to the left and buttons to the right
+.bom-modal-note {
+  display    : flex;
+  align-items: center;
+  gap        : 5px;
+  font-size  : 11px;
+  color      : var(--text-muted);
+  margin-right: auto;
+}
+
+.bom-modal-cancel {
+  height       : 36px;
+  padding      : 0 16px;
+  border-radius: 9px;
+  background   : var(--bg-card);
+  border       : 1px solid var(--border);
+  color        : var(--text-secondary);
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  font-family  : inherit;
+  &:hover:not(:disabled) { background: var(--bg-card-hover); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.bom-modal-submit {
+  height       : 36px;
+  padding      : 0 18px;
+  border-radius: 9px;
+  background   : linear-gradient(135deg, #635BFF, #7C3AED);
+  color        : #fff;
+  border       : none;
+  font-size    : 13px;
+  font-weight  : 600;
+  cursor       : pointer;
+  display      : inline-flex;
+  align-items  : center;
+  gap          : 6px;
+  font-family  : inherit;
+  box-shadow   : 0 3px 12px -3px rgba(99,91,255,.5);
+  transition   : all .2s;
+  &:hover:not(:disabled) { box-shadow: 0 6px 20px -4px rgba(99,91,255,.7); transform: translateY(-1px); }
+  &:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+}
+
+// Red gradient variant for destructive submit actions (delete confirm)
+.bom-modal-submit-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  box-shadow : 0 3px 12px -3px rgba(239,68,68,.4);
+  &:hover:not(:disabled) { box-shadow: 0 6px 20px -4px rgba(239,68,68,.5); }
+}
+
+.bom-modal-spinner {
+  width           : 12px;
+  height          : 12px;
+  border          : 2px solid rgba(255,255,255,.25);
+  border-top-color: #fff;
+  border-radius   : 50%;
+  animation       : bom-spin .7s linear infinite;
+}
+
+// Confirmation message body — product name bolded for clarity
+.bom-delete-msg {
+  font-size  : 13px;
+  color      : var(--text-secondary);
+  line-height: 1.6;
+  strong { color: var(--text-primary); font-weight: 600; }
+}
+
+// ═══ LIGHT MODE OVERRIDES ════════════════════════════════════
+:host-context(body.light) .bom-modal         { background: #FFFFFF; box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+:host-context(body.light) .bom-modal-footer  { background: #FFFFFF; }
+:host-context(body.light) .bom-line-th td    { background: #F1F5F9; }
+:host-context(body.light) .bom-line-row td   { background: #F8FAFC; }
+
+:host-context(body.light) .bom-input[type="date"] { color-scheme: light; }
+:host-context(body.light) .bom-select             { color-scheme: light; }
+
+// Pastel greens/reds are too faint on white — darken for light mode readability
+:host-context(body.light) .bom-act-green  { color: #059669; }
+:host-context(body.light) .bom-act-danger { color: #DC2626; }
+:host-context(body.light) .bom-act-muted  { color: #64748B; }
+
+:host-context(body.light) .bom-remove-line  { color: #DC2626; }
+:host-context(body.light) .bom-modal-error  { color: #DC2626; }
+:host-context(body.light) .bom-state-err    { color: #DC2626; }
+:host-context(body.light) .bom-required     { color: #DC2626; }

@@ -1,0 +1,505 @@
+<!-- ── Page Header ────────────────────────────────────── -->
+<!-- PAGE HEADER — section label, export, and new work center button (role-gated) -->
+<div class="wc-head">
+  <div>
+    <div class="wc-greet">{{ 'workCenters.section' | transloco }}</div>
+    <h1 class="wc-title">{{ 'workCenters.pageTitle' | transloco }}</h1>
+  </div>
+  <div class="wc-acts">
+    <button class="wc-btn-g" (click)="onExport()">
+      <tabler-icon [icon]="iconDownload" [size]="14"></tabler-icon>{{ 'workCenters.export' | transloco }}
+    </button>
+    <!-- New work center button only visible to users with edit permission -->
+    @if (canEdit) {
+      <button class="wc-btn-p" (click)="openCreate()">
+        <tabler-icon [icon]="iconPlus" [size]="14"></tabler-icon>{{ 'workCenters.newWorkCenter' | transloco }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── Stat Strip ─────────────────────────────────────── -->
+<!-- STAT STRIP — counts by work center status (Total / Active / Maintenance / Inactive) -->
+<div class="wc-stats">
+  <div class="wc-stat wc-stat-k1">
+    <div class="wc-stat-l">{{ 'workCenters.statTotal' | transloco }}</div>
+    <div class="wc-stat-v">{{ svc.data()?.totalCount ?? 0 }}</div>
+    <div class="wc-stat-d">{{ 'workCenters.statTotalSub' | transloco }}</div>
+  </div>
+  <div class="wc-stat wc-stat-k3">
+    <div class="wc-stat-l">{{ 'workCenters.statActive' | transloco }}</div>
+    <div class="wc-stat-v">{{ svc.data()?.activeCount ?? 0 }}</div>
+    <div class="wc-stat-d">{{ 'workCenters.statActiveSub' | transloco }}</div>
+  </div>
+  <div class="wc-stat wc-stat-k4">
+    <div class="wc-stat-l">{{ 'workCenters.statMaintenance' | transloco }}</div>
+    <div class="wc-stat-v">{{ svc.data()?.underMaintenanceCount ?? 0 }}</div>
+    <div class="wc-stat-d">{{ 'workCenters.statMaintenanceSub' | transloco }}</div>
+  </div>
+  <div class="wc-stat wc-stat-k2">
+    <div class="wc-stat-l">{{ 'workCenters.statInactive' | transloco }}</div>
+    <div class="wc-stat-v">{{ svc.data()?.inactiveCount ?? 0 }}</div>
+    <div class="wc-stat-d">{{ 'workCenters.statInactiveSub' | transloco }}</div>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────── -->
+<!-- FILTER BAR — status tabs, search, and refresh -->
+<div class="wc-filters">
+  <div class="wc-filter-tabs">
+    <!-- 'UnderMaintenance' is remapped to 'Maintenance' for display only -->
+    @for (tab of ['All','Active','UnderMaintenance','Inactive']; track tab) {
+      <button class="wc-tab" [class.wc-tab-act]="activeFilter() === tab"
+        (click)="setFilter(tab)">
+        {{ tab === 'UnderMaintenance' ? 'Maintenance' : tab }}
+      </button>
+    }
+  </div>
+  <div class="wc-search-wrap">
+    <i class="ti ti-search wc-search-icon"></i>
+    <input class="wc-search" [placeholder]="'workCenters.searchPlaceholder' | transloco"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"/>
+  </div>
+  <button class="wc-btn-icon" (click)="svc.loadPage()" title="Refresh">
+    <i class="ti ti-refresh" style="font-size:15px"></i>
+    <tabler-icon [icon]="iconRefresh" [size]="19"></tabler-icon>
+  </button>
+</div>
+
+<!-- ── Work Center Cards ──────────────────────────────── -->
+<!-- CARDS GRID — work centers displayed as cards instead of a table row -->
+<!-- Show: only when loading -->
+@if (svc.loading()) {
+  <div class="wc-state-row">{{ 'workCenters.loading' | transloco }}</div>
+
+} @else if (svc.error()) {
+  <div class="wc-state-row wc-state-err">{{ svc.error() }}</div>
+
+} @else if (filteredRows().length === 0) {
+  <div class="wc-state-row wc-state-empty">{{ 'workCenters.noData' | transloco }}</div>
+
+} @else {
+  <div class="wc-grid">
+    <!-- @for renders one card per work center; maintenance and inactive cards get muted styles -->
+    @for (row of filteredRows(); track row.wcID) {
+      <div class="wc-card" [class.wc-card-maintenance]="row.status === 'UnderMaintenance'"
+           [class.wc-card-inactive]="row.status === 'Inactive'">
+
+        <!-- Card top accent — color varies by work center type (assembly / machining etc.) -->
+        <div class="wc-card-accent wc-accent-{{ row.type.toLowerCase() }}"></div>
+
+        <!-- Card header — type icon, name, ID, and status pill -->
+        <div class="wc-card-head">
+          <div class="wc-type-icon wc-icon-{{ row.type.toLowerCase() }}">
+            <tabler-icon [icon]="getTypeIcon(row.type)" [size]="22"></tabler-icon>
+          </div>
+          <div class="wc-card-info">
+            <div class="wc-card-name">{{ row.name }}</div>
+            <div class="wc-card-id">
+              <span class="wc-mono">WC-{{ row.wcIDShort }}</span>
+            </div>
+          </div>
+          <app-pill [variant]="row.statusVariant">
+            {{ svc.statusLabel(row.status) }}
+          </app-pill>
+        </div>
+
+        <!-- Stats row — type, capacity in hrs/day, and shift pattern -->
+        <div class="wc-card-stats">
+          <div class="wc-card-stat">
+            <div class="wc-card-stat-l">{{ 'workCenters.cardType' | transloco }}</div>
+            <div class="wc-card-stat-v">
+              <app-pill [variant]="row.typeVariant">{{ row.type }}</app-pill>
+            </div>
+          </div>
+          <div class="wc-card-stat">
+            <div class="wc-card-stat-l">{{ 'workCenters.cardCapacity' | transloco }}</div>
+            <div class="wc-card-stat-v wc-cap">{{ row.capacityUnits }} <span class="wc-cap-unit">hrs/day</span></div>
+          </div>
+          <div class="wc-card-stat">
+            <div class="wc-card-stat-l">{{ 'workCenters.cardShifts' | transloco }}</div>
+            <div class="wc-card-stat-v wc-shift-val">{{ row.shiftLabel }}</div>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="wc-card-location">
+          <i class="ti ti-map-pin" style="font-size:11px;color:#64748B"></i>
+          <span>{{ row.location }}</span>
+        </div>
+
+        <!-- Card footer actions — visible only to users with edit or status-change permissions -->
+        @if (canEdit || canChangeStatus) {
+          <div class="wc-card-footer">
+            <span class="wc-card-created">{{ row.createdAt }}</span>
+            <div class="wc-card-acts">
+
+              @if (canEdit) {
+                <button class="wc-act" (click)="openEdit(row)"
+                  [disabled]="isTransitioning(row.wcID)">
+                  <i class="ti ti-edit" style="font-size:12px"></i>{{ 'workCenters.edit' | transloco }}
+                </button>
+              }
+
+              <!-- Status transition buttons — contextual by current status -->
+              @if (canChangeStatus) {
+                <!-- Active → UnderMaintenance -->
+                @if (row.status === 'Active') {
+                  <button class="wc-act wc-act-yellow"
+                    [disabled]="isTransitioning(row.wcID)"
+                    (click)="setMaintenance(row)">
+                    @if (isTransitioning(row.wcID)) { <span class="wc-spinner"></span> }
+                    @else { <i class="ti ti-tool" style="font-size:12px"></i> }
+                    {{ 'workCenters.maintenance' | transloco }}
+                  </button>
+                }
+                <!-- UnderMaintenance → Active or Inactive -->
+                @if (row.status === 'UnderMaintenance') {
+                  <button class="wc-act wc-act-green"
+                    [disabled]="isTransitioning(row.wcID)"
+                    (click)="setActive(row)">
+                    @if (isTransitioning(row.wcID)) { <span class="wc-spinner"></span> }
+                    @else { <i class="ti ti-circle-check" style="font-size:12px"></i> }
+                    {{ 'workCenters.markActive' | transloco }}
+                  </button>
+                  <!-- Deactivate triggers a confirmation dialog -->
+                  <button class="wc-act wc-act-muted"
+                    [disabled]="isTransitioning(row.wcID)"
+                    (click)="requestDeactivate(row)">
+                    <tabler-icon [icon]="iconLock" [size]="12"></tabler-icon>
+                    {{ 'workCenters.deactivate' | transloco }}
+                  </button>
+                }
+                <!-- Inactive → Active -->
+                @if (row.status === 'Inactive') {
+                  <button class="wc-act wc-act-green"
+                    [disabled]="isTransitioning(row.wcID)"
+                    (click)="setActive(row)">
+                    @if (isTransitioning(row.wcID)) { <span class="wc-spinner"></span> }
+                    @else { <i class="ti ti-circle-check" style="font-size:12px"></i> }
+                    {{ 'workCenters.activate' | transloco }}
+                  </button>
+                }
+              }
+
+              <!-- Delete — admin only -->
+              @if (isAdmin) {
+                <button class="wc-act wc-act-danger"
+                  [disabled]="isTransitioning(row.wcID)"
+                  (click)="confirmDelete(row)"
+                  title="Delete work center">
+                  <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>
+                </button>
+              }
+
+            </div>
+          </div>
+        }
+
+      </div>
+    }
+  </div>
+}
+
+<!-- ── Create / Edit Modal ────────────────────────────── -->
+<!-- CREATE / EDIT MODAL — shared modal; modalMode() drives title and submit label -->
+<!-- Show: when showModal is true -->
+<!-- Modal: create or edit work center -->
+@if (showModal()) {
+  <div class="wc-overlay" (click)="onBackdropClick($event, showModal)">
+    <div class="wc-modal">
+
+      <div class="wc-modal-accent"></div>
+
+      <div class="wc-modal-head">
+        <div class="wc-modal-head-left">
+          <div class="wc-modal-icon">
+            <tabler-icon [icon]="iconBuilding" [size]="18" style="color:#A5B4FC"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="wc-modal-title">
+              {{ modalMode() === 'create' ? ('workCenters.modal.createTitle' | transloco) : ('workCenters.modal.editTitle' | transloco) }}
+            </h2>
+            <p class="wc-modal-sub">
+              {{ modalMode() === 'create' ? ('workCenters.modal.createSub' | transloco) : ('workCenters.modal.editSub' | transloco) }}
+            </p>
+          </div>
+        </div>
+        <button class="wc-modal-close" (click)="closeModal()" [disabled]="modalLoading()">
+          <tabler-icon [icon]="iconX" [size]="15"></tabler-icon>
+        </button>
+      </div>
+
+      <div class="wc-modal-divider"></div>
+
+      <div class="wc-modal-body">
+
+        <!-- Name + Capacity (capacity is auto-calculated, shown read-only) -->
+        <div class="wc-field-row">
+          <div class="wc-field">
+            <label class="wc-label">{{ 'workCenters.modal.name' | transloco }} <span class="wc-required">*</span></label>
+            <input class="wc-input" placeholder="e.g. CNC Line 3"
+              [(ngModel)]="fName" [disabled]="modalLoading()"/>
+          </div>
+          <div class="wc-field">
+            <label class="wc-label">{{ 'workCenters.modal.capacity' | transloco }}</label>
+            <!-- Capacity is derived from shift selection — not editable directly -->
+            <input type="number" class="wc-input wc-input-readonly" [value]="fCapacityUnits" readonly />
+          </div>
+        </div>
+
+        <!-- Type — selectable on create; locked to read-only display in edit -->
+        @if (modalMode() === 'create') {
+          <div class="wc-field">
+            <label class="wc-label">{{ 'workCenters.modal.type' | transloco }} <span class="wc-required">*</span></label>
+            <div class="wc-type-grid">
+              <!-- @for renders one type button per option (Assembly, Machining, etc.) -->
+              @for (opt of typeOptions; track opt.value) {
+                <button class="wc-type-btn"
+                  [class.wc-type-act]="fType === opt.value"
+                  [disabled]="modalLoading()"
+                  (click)="fType = opt.value">
+                  <i class="ti {{ opt.icon }}" style="font-size:16px"></i>
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <!-- Type cannot change after creation — would break routing assignments -->
+          <div class="wc-field">
+            <label class="wc-label">{{ 'workCenters.modal.type' | transloco }}</label>
+            <div class="wc-input wc-input-readonly">
+              <i class="ti {{ svc.typeIcon(editRow!.type) }}" style="font-size:14px;color:#A5B4FC;margin-right:8px"></i>
+              {{ editRow?.type }} <span style="font-size:11px;color:#475569;margin-left:8px">{{ 'workCenters.modal.typeReadonly' | transloco }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- Location -->
+        <div class="wc-field">
+          <label class="wc-label">{{ 'workCenters.modal.location' | transloco }} <span class="wc-required">*</span></label>
+          <input class="wc-input" placeholder="e.g. Building A, Floor 2"
+            [(ngModel)]="fLocation" [disabled]="modalLoading()"/>
+        </div>
+
+        <!-- Shift pattern — presets + individual shift + working days toggles -->
+        <div class="wc-field">
+          <label class="wc-label">{{ 'workCenters.modal.shiftPattern' | transloco }} <span class="wc-required">*</span></label>
+
+          <!-- Quick presets — one-click common configurations (e.g. Mon–Fri Morning) -->
+          <div class="wc-presets">
+            @for (p of shiftPresets; track p.label) {
+              <button class="wc-preset-btn"
+                [class.wc-preset-act]="fShiftJSON === p.json"
+                (click)="applyPreset(p)"
+                [disabled]="modalLoading()">
+                {{ p.label }}
+              </button>
+            }
+          </div>
+
+          <!-- Shift selection — Morning / Afternoon / Night toggle buttons -->
+          <div class="wc-shift-grid">
+            <button class="wc-shift-opt" [class.wc-shift-act]="isShiftSelected('Morning')"
+              (click)="selectShift('Morning')" [disabled]="modalLoading()">
+              <i class="ti ti-sun" style="font-size:15px"></i>
+              Morning
+            </button>
+            <button class="wc-shift-opt" [class.wc-shift-act]="isShiftSelected('Afternoon')"
+              (click)="selectShift('Afternoon')" [disabled]="modalLoading()">
+              <i class="ti ti-sunset" style="font-size:15px"></i>
+              Afternoon
+            </button>
+            <button class="wc-shift-opt" [class.wc-shift-act]="isShiftSelected('Night')"
+              (click)="selectShift('Night')" [disabled]="modalLoading()">
+              <i class="ti ti-moon" style="font-size:15px"></i>
+              Night
+            </button>
+          </div>
+
+          <!-- Shift Name — auto-derived from selection, displayed read-only -->
+          <div class="wc-field-row">
+            <div class="wc-field">
+              <label class="wc-label">{{ 'workCenters.modal.shiftName' | transloco }}</label>
+              <input class="wc-input wc-input-readonly" [value]="fShiftName" readonly />
+            </div>
+          </div>
+
+          <!-- Start / End times — auto-derived from shift selection, read-only -->
+          <div class="wc-field-row">
+            <div class="wc-field">
+              <label class="wc-label">{{ 'workCenters.modal.startTime' | transloco }}</label>
+              <input type="time" class="wc-input wc-input-readonly" [value]="fShiftStartTime" readonly />
+            </div>
+            <div class="wc-field">
+              <label class="wc-label">{{ 'workCenters.modal.endTime' | transloco }}</label>
+              <input type="time" class="wc-input wc-input-readonly" [value]="fShiftEndTime" readonly />
+            </div>
+          </div>
+
+          <!-- Working days — toggle each day on/off; day numbers follow ISO (1=Mon, 0=Sun) -->
+          <div class="wc-field">
+            <label class="wc-label">{{ 'workCenters.modal.workingDays' | transloco }} <span class="wc-required">*</span></label>
+            <div class="wc-days-grid">
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(1)"
+                (click)="toggleDay(1)" [disabled]="modalLoading()">Mon</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(2)"
+                (click)="toggleDay(2)" [disabled]="modalLoading()">Tue</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(3)"
+                (click)="toggleDay(3)" [disabled]="modalLoading()">Wed</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(4)"
+                (click)="toggleDay(4)" [disabled]="modalLoading()">Thu</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(5)"
+                (click)="toggleDay(5)" [disabled]="modalLoading()">Fri</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(6)"
+                (click)="toggleDay(6)" [disabled]="modalLoading()">Sat</button>
+              <button class="wc-day-btn" [class.wc-day-act]="isWorkingDay(0)"
+                (click)="toggleDay(0)" [disabled]="modalLoading()">Sun</button>
+            </div>
+          </div>
+
+          <!-- Inline validation hint — shown when shift JSON is incomplete -->
+          @if (!shiftJsonValid) {
+            <span class="wc-field-hint wc-hint-err">Shift name, times, and at least one working day are required.</span>
+          }
+        </div>
+
+        <!-- Error — shown when API returns a validation or server error -->
+        @if (modalError()) {
+          <div class="wc-modal-error">
+            <tabler-icon [icon]="iconAlert" [size]="13"></tabler-icon>
+            {{ modalError() }}
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer — submit disabled until name, location, and a valid shift are set -->
+      <div class="wc-modal-footer">
+        <div class="wc-modal-note">
+          <i class="ti ti-lock" style="font-size:12px"></i>
+          {{ 'workCenters.modal.accessNote' | transloco }}
+        </div>
+        <button class="wc-modal-cancel" (click)="closeModal()" [disabled]="modalLoading()">{{ 'common.cancel' | transloco }}</button>
+        <button class="wc-modal-submit" (click)="onSubmit()"
+          [disabled]="modalLoading() || !fName.trim() || !fLocation.trim() || !shiftJsonValid">
+          @if (modalLoading()) { <span class="wc-modal-spinner"></span>{{ 'common.saving' | transloco }} }
+          @else {
+            <tabler-icon [icon]="iconCheck" [size]="13"></tabler-icon>
+            {{ modalMode() === 'create' ? ('workCenters.modal.createBtn' | transloco) : ('common.save' | transloco) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Deactivate Confirm Modal ───────────────────────── -->
+<!-- DEACTIVATE CONFIRM MODAL — warns that deactivation prevents scheduling use -->
+<!-- Modal: deactivate work center confirmation -->
+<app-modal
+  [show]="showDeactivateConfirm()"
+  title="Deactivate Work Center"
+  [subtitle]="'This will take ' + (deactivatingRow?.name ?? '') + ' offline permanently'"
+  size="sm"
+  (closed)="dismissDeactivate()">
+
+  <!-- @if with alias pattern — safe way to use deactivatingRow inside the template -->
+  @if (deactivatingRow; as row) {
+    <div class="wc-confirm-body">
+      <!-- Summary of the work center being deactivated -->
+      <div class="wc-confirm-info">
+        <div class="wc-confirm-row">
+          <span class="wc-confirm-label">Work Center</span>
+          <span class="wc-confirm-value">{{ row.name }}</span>
+        </div>
+        <div class="wc-confirm-row">
+          <span class="wc-confirm-label">Type</span>
+          <span class="wc-confirm-value">{{ row.type }}</span>
+        </div>
+        <div class="wc-confirm-row">
+          <span class="wc-confirm-label">Location</span>
+          <span class="wc-confirm-value">{{ row.location }}</span>
+        </div>
+      </div>
+
+      <!-- Warning banner explaining the impact of deactivation -->
+      <div class="wc-confirm-warn">
+        <tabler-icon [icon]="iconAlert" [size]="13" style="flex-shrink:0"></tabler-icon>
+        <span>
+          Deactivating will mark this work center as <strong>Inactive</strong>.
+          It cannot be used for scheduling until reactivated.
+        </span>
+      </div>
+
+      <!-- Error — shown if deactivation API call fails -->
+      @if (deactivateError()) {
+        <div class="wc-confirm-error">
+          <tabler-icon [icon]="iconAlert" [size]="13" style="flex-shrink:0"></tabler-icon>
+          {{ deactivateError() }}
+        </div>
+      }
+    </div>
+  }
+
+  <!-- modal-footer attribute slots these buttons into the app-modal footer -->
+  <button modal-footer type="button"
+          class="btn btn-ghost"
+          [disabled]="deactivateLoading()"
+          (click)="dismissDeactivate()">
+    Keep Active
+  </button>
+  <button modal-footer type="button"
+          class="btn btn-danger"
+          [disabled]="deactivateLoading()"
+          (click)="confirmDeactivate()">
+    @if (deactivateLoading()) {
+      <span class="po-spinner"></span> Deactivating…
+    } @else {
+      <tabler-icon [icon]="iconLock" [size]="13"></tabler-icon>
+      Confirm Deactivate
+    }
+  </button>
+
+</app-modal>
+
+<!-- ── Delete Confirm Modal ───────────────────────────── -->
+<!-- DELETE CONFIRM — admin-only destructive action dialog -->
+<!-- Show: when showDeleteConfirm is true -->
+<!-- Modal: delete work center confirmation -->
+@if (showDeleteConfirm()) {
+  <div class="wc-overlay" (click)="onBackdropClick($event, showDeleteConfirm)">
+    <div class="wc-modal wc-modal-sm">
+      <div class="wc-modal-accent wc-modal-accent-danger"></div>
+      <div class="wc-modal-head">
+        <div class="wc-modal-head-left">
+          <div class="wc-modal-icon wc-modal-icon-danger">
+            <tabler-icon [icon]="iconTrash" [size]="18" style="color:#FCA5A5"></tabler-icon>
+          </div>
+          <div>
+            <h2 class="wc-modal-title">{{ 'workCenters.deleteModal.title' | transloco }}</h2>
+            <p class="wc-modal-sub">{{ 'workCenters.deleteModal.cannotUndo' | transloco }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="wc-modal-divider"></div>
+      <div class="wc-modal-body">
+        <p class="wc-delete-msg">
+          {{ 'workCenters.deleteModal.message' | transloco }}
+          <strong>{{ deletingRow?.name }}</strong>?
+          {{ 'workCenters.deleteModal.warning' | transloco }}
+        </p>
+      </div>
+      <div class="wc-modal-footer">
+        <button class="wc-modal-cancel" (click)="cancelDelete()" [disabled]="deleteLoading()">{{ 'common.cancel' | transloco }}</button>
+        <button class="wc-modal-submit wc-modal-submit-danger" (click)="doDelete()" [disabled]="deleteLoading()">
+          @if (deleteLoading()) { <span class="wc-modal-spinner"></span>{{ 'workCenters.deleteModal.deleting' | transloco }} }
+          @else { <tabler-icon [icon]="iconTrash" [size]="13"></tabler-icon>{{ 'workCenters.deleteModal.confirmBtn' | transloco }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}

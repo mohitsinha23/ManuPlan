@@ -1,0 +1,21 @@
+<!-- ── Page Header Component ──────────────────────────────────── -->
+<header class="app-page-header">
+  <!-- ── Title Block ──────────────────────────────────── -->
+  <div class="app-page-header__text">
+    <!-- Show: only when an eyebrow label is provided -->
+    @if (eyebrow) {
+      <span class="app-page-header__eyebrow">{{ eyebrow }}</span>
+    }
+    <h1 class="app-page-header__title">{{ title }}</h1>
+    <!-- Show: only when a subtitle is provided -->
+    @if (subtitle) {
+      <p class="app-page-header__subtitle">{{ subtitle }}</p>
+    }
+  </div>
+
+  <!-- ── Actions Slot ──────────────────────────────────── -->
+  <!-- Actions: page-level buttons / filters projected by parent -->
+  <div class="app-page-header__actions">
+    <ng-content></ng-content>
+  </div>
+</header>

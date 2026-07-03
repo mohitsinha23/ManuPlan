@@ -1,0 +1,324 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-head d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <div class="page-eyebrow">{{ 'workExec.eyebrowWorkExecution' | transloco }}</div>
+      <h1 class="page-title">{{ 'workExec.logsTitle' | transloco }}</h1>
+      <!-- Running totals for produced qty and scrap shown in the sub-line for quick scan -->
+      <p class="page-sub">
+        {{ 'workExec.logsSubShowing' | transloco: { shown: shownCount(), total: totalCount() } }}
+        @if (shownCount() > 0) {
+          · <span class="produced-text">{{ 'workExec.logsProducedCount' | transloco: { count: totalProduced() } }}</span>
+          · <span class="scrap-text">{{ 'workExec.logsScrapCount' | transloco: { count: totalScrap() } }}</span>
+        }
+      </p>
+    </div>
+    <!-- Actions: refresh / clear filters / log production -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost d-inline-flex align-items-center gap-2" (click)="resetFilters()">
+        {{ 'workExec.btnClearFilters' | transloco }}
+      </button>
+      <button class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="fetch()">
+        <tabler-icon [icon]="icons.refresh" [size]="15" />
+        {{ 'workExec.btnRefresh' | transloco }}
+      </button>
+      <!-- Log Production button is role-gated via canLog() -->
+      @if (canLog()) {
+        <button class="btn btn-success d-inline-flex align-items-center gap-2" (click)="openModal()">
+          <tabler-icon [icon]="icons.add" [size]="15" />
+          {{ 'workExec.btnLogProduction' | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Filters ──────────────────────────────────────────────── -->
+  <!-- Date range filter lets you slice logs by period (Today, Last 7 Days, etc.) -->
+  <div class="filter-bar d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="search-wrap position-relative flex-grow-1">
+      <tabler-icon class="search-icon position-absolute" [icon]="icons.search" [size]="14" />
+      <!-- Field: search by log ID, work order, or operation -->
+      <input class="search-input w-100"
+             [placeholder]="'workExec.logsSearchPlaceholder' | transloco"
+             [ngModel]="search()" (ngModelChange)="search.set($event); currentPage.set(1)" />
+    </div>
+    <div class="filter-group d-flex align-items-center gap-2">
+      <span class="filter-label">{{ 'workExec.filterPeriod' | transloco }}</span>
+      <!-- Field: filter logs by date period -->
+      <select class="filter-select"
+              [ngModel]="dateRange()"
+              (ngModelChange)="dateRange.set($event); currentPage.set(1)">
+        <!-- Loop: one option per date range preset -->
+        @for (d of dateRanges; track d.value) {
+          <option [value]="d.value">{{ d.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ─────────────────────────────────────────────────── -->
+  <!-- Card: production logs list -->
+  <app-card class="d-block">
+
+    <!-- Show: when error loading logs -->
+    @if (errorMsg()) {
+      <div class="error-banner d-flex align-items-center gap-2">
+        <tabler-icon [icon]="icons.alert" [size]="14" />
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <!-- Show: only when loading or no results -->
+    @if (isLoading()) {
+      <div class="loading text-center p-5">{{ 'workExec.logsLoading' | transloco }}</div>
+    } @else if (filtered().length === 0) {
+      <div class="loading text-center p-5">{{ 'workExec.logsEmpty' | transloco }}</div>
+    } @else {
+      <div class="table-responsive">
+        <!-- Table: production logs -->
+        <table class="tbl table w-100">
+          <thead>
+            <tr>
+              <th>{{ 'workExec.colLogId' | transloco }}</th>
+              <th>{{ 'workExec.colWorkOrder' | transloco }}</th>
+              <th>{{ 'workExec.colOperation' | transloco }}</th>
+              <!-- Event types: Start, Stop, Output, Quality — drives which columns are populated -->
+              <th>{{ 'workExec.colEvent' | transloco }}</th>
+              <th>{{ 'workExec.colQtyProduced' | transloco }}</th>
+              <th>{{ 'workExec.colScrap' | transloco }}</th>
+              <th>{{ 'workExec.colYield' | transloco }}</th>
+              <th>{{ 'workExec.colNotes' | transloco }}</th>
+              <th>{{ 'workExec.colLogged' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loop: one row per production log entry -->
+            @for (log of paged(); track trackByLogId($index, log)) {
+              <tr>
+                <td><span class="mono-id">{{ log.shortLogId }}</span></td>
+                <td><span class="mono-id secondary">{{ log.shortWoid }}</span></td>
+                <td><span class="mono-text dim">{{ log.opID }}</span></td>
+                <td>
+                  <!-- event-pill color: start=blue, stop=orange, output=green, quality=purple -->
+                  <span class="event-pill"
+                        [class.event-start]="log.eventType === 'Start'"
+                        [class.event-stop]="log.eventType === 'Stop'"
+                        [class.event-output]="log.eventType === 'Output'"
+                        [class.event-quality]="log.eventType === 'Quality'">
+                    {{ log.eventType }}
+                  </span>
+                </td>
+                <td>
+                  <!-- Qty and scrap only shown for Output-type events; dash otherwise -->
+                  @if (log.qtyProduced > 0) {
+                    <span class="qty-produced">{{ log.qtyProduced }}</span>
+                  } @else {
+                    <span class="mono-text dim">—</span>
+                  }
+                </td>
+                <td>
+                  @if (log.qtyProduced > 0) {
+                    <!-- has-scrap class adds a visual indicator when scrap qty is non-zero -->
+                    <span class="qty-scrap" [class.has-scrap]="log.scrapQty > 0">
+                      {{ log.scrapQty }}
+                    </span>
+                  } @else {
+                    <span class="mono-text dim">—</span>
+                  }
+                </td>
+                <td>
+                  <!-- Yield bar: green ≥ 90%, yellow ≥ 70%, red below 70% -->
+                  @if (log.qtyProduced > 0) {
+                    <div class="yield-wrap">
+                      <div class="yield-track">
+                        <div class="yield-fill"
+                             [class.yield-good]="log.yieldPct >= 90"
+                             [class.yield-mid]="log.yieldPct >= 70 && log.yieldPct < 90"
+                             [class.yield-low]="log.yieldPct < 70"
+                             [style.width.%]="log.yieldPct"></div>
+                      </div>
+                      <span class="yield-label">{{ log.yieldPct }}%</span>
+                    </div>
+                  } @else {
+                    <span class="mono-text dim">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="notes-cell">{{ log.notes }}</span>
+                </td>
+                <td>
+                  <div class="mono-text">{{ log.loggedAt }}</div>
+                  <div class="relative-time">{{ log.relativeTime }}</div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination controls only render when there is more than one page -->
+      @if (totalPages() > 1) {
+        <div class="pager d-flex justify-content-between align-items-center mt-3">
+          <span class="pager-info">{{ 'workExec.pagerPageOf' | transloco: { current: currentPage(), total: totalPages() } }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === 1" (click)="prevPage()">{{ 'workExec.btnPrevious' | transloco }}</button>
+            <button class="btn btn-ghost btn-sm" [disabled]="currentPage() === totalPages()" (click)="nextPage()">{{ 'workExec.btnNext' | transloco }}</button>
+          </div>
+        </div>
+      }
+    }
+  </app-card>
+
+</div>
+
+<!-- ── Log Production Modal ──────────────────────────────────────── -->
+<!-- Modal: log production — custom slide-in panel (not app-modal) -->
+<!-- Custom panel (not app-modal) — manages its own backdrop and close behaviour -->
+@if (showModal()) {
+  <div class="modal-backdrop" (click)="closeModal()"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true">
+
+    <!-- ── Modal Header ──────────────────────────────────────────── -->
+    <div class="modal-head d-flex justify-content-between align-items-center">
+      <div>
+        <div class="modal-eyebrow">{{ 'workExec.eyebrowWorkExecution' | transloco }}</div>
+        <h2 class="modal-title">{{ 'workExec.logModalTitle' | transloco }}</h2>
+      </div>
+      <button class="modal-close" (click)="closeModal()">
+        <tabler-icon [icon]="icons.close" [size]="16" />
+      </button>
+    </div>
+
+    <!-- ── Modal Body ────────────────────────────────────────────── -->
+    <div class="modal-body">
+
+      <!-- Show: when form submission error -->
+      @if (modalError()) {
+        <div class="modal-error d-flex align-items-center gap-2 mb-3">
+          <tabler-icon [icon]="icons.alert" [size]="13" />
+          {{ modalError() }}
+        </div>
+      }
+
+      <!-- Form: log production -->
+      <!-- Field: work order selection -->
+      <!-- Selecting a WO triggers onWoChange() which filters the Operation dropdown below -->
+      <div class="form-field">
+        <label class="form-label">{{ 'workExec.colWorkOrder' | transloco }} <span class="required">*</span></label>
+        <select class="form-select"
+                [ngModel]="formWoid()"
+                (ngModelChange)="onWoChange($event)">
+          <option value="">{{ 'workExec.optSelectWorkOrder' | transloco }}</option>
+          <!-- Loop: one option per active work order -->
+          @for (wo of workOrders(); track wo.woid) {
+            <option [value]="wo.woid">{{ wo.shortId }} · {{ wo.productID }} ({{ wo.status }})</option>
+          }
+        </select>
+        @if (workOrders().length === 0) {
+          <div class="form-hint">{{ 'workExec.hintNoActiveWorkOrders' | transloco }}</div>
+        }
+      </div>
+
+      <!-- Field: operation selection (filtered by chosen WO) -->
+      <!-- Disabled until a WO is selected; shows only In Progress operations -->
+      <div class="form-field">
+        <label class="form-label">{{ 'workExec.colOperation' | transloco }} <span class="required">*</span></label>
+        <select class="form-select"
+                [ngModel]="formOpId()"
+                (ngModelChange)="formOpId.set($event)"
+                [disabled]="!formWoid()">
+          <option value="">{{ 'workExec.optSelectOperation' | transloco }}</option>
+          <!-- Loop: one option per in-progress operation for the selected WO -->
+          @for (op of filteredOps(); track op.opID) {
+            <option [value]="op.opID">
+              {{ 'workExec.optStep' | transloco }} {{ op.opSeq }} · {{ op.workCenterID }} ({{ op.status }})
+            </option>
+          }
+        </select>
+        @if (formWoid() && filteredOps().length === 0) {
+          <div class="form-hint">{{ 'workExec.hintNoOpsForWo' | transloco }}</div>
+        }
+      </div>
+
+      <!-- Field: event type selector (Start / Stop / Output / Quality) -->
+      <!-- Button grid lets the operator pick Start / Stop / Output / Quality in one tap -->
+      <div class="form-field">
+        <label class="form-label">{{ 'workExec.lblEventType' | transloco }} <span class="required">*</span></label>
+        <div class="event-type-grid">
+          <!-- Loop: one button per event type -->
+          @for (et of eventTypes; track et.value) {
+            <button class="event-type-btn"
+                    [class.active]="formEventType() === et.value"
+                    (click)="formEventType.set(et.value)">
+              <span class="et-label">{{ et.label }}</span>
+              <span class="et-hint">{{ et.hint }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Show: only when event type is "Output" -->
+      <!-- These fields only appear when event type is "Output" -->
+      @if (isOutputEvent()) {
+        <!-- Field: quantity produced and scrap (Output events only) -->
+        <div class="d-flex gap-3">
+          <div class="form-field flex-grow-1">
+            <label class="form-label">{{ 'workExec.lblQtyProduced' | transloco }} <span class="required">*</span></label>
+            <input class="form-input"
+                   type="number"
+                   min="1"
+                   [ngModel]="formQtyProduced()"
+                   (ngModelChange)="formQtyProduced.set(+$event)" />
+          </div>
+          <div class="form-field flex-grow-1">
+            <label class="form-label">{{ 'workExec.lblScrapQty' | transloco }}</label>
+            <input class="form-input"
+                   type="number"
+                   min="0"
+                   [ngModel]="formScrapQty()"
+                   (ngModelChange)="formScrapQty.set(+$event)" />
+          </div>
+        </div>
+
+        <!-- Live yield preview — bar and % update as the user types qty/scrap values -->
+        <div class="yield-preview d-flex align-items-center gap-2 mb-3">
+          <span class="yield-preview-label">{{ 'workExec.yieldLabel' | transloco }}</span>
+          <span class="yield-preview-value">{{ yieldPreview() }}%</span>
+          <div class="yield-preview-track flex-grow-1">
+            <div class="yield-preview-fill" [style.width.%]="yieldPreview()"></div>
+          </div>
+        </div>
+      }
+
+      <!-- Notes (always optional) -->
+      <div class="form-field">
+        <label class="form-label">{{ 'workExec.lblNotes' | transloco }} <span class="optional">{{ 'workExec.optional' | transloco }}</span></label>
+        <textarea class="form-textarea"
+                  rows="3"
+                  [placeholder]="'workExec.phNotesTextarea' | transloco"
+                  [ngModel]="formNotes()"
+                  (ngModelChange)="formNotes.set($event)"></textarea>
+      </div>
+
+    </div>
+
+    <!-- ── Modal Footer ──────────────────────────────────────────── -->
+    <!-- Actions: cancel / submit log -->
+    <div class="modal-foot d-flex justify-content-end gap-2">
+      <button class="btn btn-ghost" (click)="closeModal()" [disabled]="isSubmitting()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+      <button class="btn btn-success d-inline-flex align-items-center gap-2"
+              (click)="submitLog()"
+              [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+          <span class="spinner"></span> {{ 'workExec.submitting' | transloco }}
+        } @else {
+          <tabler-icon [icon]="icons.add" [size]="14" /> {{ 'workExec.btnSubmitLog' | transloco }}
+        }
+      </button>
+    </div>
+
+  </div>
+}

@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\2487423\\\\Documents\\\\Frontend-manuplan\\\\src\" -Recurse -Filter \"*.scss\")",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(xargs grep -l \"theme\\\\|dark\\\\|light\\\\|toggle\")",
+      "Bash(xargs grep -l \"theme\\\\|toggle\\\\|sun\\\\|moon\")",
+      "Bash(xargs grep -l \"allProducts\\\\|componentProducts\\\\|bom-select\\\\|Select component\")",
+      "Bash(xargs cat)",
+      "Bash(xargs grep -l \"workCenters\\\\|modal.capacity\")",
+      "Bash(node -e \"const p=require\\('@tabler/icons-angular'\\); ['IconChevronDown','IconLayoutSidebarLeftCollapse','IconLayoutSidebarLeftExpand'].forEach\\(n => console.log\\(n, typeof p[n]\\)\\)\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); ['IconChevronDown','IconLayoutSidebarLeftCollapse','IconLayoutSidebarLeftExpand'].forEach\\(n => console.log\\(n, c.indexOf\\('class '+n+' '\\) !== -1 || c.indexOf\\('const '+n+' '\\) !== -1 || c.indexOf\\(n+'='\\) !== -1\\)\\)\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); const matches = c.match\\(/class\\\\s+Icon\\\\w*Chevron\\\\w*\\\\s/g\\); console.log\\(JSON.stringify\\(matches\\)\\);\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); console.log\\(c.substring\\(0,500\\)\\);\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); console.log\\(c.length\\); const m = c.match\\(/Chevron/gi\\); console.log\\('chevron occurrences:', m && m.length\\);\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); const m = c.match\\(/Icon[A-Z]\\\\w*Chevron\\\\w*/g\\); console.log\\([...new Set\\(m\\)].slice\\(0,10\\).join\\('\\\\n'\\)\\);\")",
+      "Bash(node -e \"const f=require\\('fs'\\); const c=f.readFileSync\\('node_modules/@tabler/icons-angular/dist/fesm2022/tabler-icons-angular.mjs','utf8'\\); const m = c.match\\(/Icon[A-Z]\\\\w*/g\\); const wanted = ['ChevronDown','LayoutSidebar']; const all = [...new Set\\(m\\)]; wanted.forEach\\(w => { console.log\\('---',w,'---'\\); all.filter\\(x => x.includes\\(w\\)\\).slice\\(0,12\\).forEach\\(x => console.log\\(x\\)\\); }\\);\")",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":4200\")",
+      "Bash(tasklist /FI \"PID eq 31200\" /FO LIST)",
+      "PowerShell($port = Get-NetTCPConnection -LocalPort 4200 -ErrorAction SilentlyContinue | Select-Object -First 1; if \\($port\\) { $proc = Get-Process -Id $port.OwningProcess -ErrorAction SilentlyContinue; if \\($proc\\) { \"PID $\\($proc.Id\\) \\($\\($proc.ProcessName\\)\\) started $\\($proc.StartTime\\)\" } else { \"Port 4200 open but no process found\" } } else { \"No process on port 4200\" })",
+      "Bash(find /c/Users/2487423/Documents/Frontend-manuplan/src -name \"index.html\" -o -name \"main.ts\" | head -20)",
+      "Read(//c/Users/2487423/Documents/Frontend-manuplan/src/**)"
+    ]
+  }
+}

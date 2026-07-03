@@ -1,0 +1,6 @@
+@ManuPlan.ReportAndKPI_HostAddress = http://localhost:5029
+
+GET {{ManuPlan.ReportAndKPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
